@@ -1,0 +1,1465 @@
+{
+ "notions": [
+  {
+   "id": "c-lire-saisie-robuste",
+   "title": "Lire une saisie clavier de façon fiable",
+   "category": "C — programmes pratiques",
+   "section": null,
+   "page": null,
+   "summary": "Lire une ligne entière avec fgets puis la convertir avec strtol/strtod en vérifiant tout, plutôt que d'utiliser scanf directement.",
+   "content": "`scanf(\"%d\", &n)` paraît simple mais pose trois problèmes : si l'utilisateur tape `abc`, rien n'est lu, les caractères restent dans le tampon et une boucle de redemande tourne à l'infini ; le `'\\n'` final reste en attente et perturbe la lecture suivante ; un débordement (`99999999999`) donne un comportement indéfini. La méthode robuste se fait en **deux temps** : lire une **ligne entière** avec `fgets`, puis la **convertir** avec `strtol`, `strtod` ou `sscanf`.\n\n**Étape 1 : lire la ligne.** `fgets(buf, sizeof buf, stdin)` lit au plus `taille - 1` caractères, s'arrête après le `'\\n'` et ajoute le `'\\0'`. Elle renvoie `NULL` en fin de fichier (l'utilisateur a tapé **Ctrl+D** sous Unix, Ctrl+Z puis Entrée sous Windows) ou en cas d'erreur : il faut alors arrêter proprement, pas reboucler.\n\n- Retirer le saut de ligne : `buf[strcspn(buf, \"\\n\")] = '\\0';`\n- Ligne trop longue : s'il n'y a pas de `'\\n'` dans `buf` et qu'on n'est pas en fin de fichier, le reste de la ligne est encore dans le tampon. On le **vide** avec une boucle `while ((c = getchar()) != '\\n' && c != EOF) ;` et on considère la saisie comme invalide.\n\n**Étape 2 : convertir avec `strtol`.** Prototype : `long strtol(const char *s, char **fin, int base)`. Les vérifications complètes :\n\n```\nerrno = 0;\nchar *fin;\nlong v = strtol(buf, &fin, 10);\nif (fin == buf)            -> aucun chiffre lu\nif (errno == ERANGE)       -> dépasse LONG_MIN/LONG_MAX\nwhile (isspace((unsigned char)*fin)) fin++;\nif (*fin != '\\0')          -> caractères parasites (\"12abc\")\nif (v < min || v > max)    -> hors de la plage voulue\n```\n\nPour un `int`, vérifier `INT_MIN <= v <= INT_MAX` avant de convertir. Pour un flottant, même schéma avec `strtod` (`ERANGE` signale un dépassement ; `HUGE_VAL` est renvoyé). Pour une chaîne, `fgets` suffit : penser à retirer le `'\\n'` et à refuser une chaîne vide si besoin.\n\n**Boucle de redemande** : encapsuler tout cela dans une fonction `int lire_entier(const char *invite, int min, int max, int *res)` qui affiche l'invite, relit tant que la saisie est invalide, et renvoie 0 en cas de succès, -1 en fin de fichier. Le `main` teste ce code de retour.\n\nPièges classiques :\n\n- Afficher l'invite **sans** `'\\n'` : appeler `fflush(stdout)` pour qu'elle apparaisse avant la saisie (stdout est tamponné par ligne).\n- `fflush(stdin)` n'est **pas** défini par la norme : ne pas l'utiliser pour vider le clavier.\n- `atoi` ne signale aucune erreur (`atoi(\"abc\")` vaut 0) : à éviter pour une saisie utilisateur.\n- `isspace` et `isdigit` attendent un `unsigned char` converti en `int` : caster `(unsigned char)c`.\n- Mélanger `scanf` et `fgets` : le `'\\n'` laissé par `scanf` fait que le `fgets` suivant lit une ligne vide.\n- `getline` (POSIX) alloue la ligne elle-même, sans limite de taille ; il faut `free` le tampon à la fin.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Vérifications après strtol / strtod",
+     "columns": [
+      "Test",
+      "Signification",
+      "Réaction"
+     ],
+     "rows": [
+      [
+       "fgets(...) == NULL",
+       "fin de fichier (Ctrl+D) ou erreur",
+       "arrêter la lecture, renvoyer un code d'échec"
+      ],
+      [
+       "fin == buf",
+       "aucun chiffre au début",
+       "« ce n'est pas un nombre », redemander"
+      ],
+      [
+       "errno == ERANGE",
+       "valeur trop grande ou trop petite pour le type",
+       "redemander"
+      ],
+      [
+       "*fin != '\\0' (après espaces)",
+       "caractères en trop : « 12abc »",
+       "redemander"
+      ],
+      [
+       "v < min || v > max",
+       "hors de la plage autorisée",
+       "afficher la plage, redemander"
+      ],
+      [
+       "pas de '\\n' dans buf",
+       "ligne plus longue que le tampon",
+       "vider la fin de ligne, redemander"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Fonctions lire_entier et lire_reel avec redemande",
+     "code": "#include <errno.h>\n#include <limits.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <ctype.h>\n\n/* Lit une ligne dans buf ; renvoie 0, ou -1 en fin de fichier.\n   Vide le reste de la ligne si elle est trop longue (renvoie alors 1). */\nstatic int lire_ligne(char *buf, size_t taille)\n{\n    if (fgets(buf, (int) taille, stdin) == NULL)\n        return -1;\n    char *nl = strchr(buf, '\\n');\n    if (nl != NULL) {\n        *nl = '\\0';\n        return 0;\n    }\n    int c;\n    int trop_long = 0;\n    while ((c = getchar()) != '\\n' && c != EOF)\n        trop_long = 1;\n    return trop_long;\n}\n\n/* Demande un entier dans [min, max] jusqu'à obtenir une saisie valide. */\nstatic int lire_entier(const char *invite, int min, int max, int *res)\n{\n    char buf[128];\n    for (;;) {\n        printf(\"%s [%d..%d] : \", invite, min, max);\n        fflush(stdout);\n        int r = lire_ligne(buf, sizeof buf);\n        if (r < 0)\n            return -1;                       /* Ctrl+D */\n        if (r > 0) {\n            fprintf(stderr, \"Saisie trop longue.\\n\");\n            continue;\n        }\n        errno = 0;\n        char *fin;\n        long v = strtol(buf, &fin, 10);\n        if (fin == buf) {\n            fprintf(stderr, \"« %s » n'est pas un nombre.\\n\", buf);\n            continue;\n        }\n        while (isspace((unsigned char) *fin))\n            fin++;\n        if (*fin != '\\0') {\n            fprintf(stderr, \"Caractères en trop : « %s ».\\n\", fin);\n            continue;\n        }\n        if (errno == ERANGE || v < min || v > max) {\n            fprintf(stderr, \"Valeur hors plage.\\n\");\n            continue;\n        }\n        *res = (int) v;\n        return 0;\n    }\n}\n\n/* Même principe pour un double. */\nstatic int lire_reel(const char *invite, double *res)\n{\n    char buf[128];\n    for (;;) {\n        printf(\"%s : \", invite);\n        fflush(stdout);\n        int r = lire_ligne(buf, sizeof buf);\n        if (r < 0)\n            return -1;\n        if (r > 0)\n            continue;\n        errno = 0;\n        char *fin;\n        double v = strtod(buf, &fin);\n        while (isspace((unsigned char) *fin))\n            fin++;\n        if (fin == buf || *fin != '\\0' || errno == ERANGE) {\n            fprintf(stderr, \"Nombre réel invalide.\\n\");\n            continue;\n        }\n        *res = v;\n        return 0;\n    }\n}\n\nint main(void)\n{\n    int age;\n    double taille;\n    char nom[64];\n\n    printf(\"Votre nom : \");\n    fflush(stdout);\n    if (lire_ligne(nom, sizeof nom) < 0)\n        return EXIT_FAILURE;\n    if (lire_entier(\"Votre âge\", 0, 150, &age) < 0\n        || lire_reel(\"Votre taille en m\", &taille) < 0) {\n        fprintf(stderr, \"\\nFin de saisie.\\n\");\n        return EXIT_FAILURE;\n    }\n    printf(\"Bonjour %s, %d ans, %.2f m.\\n\", nom, age, taille);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Les deux fonctions sont réutilisables telles quelles dans un TP : elles redemandent tant que la saisie est invalide et renvoient -1 si l'utilisateur tape Ctrl+D.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Lire des nombres jusqu'à la fin de l'entrée",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\n/* Additionne les entiers lus (un par ligne) jusqu'à Ctrl+D ou fin du fichier redirigé. */\nint main(void)\n{\n    char ligne[256];\n    long somme = 0;\n    int nb = 0;\n\n    while (fgets(ligne, sizeof ligne, stdin) != NULL) {\n        char *fin;\n        long v = strtol(ligne, &fin, 10);\n        if (fin == ligne) {\n            fprintf(stderr, \"ligne ignorée : %s\", ligne);\n            continue;\n        }\n        somme += v;\n        nb++;\n    }\n    if (ferror(stdin)) {\n        perror(\"stdin\");\n        return EXIT_FAILURE;\n    }\n    printf(\"%d nombres, somme = %ld\\n\", nb, somme);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Fonctionne au clavier (terminer par Ctrl+D) comme avec une redirection : `./somme < nombres.txt`.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "conversions-numeriques",
+    "formats-printf-scanf",
+    "flux-file-tampons",
+    "fgets",
+    "getline",
+    "strtol",
+    "strtod",
+    "c-programme-menu",
+    "c-chaines-formatees",
+    "errno"
+   ],
+   "keywords": [
+    "saisie",
+    "clavier",
+    "input",
+    "lire un entier",
+    "read integer",
+    "fgets",
+    "strtol",
+    "strtod",
+    "scanf",
+    "vider le tampon",
+    "flush stdin",
+    "EOF",
+    "Ctrl+D",
+    "validation",
+    "redemander"
+   ]
+  },
+  {
+   "id": "c-arguments-ligne-commande",
+   "title": "Arguments de la ligne de commande (argc, argv)",
+   "category": "C — programmes pratiques",
+   "section": null,
+   "page": null,
+   "summary": "Récupérer, vérifier et convertir les arguments passés au programme, afficher un message d'usage et renvoyer un code de sortie correct.",
+   "content": "Quand on lance `./calc 3 + 4`, le shell découpe la ligne en mots et les transmet à `main` :\n\n```\nint main(int argc, char *argv[])\n```\n\n- `argc` (argument count) : nombre de mots, **nom du programme compris** ; ici 4.\n- `argv` (argument vector) : tableau de chaînes ; `argv[0]` = `\"./calc\"`, `argv[1]` = `\"3\"`, `argv[2]` = `\"+\"`, `argv[3]` = `\"4\"`, et `argv[argc]` vaut toujours `NULL`.\n\nLes arguments sont **toujours des chaînes** : `\"3\"` n'est pas le nombre 3. Il faut les convertir avec `strtol` / `strtod` (et vérifier `endptr` comme pour une saisie clavier), jamais avec `atoi` qui ne détecte pas les erreurs. Le découpage est fait par le shell : `./prog \"deux mots\"` donne un seul argument, et `*` doit être protégé (`'*'` ou `\\*`) sinon le shell le remplace par la liste des fichiers.\n\n**Message d'usage.** Commencer `main` par la vérification du nombre d'arguments, et en cas d'erreur afficher sur **stderr** comment utiliser le programme, puis quitter avec un code d'échec :\n\n```\nif (argc != 4) {\n    fprintf(stderr, \"usage : %s nombre op nombre\\n\", argv[0]);\n    return EXIT_FAILURE;\n}\n```\n\nUtiliser `argv[0]` plutôt que le nom en dur : le message reste juste si on renomme l'exécutable.\n\n**Codes de sortie.** La valeur renvoyée par `main` (ou passée à `exit`) est lue par le shell dans `$?`. Convention : `0` = succès, différent de 0 = échec. Utiliser `EXIT_SUCCESS` et `EXIT_FAILURE` de `<stdlib.h>`. On peut distinguer plusieurs erreurs (1 = erreur d'usage, 2 = fichier introuvable…), mais la valeur doit rester entre 0 et 255. `exit(code)` depuis n'importe quelle fonction termine le programme en vidant les tampons `stdio`.\n\n**Options à la main.** Pour de petites options, parcourir `argv` dans une boucle :\n\n- tester `strcmp(argv[i], \"-v\") == 0` ou `\"--help\"` ;\n- une option avec valeur (`-n 10`) : vérifier que `i + 1 < argc` avant de lire `argv[++i]` ;\n- ce qui ne commence pas par `-` est un argument « normal » (souvent un nom de fichier) ;\n- `--` marque conventionnellement la fin des options.\n\nPour plus d'options, la fonction POSIX `getopt` (`<unistd.h>`) gère les regroupements (`-vn 10`), les erreurs et `optind` (indice du premier argument non-option). Exemple de boucle : `while ((c = getopt(argc, argv, \"vn:\")) != -1) switch (c) { … }` ; le `:` après `n` indique que l'option attend une valeur, disponible dans `optarg`.\n\nBonnes pratiques : messages d'erreur sur `stderr`, résultats sur `stdout` (pour pouvoir rediriger), une option `-h` qui affiche l'usage et renvoie `EXIT_SUCCESS`, et ne jamais modifier les chaînes de `argv` au-delà de leur longueur.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Repères",
+     "columns": [
+      "Élément",
+      "Rôle"
+     ],
+     "rows": [
+      [
+       "argc",
+       "nombre d'arguments, nom du programme compris (≥ 1)"
+      ],
+      [
+       "argv[0]",
+       "nom utilisé pour lancer le programme"
+      ],
+      [
+       "argv[1] … argv[argc-1]",
+       "arguments, toujours sous forme de chaînes"
+      ],
+      [
+       "argv[argc]",
+       "NULL"
+      ],
+      [
+       "EXIT_SUCCESS / EXIT_FAILURE",
+       "codes de sortie portables (0 / 1 sous Unix)"
+      ],
+      [
+       "echo $?",
+       "affiche dans le shell le code de sortie du dernier programme"
+      ],
+      [
+       "getopt(argc, argv, \"vn:\")",
+       "analyse POSIX des options ; optarg, optind"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Mini-calculatrice : ./calc 3 + 4",
+     "code": "#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nstatic void usage(const char *prog)\n{\n    fprintf(stderr, \"usage : %s nombre op nombre\\n\", prog);\n    fprintf(stderr, \"  op parmi + - x /   (exemple : %s 3 + 4)\\n\", prog);\n}\n\n/* Convertit s en double ; renvoie 0 si OK, -1 sinon. */\nstatic int en_reel(const char *s, double *res)\n{\n    char *fin;\n    errno = 0;\n    *res = strtod(s, &fin);\n    return (fin == s || *fin != '\\0' || errno == ERANGE) ? -1 : 0;\n}\n\nint main(int argc, char *argv[])\n{\n    if (argc == 2 && strcmp(argv[1], \"-h\") == 0) {\n        usage(argv[0]);\n        return EXIT_SUCCESS;\n    }\n    if (argc != 4 || strlen(argv[2]) != 1) {\n        usage(argv[0]);\n        return EXIT_FAILURE;\n    }\n\n    double a, b, r;\n    if (en_reel(argv[1], &a) < 0 || en_reel(argv[3], &b) < 0) {\n        fprintf(stderr, \"%s : opérande invalide\\n\", argv[0]);\n        return EXIT_FAILURE;\n    }\n\n    switch (argv[2][0]) {\n    case '+': r = a + b; break;\n    case '-': r = a - b; break;\n    case 'x':                       /* '*' serait développé par le shell */\n    case '*': r = a * b; break;\n    case '/':\n        if (b == 0.0) {\n            fprintf(stderr, \"%s : division par zéro\\n\", argv[0]);\n            return EXIT_FAILURE;\n        }\n        r = a / b;\n        break;\n    default:\n        usage(argv[0]);\n        return EXIT_FAILURE;\n    }\n    printf(\"%g\\n\", r);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Tous les cas d'erreur renvoient EXIT_FAILURE avec un message sur stderr ; `x` remplace `*` que le shell remplacerait par les noms de fichiers.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Options à la main : -v, -n N, fichiers",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(int argc, char *argv[])\n{\n    int verbeux = 0;\n    long n = 10;\n    int i;\n\n    for (i = 1; i < argc && argv[i][0] == '-'; i++) {\n        if (strcmp(argv[i], \"--\") == 0) {         /* fin des options */\n            i++;\n            break;\n        } else if (strcmp(argv[i], \"-v\") == 0) {\n            verbeux = 1;\n        } else if (strcmp(argv[i], \"-n\") == 0) {\n            if (i + 1 >= argc) {\n                fprintf(stderr, \"%s : -n attend une valeur\\n\", argv[0]);\n                return EXIT_FAILURE;\n            }\n            char *fin;\n            n = strtol(argv[++i], &fin, 10);\n            if (*fin != '\\0' || n <= 0) {\n                fprintf(stderr, \"%s : valeur de -n invalide\\n\", argv[0]);\n                return EXIT_FAILURE;\n            }\n        } else {\n            fprintf(stderr, \"usage : %s [-v] [-n N] [--] fichier...\\n\", argv[0]);\n            return EXIT_FAILURE;\n        }\n    }\n\n    if (verbeux)\n        fprintf(stderr, \"n = %ld, %d fichier(s)\\n\", n, argc - i);\n    for (; i < argc; i++)\n        printf(\"fichier à traiter : %s\\n\", argv[i]);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Après la boucle, `i` désigne le premier argument qui n'est pas une option : c'est le même rôle que `optind` avec `getopt`.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "environnement-argc-argv",
+    "conversions-numeriques",
+    "getopt",
+    "strtol",
+    "strtod",
+    "exit",
+    "c-lire-saisie-robuste",
+    "c-fichiers-texte"
+   ],
+   "keywords": [
+    "argc",
+    "argv",
+    "arguments",
+    "ligne de commande",
+    "command line",
+    "options",
+    "usage",
+    "getopt",
+    "exit code",
+    "code de sortie",
+    "EXIT_SUCCESS",
+    "EXIT_FAILURE",
+    "paramètres du programme",
+    "main"
+   ]
+  },
+  {
+   "id": "c-fichiers-texte",
+   "title": "Fichiers texte : lire, écrire, ajouter",
+   "category": "C — programmes pratiques",
+   "section": null,
+   "page": null,
+   "summary": "Ouvrir un fichier avec fopen, le lire ligne par ligne (fgets, getline), y écrire avec fprintf, vérifier chaque erreur et le fermer avec fclose.",
+   "content": "Un fichier se manipule via un pointeur `FILE *` obtenu par `fopen(chemin, mode)` (`<stdio.h>`). Si l'ouverture échoue (fichier absent, droits insuffisants, dossier inexistant), `fopen` renvoie `NULL` et positionne `errno` : **toujours tester** et afficher la cause avec `perror(chemin)` ou `strerror(errno)`.\n\n```\nFILE *f = fopen(\"notes.txt\", \"r\");\nif (f == NULL) { perror(\"notes.txt\"); return EXIT_FAILURE; }\n```\n\n**Lire ligne par ligne.**\n\n- `fgets(buf, sizeof buf, f)` : lit au plus une ligne (garde le `'\\n'`), renvoie `NULL` à la fin du fichier. Une ligne plus longue que `buf` arrive en plusieurs morceaux.\n- `getline(&ligne, &cap, f)` (POSIX) : alloue et agrandit le tampon automatiquement, renvoie le nombre de caractères lus ou `-1` à la fin. Initialiser `char *ligne = NULL; size_t cap = 0;` et faire `free(ligne)` à la fin.\n- `fgetc(f)` / `getc(f)` : caractère par caractère ; le résultat est un **`int`** pour pouvoir comparer à `EOF`.\n- `fscanf(f, \"%d\", &x)` : lecture formatée ; tester qu'elle renvoie le nombre de champs attendus.\n\nNe jamais écrire `while (!feof(f))` : `feof` ne devient vrai **qu'après** une lecture qui a échoué, d'où une dernière ligne traitée deux fois. On boucle sur le résultat de la fonction de lecture, puis on distingue fin normale et erreur avec `ferror(f)`.\n\n**Écrire.** `fprintf(f, \"%s;%d\\n\", nom, age)`, `fputs(chaine, f)`, `fputc(c, f)`. Le mode `\"w\"` **écrase** le fichier (ou le crée) ; le mode `\"a\"` **ajoute** à la fin (journal, historique). Les écritures sont tamponnées : elles n'arrivent sur le disque qu'au `fflush` ou au `fclose`.\n\n**Fermer.** `fclose(f)` vide le tampon et libère le `FILE`. Pour un fichier écrit, tester son retour : une erreur d'écriture (disque plein) peut n'apparaître qu'à ce moment. Un programme qui ouvre beaucoup de fichiers sans les fermer finit par échouer (limite de descripteurs).\n\n**Flux standards.** `stdin`, `stdout`, `stderr` sont des `FILE *` déjà ouverts : une fonction `traiter(FILE *f)` marche aussi bien sur un fichier que sur l'entrée standard, ce qui permet d'écrire des filtres façon Unix (`./prog fichier` ou `cat fichier | ./prog`).\n\nConseils :\n\n- Chemins relatifs : ils partent du **répertoire courant** au moment du lancement, pas du dossier du source.\n- Fichiers Windows : lignes terminées par `\"\\r\\n\"` ; retirer aussi `'\\r'` avec `strcspn(buf, \"\\r\\n\")`.\n- Pour remplacer un fichier sans risque, écrire dans un fichier temporaire puis `rename`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Modes de fopen",
+     "columns": [
+      "Mode",
+      "Lecture",
+      "Écriture",
+      "Si le fichier existe",
+      "S'il n'existe pas"
+     ],
+     "rows": [
+      [
+       "\"r\"",
+       "oui",
+       "non",
+       "lu depuis le début",
+       "échec (NULL, ENOENT)"
+      ],
+      [
+       "\"w\"",
+       "non",
+       "oui",
+       "vidé (tronqué à 0)",
+       "créé"
+      ],
+      [
+       "\"a\"",
+       "non",
+       "oui, toujours à la fin",
+       "conservé, ajout à la fin",
+       "créé"
+      ],
+      [
+       "\"r+\"",
+       "oui",
+       "oui",
+       "conservé, position au début",
+       "échec"
+      ],
+      [
+       "\"w+\"",
+       "oui",
+       "oui",
+       "vidé",
+       "créé"
+      ],
+      [
+       "\"a+\"",
+       "oui",
+       "oui, à la fin",
+       "conservé",
+       "créé"
+      ],
+      [
+       "\"…b\" (ex. \"rb\")",
+       "",
+       "",
+       "mode binaire : sans effet sous Unix, important sous Windows",
+       ""
+      ],
+      [
+       "\"…x\" (ex. \"wx\")",
+       "",
+       "",
+       "échec (EEXIST) : création exclusive (C11)",
+       "créé"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Mini wc : lignes, mots, caractères",
+     "code": "#include <ctype.h>\n#include <stdio.h>\n#include <stdlib.h>\n\n/* Compte lignes, mots et caractères d'un flux déjà ouvert. */\nstatic void compter(FILE *f, long *lignes, long *mots, long *cars)\n{\n    int c, dans_mot = 0;\n    *lignes = *mots = *cars = 0;\n    while ((c = getc(f)) != EOF) {\n        (*cars)++;\n        if (c == '\\n')\n            (*lignes)++;\n        if (isspace(c)) {\n            dans_mot = 0;\n        } else if (!dans_mot) {\n            dans_mot = 1;\n            (*mots)++;\n        }\n    }\n}\n\nint main(int argc, char *argv[])\n{\n    long l, m, c;\n    int statut = EXIT_SUCCESS;\n\n    if (argc == 1) {                        /* pas de fichier : lire stdin */\n        compter(stdin, &l, &m, &c);\n        printf(\"%7ld %7ld %7ld\\n\", l, m, c);\n        return EXIT_SUCCESS;\n    }\n    for (int i = 1; i < argc; i++) {\n        FILE *f = fopen(argv[i], \"r\");\n        if (f == NULL) {\n            perror(argv[i]);\n            statut = EXIT_FAILURE;\n            continue;\n        }\n        compter(f, &l, &m, &c);\n        if (ferror(f)) {\n            perror(argv[i]);\n            statut = EXIT_FAILURE;\n        }\n        fclose(f);\n        printf(\"%7ld %7ld %7ld %s\\n\", l, m, c, argv[i]);\n    }\n    return statut;\n}\n",
+     "explanation": "Comme la commande `wc`, le programme lit l'entrée standard s'il n'a pas d'argument ; une erreur sur un fichier n'empêche pas de traiter les suivants.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Écrire, ajouter puis relire avec getline",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(void)\n{\n    const char *chemin = \"journal.txt\";\n\n    /* 1. Ajout en fin de fichier (créé s'il n'existe pas). */\n    FILE *f = fopen(chemin, \"a\");\n    if (f == NULL) {\n        perror(chemin);\n        return EXIT_FAILURE;\n    }\n    fprintf(f, \"entrée n°%d\\n\", 1);\n    fputs(\"autre ligne\\n\", f);\n    if (fclose(f) != 0) {                   /* l'erreur d'écriture peut arriver ici */\n        perror(\"fclose\");\n        return EXIT_FAILURE;\n    }\n\n    /* 2. Relecture ligne par ligne, sans limite de longueur. */\n    f = fopen(chemin, \"r\");\n    if (f == NULL) {\n        perror(chemin);\n        return EXIT_FAILURE;\n    }\n    char *ligne = NULL;\n    size_t cap = 0;\n    ssize_t n;\n    int num = 0;\n    while ((n = getline(&ligne, &cap, f)) != -1) {\n        ligne[strcspn(ligne, \"\\r\\n\")] = '\\0';\n        printf(\"%3d | %s (%zd octets)\\n\", ++num, ligne, n);\n    }\n    free(ligne);\n    fclose(f);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Relancer le programme plusieurs fois montre l'effet du mode \"a\" : les lignes s'accumulent au lieu d'être écrasées.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "flux-file-tampons",
+    "fopen",
+    "fclose",
+    "fgets",
+    "getline",
+    "fprintf",
+    "ferror",
+    "perror",
+    "c-fichiers-binaires",
+    "c-parser-csv"
+   ],
+   "keywords": [
+    "fichier",
+    "file",
+    "fopen",
+    "lire un fichier",
+    "read file",
+    "écrire",
+    "write",
+    "ajouter",
+    "append",
+    "ligne par ligne",
+    "getline",
+    "fgets",
+    "wc",
+    "fclose",
+    "EOF"
+   ]
+  },
+  {
+   "id": "c-fichiers-binaires",
+   "title": "Fichiers binaires : fread, fwrite, fseek",
+   "category": "C — programmes pratiques",
+   "section": null,
+   "page": null,
+   "summary": "Enregistrer et relire des données brutes (tableaux, structures) avec fread/fwrite, se déplacer avec fseek/ftell et copier un fichier par blocs.",
+   "content": "Un fichier **binaire** contient les octets tels qu'ils sont en mémoire, sans conversion en texte : plus compact et plus rapide à relire, mais illisible dans un éditeur et dépendant de la machine. On l'ouvre avec un mode contenant `b` (`\"rb\"`, `\"wb\"`, `\"ab\"`, `\"r+b\"`) : sans effet sous Unix, indispensable sous Windows pour éviter la conversion des `'\\n'`.\n\n**Écrire et lire des blocs.**\n\n```\nsize_t fwrite(const void *ptr, size_t taille, size_t nb, FILE *f);\nsize_t fread(void *ptr, size_t taille, size_t nb, FILE *f);\n```\n\nLes deux renvoient le **nombre d'éléments** (pas d'octets) effectivement transférés. Pour `fwrite`, un résultat `< nb` est une erreur. Pour `fread`, un résultat `< nb` signifie fin de fichier **ou** erreur : distinguer avec `feof(f)` / `ferror(f)`. Écrire un tableau entier : `fwrite(tab, sizeof tab[0], n, f)` ; une structure : `fwrite(&s, sizeof s, 1, f)`.\n\n**Se déplacer.** `fseek(f, decalage, origine)` avec `SEEK_SET` (depuis le début), `SEEK_CUR` (depuis la position courante) ou `SEEK_END` (depuis la fin). `ftell(f)` renvoie la position courante en octets (`long`, `-1` en cas d'erreur), `rewind(f)` revient au début. Accès direct au i-ème enregistrement : `fseek(f, (long) i * sizeof(struct fiche), SEEK_SET)` puis `fread`. En mode `\"r+b\"`, on peut ainsi **modifier un enregistrement sur place** ; entre une lecture et une écriture, il faut un `fseek` (ou `fflush`).\n\n**Taille d'un fichier.** `fseek(f, 0, SEEK_END); long t = ftell(f); rewind(f);` fonctionne pour un fichier ordinaire ouvert en binaire. Sous POSIX, `stat(chemin, &st)` puis `st.st_size` est plus propre et marche sans ouvrir le fichier. Pour les fichiers de plus de 2 Go sur certaines plateformes, utiliser `fseeko` / `ftello` (type `off_t`).\n\n**Portabilité : les pièges.** Un fichier écrit par `fwrite(&s, sizeof s, 1, f)` ne se relit correctement que par **le même programme compilé pour le même type de machine** :\n\n- **taille des types** : `int`, `long` peuvent changer (utiliser `int32_t`, `uint16_t`… de `<stdint.h>`) ;\n- **boutisme (endianness)** : x86 et ARM courants stockent l'octet de poids faible en premier (little-endian), d'autres machines et les protocoles réseau l'inverse ; pour un format portable, écrire les entiers octet par octet dans un ordre fixé ;\n- **remplissage (padding)** : le compilateur insère des octets entre les champs d'une structure pour l'alignement ; leur valeur est indéterminée ;\n- **pointeurs** : sauvegarder un pointeur n'a aucun sens, seule la donnée pointée compte (une chaîne doit être stockée dans un tableau `char nom[32]` de taille fixe, ou avec sa longueur).\n\n**Copier un fichier par blocs.** Lire dans un tampon de quelques kilo-octets avec `fread` et écrire exactement le nombre d'octets lus avec `fwrite`, jusqu'à ce que `fread` renvoie 0. C'est bien plus rapide qu'une copie caractère par caractère et fonctionne pour tout type de fichier (image, exécutable…).",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Fonctions utiles",
+     "columns": [
+      "Fonction",
+      "Rôle",
+      "Échec"
+     ],
+     "rows": [
+      [
+       "fwrite(p, t, n, f)",
+       "écrit n éléments de t octets",
+       "renvoie < n"
+      ],
+      [
+       "fread(p, t, n, f)",
+       "lit jusqu'à n éléments",
+       "renvoie < n : feof ou ferror"
+      ],
+      [
+       "fseek(f, d, SEEK_SET|SEEK_CUR|SEEK_END)",
+       "déplace la position",
+       "renvoie -1"
+      ],
+      [
+       "ftell(f)",
+       "position courante (octets)",
+       "renvoie -1L"
+      ],
+      [
+       "rewind(f)",
+       "retour au début, efface l'indicateur d'erreur",
+       "—"
+      ],
+      [
+       "fseeko / ftello",
+       "versions POSIX avec off_t (gros fichiers)",
+       "-1"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Sauvegarder et relire un tableau de structures",
+     "code": "#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nstruct fiche {\n    char nom[32];          /* tableau de taille fixe, pas de pointeur */\n    int32_t age;\n    double moyenne;\n};\n\nint main(void)\n{\n    const char *chemin = \"fiches.bin\";\n    struct fiche tab[] = {\n        { \"Alice\", 20, 14.5 }, { \"Bob\", 22, 11.25 }, { \"Chloé\", 19, 16.0 },\n    };\n    size_t n = sizeof tab / sizeof tab[0];\n\n    FILE *f = fopen(chemin, \"wb\");\n    if (f == NULL) { perror(chemin); return EXIT_FAILURE; }\n    if (fwrite(tab, sizeof tab[0], n, f) != n) {\n        perror(\"fwrite\");\n        fclose(f);\n        return EXIT_FAILURE;\n    }\n    if (fclose(f) != 0) { perror(\"fclose\"); return EXIT_FAILURE; }\n\n    f = fopen(chemin, \"rb\");\n    if (f == NULL) { perror(chemin); return EXIT_FAILURE; }\n\n    /* Taille du fichier et nombre d'enregistrements. */\n    fseek(f, 0, SEEK_END);\n    long taille = ftell(f);\n    printf(\"%ld octets, %ld fiches\\n\", taille, taille / (long) sizeof(struct fiche));\n\n    /* Accès direct à la 2e fiche (indice 1). */\n    struct fiche s;\n    if (fseek(f, 1L * (long) sizeof s, SEEK_SET) != 0 || fread(&s, sizeof s, 1, f) != 1) {\n        fprintf(stderr, \"lecture impossible\\n\");\n        fclose(f);\n        return EXIT_FAILURE;\n    }\n    printf(\"fiche 1 : %s, %d ans, %.2f\\n\", s.nom, (int) s.age, s.moyenne);\n    fclose(f);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "`fseek` permet d'aller directement au i-ème enregistrement car toutes les fiches ont la même taille.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Copier un fichier par blocs : ./copie source dest",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 3) {\n        fprintf(stderr, \"usage : %s source destination\\n\", argv[0]);\n        return EXIT_FAILURE;\n    }\n    FILE *src = fopen(argv[1], \"rb\");\n    if (src == NULL) { perror(argv[1]); return EXIT_FAILURE; }\n    FILE *dst = fopen(argv[2], \"wb\");\n    if (dst == NULL) { perror(argv[2]); fclose(src); return EXIT_FAILURE; }\n\n    unsigned char tampon[8192];\n    size_t n;\n    unsigned long long total = 0;\n    int statut = EXIT_SUCCESS;\n\n    while ((n = fread(tampon, 1, sizeof tampon, src)) > 0) {\n        if (fwrite(tampon, 1, n, dst) != n) {      /* écrire exactement n octets */\n            perror(\"fwrite\");\n            statut = EXIT_FAILURE;\n            break;\n        }\n        total += n;\n    }\n    if (ferror(src)) { perror(\"fread\"); statut = EXIT_FAILURE; }\n    fclose(src);\n    if (fclose(dst) != 0) { perror(\"fclose\"); statut = EXIT_FAILURE; }\n    if (statut == EXIT_SUCCESS)\n        printf(\"%llu octets copiés\\n\", total);\n    return statut;\n}\n",
+     "explanation": "La taille d'élément vaut 1 : `fread` renvoie alors directement un nombre d'octets, ce qui gère le dernier bloc incomplet.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Écrire un entier 32 bits indépendamment du boutisme",
+     "code": "#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n\n/* Écrit v en little-endian (octet de poids faible d'abord), quelle que soit la machine. */\nstatic int ecrire_u32(FILE *f, uint32_t v)\n{\n    unsigned char o[4] = {\n        (unsigned char) (v & 0xFF), (unsigned char) ((v >> 8) & 0xFF),\n        (unsigned char) ((v >> 16) & 0xFF), (unsigned char) ((v >> 24) & 0xFF)\n    };\n    return fwrite(o, 1, 4, f) == 4 ? 0 : -1;\n}\n\nstatic int lire_u32(FILE *f, uint32_t *v)\n{\n    unsigned char o[4];\n    if (fread(o, 1, 4, f) != 4)\n        return -1;\n    *v = (uint32_t) o[0] | (uint32_t) o[1] << 8 | (uint32_t) o[2] << 16 | (uint32_t) o[3] << 24;\n    return 0;\n}\n\nint main(void)\n{\n    FILE *f = fopen(\"nombre.bin\", \"w+b\");\n    if (f == NULL) { perror(\"nombre.bin\"); return EXIT_FAILURE; }\n    uint32_t v;\n    if (ecrire_u32(f, 0x12345678u) < 0) { perror(\"écriture\"); fclose(f); return EXIT_FAILURE; }\n    rewind(f);\n    if (lire_u32(f, &v) < 0) { fprintf(stderr, \"lecture impossible\\n\"); fclose(f); return EXIT_FAILURE; }\n    printf(\"relu : 0x%08X\\n\", (unsigned) v);\n    fclose(f);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Le format du fichier est fixé octet par octet : il se relit identiquement sur une machine big-endian.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "flux-file-tampons",
+    "fread",
+    "fwrite",
+    "fseek",
+    "ftell",
+    "stat",
+    "adresses-ordre-octets",
+    "structures-unions",
+    "c-fichiers-texte"
+   ],
+   "keywords": [
+    "fichier binaire",
+    "binary file",
+    "fread",
+    "fwrite",
+    "fseek",
+    "ftell",
+    "taille d'un fichier",
+    "file size",
+    "endianness",
+    "boutisme",
+    "copier un fichier",
+    "copy file",
+    "struct",
+    "enregistrement",
+    "record"
+   ]
+  },
+  {
+   "id": "c-parser-csv",
+   "title": "Lire un fichier CSV",
+   "category": "C — programmes pratiques",
+   "section": null,
+   "page": null,
+   "summary": "Découper des lignes CSV en champs (strtok, strsep ou parcours manuel), gérer les champs vides et convertir les valeurs.",
+   "content": "Un fichier **CSV** (comma-separated values) contient une ligne par enregistrement et des champs séparés par `,` ou `;` (cas fréquent en France, car la virgule sert de séparateur décimal). Schéma général : lire chaque ligne avec `fgets` ou `getline`, retirer `\"\\r\\n\"`, découper en champs, convertir chaque champ, et ignorer ou signaler les lignes mal formées. La première ligne contient souvent les **en-têtes** : la lire et l'ignorer (ou s'en servir pour trouver l'indice d'une colonne).\n\n**Trois façons de découper.**\n\n- `strtok(ligne, \";\")` puis `strtok(NULL, \";\")` : simple et standard, mais elle **fusionne les séparateurs consécutifs** : dans `\"a;;c\"`, elle renvoie `a` puis `c`, le champ vide disparaît et les colonnes sont décalées. Elle modifie la chaîne (remplace les séparateurs par `'\\0'`) et garde un état interne : on ne peut pas découper deux chaînes en même temps (`strtok_r` corrige ce dernier point).\n- `strsep(&p, \";\")` (BSD/glibc, pas ISO C) : renvoie aussi les **champs vides**, c'est le bon choix pour du CSV simple. Elle avance le pointeur `p`, qu'on initialise sur une copie de la ligne.\n- **Parcours manuel** avec `strchr` ou caractère par caractère : portable, gère les champs vides, et c'est la seule façon de traiter les **guillemets** (`\"Dupont, Jean\";42`), où le séparateur est ignoré entre guillemets et `\"\"` représente un guillemet.\n\n**Convertir les champs.** Utiliser `strtol` / `strtod` en vérifiant `endptr` : un champ vide ou `\"N/A\"` ne doit pas devenir 0 en silence. Attention aux décimales : `strtod` suit la locale `\"C\"` par défaut et attend un **point** ; avec un CSV français `12,5`, remplacer la virgule par un point dans le champ avant conversion. Pour une chaîne, copier le champ dans un tableau de la structure avec `snprintf(dst, sizeof dst, \"%s\", champ)` (troncature sûre).\n\n**Robustesse.**\n\n- Compter les champs : si une ligne n'en a pas le bon nombre, afficher un avertissement avec le **numéro de ligne** et passer à la suivante.\n- Ignorer les lignes vides (`ligne[0] == '\\0'` après nettoyage).\n- Ne pas supposer de limite trop courte : `getline` évite les lignes coupées.\n- Retirer les espaces autour des champs si le format le permet.\n\nPour des CSV complexes (guillemets, retours à la ligne dans un champ), un vrai analyseur est nécessaire ; pour un TP, un format simple « un séparateur, pas de guillemets » suffit souvent et `strsep` ou le découpage manuel font l'affaire.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "strtok, strsep ou découpage manuel",
+     "columns": [
+      "Méthode",
+      "Champs vides",
+      "Standard",
+      "Remarques"
+     ],
+     "rows": [
+      [
+       "strtok",
+       "perdus (séparateurs fusionnés)",
+       "ISO C",
+       "état interne global, modifie la chaîne"
+      ],
+      [
+       "strtok_r",
+       "perdus",
+       "POSIX",
+       "réentrante (pointeur de sauvegarde fourni)"
+      ],
+      [
+       "strsep",
+       "conservés",
+       "BSD / glibc",
+       "modifie la chaîne, avance le pointeur"
+      ],
+      [
+       "strchr / boucle manuelle",
+       "conservés",
+       "ISO C",
+       "seule option pour les guillemets"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Moyenne d'une colonne d'un CSV (séparateur ;)",
+     "code": "#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n#define MAX_CHAMPS 16\n\n/* Découpe ligne en place selon sep ; conserve les champs vides.\n   Renvoie le nombre de champs rangés dans champs[]. */\nstatic int decouper(char *ligne, char sep, char *champs[], int max)\n{\n    int n = 0;\n    char *p = ligne;\n    while (n < max) {\n        champs[n++] = p;\n        char *s = strchr(p, sep);\n        if (s == NULL)\n            break;\n        *s = '\\0';\n        p = s + 1;\n    }\n    return n;\n}\n\n/* Convertit un champ décimal (\"12,5\" ou \"12.5\") ; renvoie 0 si OK. */\nstatic int champ_reel(char *s, double *v)\n{\n    char *virgule = strchr(s, ',');\n    if (virgule != NULL)\n        *virgule = '.';\n    char *fin;\n    errno = 0;\n    *v = strtod(s, &fin);\n    return (fin == s || *fin != '\\0' || errno == ERANGE) ? -1 : 0;\n}\n\nint main(int argc, char *argv[])\n{\n    if (argc != 3) {\n        fprintf(stderr, \"usage : %s fichier.csv numéro_colonne(0..)\\n\", argv[0]);\n        return EXIT_FAILURE;\n    }\n    int col = atoi(argv[2]);\n    FILE *f = fopen(argv[1], \"r\");\n    if (f == NULL) { perror(argv[1]); return EXIT_FAILURE; }\n\n    char ligne[1024];\n    char *champs[MAX_CHAMPS];\n    int num = 0, nb = 0;\n    double somme = 0.0;\n\n    while (fgets(ligne, sizeof ligne, f) != NULL) {\n        num++;\n        ligne[strcspn(ligne, \"\\r\\n\")] = '\\0';\n        if (num == 1 || ligne[0] == '\\0')       /* en-tête ou ligne vide */\n            continue;\n        int n = decouper(ligne, ';', champs, MAX_CHAMPS);\n        double v;\n        if (col < 0 || col >= n || champ_reel(champs[col], &v) < 0) {\n            fprintf(stderr, \"ligne %d ignorée\\n\", num);\n            continue;\n        }\n        somme += v;\n        nb++;\n    }\n    fclose(f);\n    if (nb == 0) {\n        fprintf(stderr, \"aucune valeur exploitable\\n\");\n        return EXIT_FAILURE;\n    }\n    printf(\"%d valeurs, moyenne = %.2f\\n\", nb, somme / nb);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Avec un fichier `nom;age;note` et la colonne 2, le programme calcule la moyenne des notes, accepte `12,5` comme `12.5` et signale les lignes incomplètes.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Champs vides : strtok contre strsep",
+     "code": "#define _DEFAULT_SOURCE            /* pour strsep avec glibc */\n#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    char a[] = \"Dupont;;42;Paris\";\n    char b[] = \"Dupont;;42;Paris\";\n\n    printf(\"strtok :\");\n    for (char *t = strtok(a, \";\"); t != NULL; t = strtok(NULL, \";\"))\n        printf(\" [%s]\", t);                    /* le champ vide disparaît */\n\n    printf(\"\\nstrsep :\");\n    char *p = b, *t;\n    while ((t = strsep(&p, \";\")) != NULL)\n        printf(\" [%s]\", t);                    /* [Dupont] [] [42] [Paris] */\n    printf(\"\\n\");\n    return 0;\n}\n",
+     "explanation": "strtok renvoie 3 champs au lieu de 4 : les colonnes suivantes seraient décalées.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-fichiers-texte",
+    "strtok",
+    "strsep",
+    "strchr",
+    "strtod",
+    "strtol",
+    "getline",
+    "conversions-numeriques",
+    "c-tri-recherche"
+   ],
+   "keywords": [
+    "csv",
+    "parser",
+    "parse",
+    "découper",
+    "split",
+    "séparateur",
+    "delimiter",
+    "strtok",
+    "strsep",
+    "champs",
+    "fields",
+    "colonne",
+    "moyenne",
+    "tableur",
+    "point-virgule"
+   ]
+  },
+  {
+   "id": "c-tri-recherche",
+   "title": "Trier et rechercher : qsort, bsearch",
+   "category": "C — programmes pratiques",
+   "section": null,
+   "page": null,
+   "summary": "Trier n'importe quel tableau avec qsort et une fonction de comparaison, rechercher avec bsearch, et connaître les tris simples écrits à la main.",
+   "content": "La bibliothèque standard fournit un tri générique dans `<stdlib.h>` :\n\n```\nvoid qsort(void *base, size_t nb, size_t taille,\n           int (*cmp)(const void *, const void *));\n```\n\n`base` est le tableau, `nb` le nombre d'éléments, `taille` la taille d'un élément (`sizeof tab[0]`) et `cmp` une **fonction de comparaison** que `qsort` appelle avec des pointeurs vers deux éléments. Elle doit renvoyer un nombre **négatif** si le premier doit venir avant, **0** s'ils sont équivalents, **positif** sinon.\n\n**Écrire un comparateur.** Convertir les `const void *` vers le bon type de pointeur, puis comparer :\n\n- entiers : `return (x > y) - (x < y);` — ne **pas** écrire `return x - y;` qui peut déborder (`INT_MIN - 1`) ;\n- doubles : même formule, jamais de cast du résultat d'une soustraction en `int` (0.3 deviendrait 0) ;\n- chaînes dans un `char *tab[]` : les éléments sont des `char *`, donc les arguments sont des `char **` (ou `const char **`) : `return strcmp(*(const char *const *)a, *(const char *const *)b);` ;\n- chaînes dans un `char tab[N][20]` : les arguments pointent directement sur les caractères : `strcmp(a, b)` ;\n- structures : comparer le champ voulu, puis un second champ en cas d'égalité ;\n- ordre **décroissant** : inverser les arguments ou renvoyer l'opposé.\n\n`qsort` n'est pas forcément **stable** : deux éléments égaux peuvent changer d'ordre. Pour un tri multicritère, mettre tous les critères dans le comparateur.\n\n**Recherche dichotomique.** `bsearch(&cle, tab, nb, taille, cmp)` cherche dans un tableau **déjà trié avec le même comparateur** et renvoie un pointeur vers l'élément trouvé ou `NULL`. La clé est passée par adresse, comme un élément. Coût : O(log n), environ 20 comparaisons pour un million d'éléments, contre n pour une recherche linéaire.\n\n**Tris écrits à la main.** Souvent demandés en TP pour comprendre l'algorithme :\n\n- **tri à bulles** : on parcourt le tableau en échangeant les voisins mal ordonnés, jusqu'à un passage sans échange ;\n- **tri par sélection** : on cherche le minimum de la partie non triée et on le place en tête ;\n- **tri par insertion** : chaque élément est inséré à sa place dans la partie gauche déjà triée (comme des cartes à jouer) ; très efficace sur des données presque triées.\n\nCes trois tris sont en O(n²) : acceptables jusqu'à quelques milliers d'éléments. `qsort` (en pratique un tri rapide ou un tri fusion selon la bibliothèque) est en O(n log n) en moyenne. Pour un vrai programme, utiliser `qsort`.\n\nPiège fréquent : passer `sizeof tab` au lieu du nombre d'éléments, ou `sizeof(int)` pour un tableau de `long`. Écrire `sizeof tab / sizeof tab[0]` et `sizeof tab[0]` évite ces erreurs (valable pour un vrai tableau, pas pour un pointeur reçu en paramètre).",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Complexité des méthodes courantes",
+     "columns": [
+      "Algorithme",
+      "Moyenne",
+      "Pire cas",
+      "Remarque"
+     ],
+     "rows": [
+      [
+       "recherche linéaire",
+       "O(n)",
+       "O(n)",
+       "tableau quelconque"
+      ],
+      [
+       "bsearch (dichotomie)",
+       "O(log n)",
+       "O(log n)",
+       "tableau trié obligatoire"
+      ],
+      [
+       "tri à bulles",
+       "O(n²)",
+       "O(n²)",
+       "pédagogique"
+      ],
+      [
+       "tri par sélection",
+       "O(n²)",
+       "O(n²)",
+       "peu d'échanges"
+      ],
+      [
+       "tri par insertion",
+       "O(n²)",
+       "O(n²)",
+       "O(n) si déjà presque trié, stable"
+      ],
+      [
+       "qsort",
+       "O(n log n)",
+       "dépend de l'implémentation",
+       "générique, pas forcément stable"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "qsort sur des entiers, des chaînes et des structures",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nstruct eleve {\n    char nom[20];\n    double note;\n};\n\nstatic int cmp_int(const void *a, const void *b)\n{\n    int x = *(const int *) a, y = *(const int *) b;\n    return (x > y) - (x < y);                   /* pas de x - y : risque de débordement */\n}\n\nstatic int cmp_int_desc(const void *a, const void *b)\n{\n    return cmp_int(b, a);                       /* ordre décroissant */\n}\n\nstatic int cmp_chaine(const void *a, const void *b)\n{\n    return strcmp(*(const char *const *) a, *(const char *const *) b);\n}\n\n/* Note décroissante, puis nom croissant en cas d'égalité. */\nstatic int cmp_eleve(const void *a, const void *b)\n{\n    const struct eleve *x = a, *y = b;\n    if (x->note != y->note)\n        return (x->note < y->note) - (x->note > y->note);\n    return strcmp(x->nom, y->nom);\n}\n\nint main(void)\n{\n    int t[] = { 42, -7, 15, 0, 99, 15 };\n    size_t nt = sizeof t / sizeof t[0];\n    qsort(t, nt, sizeof t[0], cmp_int);\n    for (size_t i = 0; i < nt; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n\n    int cle = 15;\n    int *trouve = bsearch(&cle, t, nt, sizeof t[0], cmp_int);\n    printf(\"15 %s\\n\", trouve ? \"trouvé\" : \"absent\");\n\n    qsort(t, nt, sizeof t[0], cmp_int_desc);\n    printf(\"max = %d\\n\", t[0]);\n\n    const char *mots[] = { \"poire\", \"abricot\", \"melon\", \"banane\" };\n    size_t nm = sizeof mots / sizeof mots[0];\n    qsort(mots, nm, sizeof mots[0], cmp_chaine);\n    for (size_t i = 0; i < nm; i++) printf(\"%s \", mots[i]);\n    printf(\"\\n\");\n\n    struct eleve cl[] = { { \"Léa\", 14 }, { \"Hugo\", 17.5 }, { \"Anna\", 14 } };\n    size_t ne = sizeof cl / sizeof cl[0];\n    qsort(cl, ne, sizeof cl[0], cmp_eleve);\n    for (size_t i = 0; i < ne; i++) printf(\"%-6s %5.2f\\n\", cl[i].nom, cl[i].note);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Un seul `qsort` pour tous les types : seul le comparateur change. `bsearch` utilise le même comparateur que le tri.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Tri par insertion et tri à bulles écrits à la main",
+     "code": "#include <stdbool.h>\n#include <stdio.h>\n\nstatic void tri_insertion(int t[], int n)\n{\n    for (int i = 1; i < n; i++) {\n        int x = t[i];\n        int j = i - 1;\n        while (j >= 0 && t[j] > x) {     /* décaler vers la droite les plus grands */\n            t[j + 1] = t[j];\n            j--;\n        }\n        t[j + 1] = x;\n    }\n}\n\nstatic void tri_bulles(int t[], int n)\n{\n    bool echange = true;\n    for (int fin = n - 1; fin > 0 && echange; fin--) {\n        echange = false;\n        for (int i = 0; i < fin; i++) {\n            if (t[i] > t[i + 1]) {\n                int tmp = t[i];\n                t[i] = t[i + 1];\n                t[i + 1] = tmp;\n                echange = true;\n            }\n        }\n    }\n}\n\nstatic void afficher(const int t[], int n)\n{\n    for (int i = 0; i < n; i++)\n        printf(\"%d \", t[i]);\n    printf(\"\\n\");\n}\n\nint main(void)\n{\n    int a[] = { 5, 2, 9, 1, 5, 6 };\n    int b[] = { 3, 8, -1, 0, 7 };\n    tri_insertion(a, 6);\n    tri_bulles(b, 5);\n    afficher(a, 6);\n    afficher(b, 5);\n    return 0;\n}\n",
+     "explanation": "Le tri à bulles s'arrête dès qu'un passage ne fait aucun échange ; le tri par insertion décale au lieu d'échanger.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "pointeurs-de-fonction",
+    "qsort",
+    "bsearch",
+    "strcmp",
+    "structures-unions",
+    "c-parser-csv",
+    "c-mesurer-temps"
+   ],
+   "keywords": [
+    "tri",
+    "trier",
+    "sort",
+    "qsort",
+    "bsearch",
+    "recherche",
+    "search",
+    "dichotomie",
+    "binary search",
+    "comparateur",
+    "comparator",
+    "tri à bulles",
+    "bubble sort",
+    "insertion sort",
+    "complexité"
+   ]
+  },
+  {
+   "id": "c-maths",
+   "title": "Calculs mathématiques : math.h, flottants",
+   "category": "C — programmes pratiques",
+   "section": null,
+   "page": null,
+   "summary": "Utiliser les fonctions de math.h (sqrt, pow, fabs, arrondis, trigonométrie), lier avec -lm et éviter les pièges des nombres flottants.",
+   "content": "Les fonctions mathématiques sont déclarées dans `<math.h>` et travaillent sur des `double` (variantes `f` pour `float` : `sqrtf`, et `l` pour `long double` : `sqrtl`). Sous Linux, elles sont dans une bibliothèque séparée : il faut **lier avec `-lm`**, placé **après** les fichiers sources :\n\n```\ngcc -Wall -Wextra prog.c -o prog -lm\n```\n\nSans `-lm`, l'éditeur de liens signale `undefined reference to 'sqrt'` (parfois le compilateur remplace un appel avec une constante, ce qui masque le problème jusqu'au jour où l'argument devient une variable).\n\n**Valeurs absolues.** `fabs(x)` pour un `double` ; pour les entiers, `abs`, `labs`, `llabs` sont dans `<stdlib.h>`. Erreur classique : `abs(-2.7)` convertit en `int` et renvoie 2.\n\n**Arrondis.** `floor` arrondit vers -∞, `ceil` vers +∞, `round` au plus proche (0.5 s'éloigne de zéro), `trunc` vers zéro. Elles renvoient un `double` : caster ensuite si on veut un entier, `(int) round(x)`. Un simple cast `(int) x` **tronque** (`(int) -2.7` vaut -2). `fmod(a, b)` donne le reste flottant (l'opérateur `%` n'existe que pour les entiers ; avec des négatifs, le signe du reste est celui de `a`).\n\n**Puissances et racines.** `pow(x, y)`, `sqrt(x)`, `cbrt(x)`, `exp`, `log` (népérien), `log10`, `log2`, `hypot(x, y)` (= racine de x²+y² sans débordement). Pour un carré, `x * x` est plus simple et plus rapide que `pow(x, 2)`. Le C n'a **pas** d'opérateur puissance : `2^3` est un OU exclusif et vaut 1.\n\n**Trigonométrie.** `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2(y, x)` (angle d'un point, tient compte du quadrant) travaillent en **radians** : `deg * M_PI / 180`. `M_PI` est fourni par glibc (POSIX/XSI) mais pas par l'ISO C ; en cas d'absence, définir `#define PI 3.14159265358979323846` ou utiliser `acos(-1.0)`.\n\n**Comparer des flottants.** Les `double` sont des approximations binaires : `0.1 + 0.2 == 0.3` est **faux**. Comparer avec une tolérance : `fabs(a - b) < 1e-9`, ou de façon relative `fabs(a - b) <= 1e-9 * fmax(fabs(a), fabs(b))`. Ne jamais utiliser un `double` comme compteur de boucle (`for (x = 0; x != 1; x += 0.1)` ne s'arrête pas).\n\n**Division par zéro, infinis et NaN.**\n\n- entiers : `n / 0` et `n % 0` sont un **comportement indéfini** (souvent un plantage « Floating point exception ») : tester le diviseur avant ;\n- flottants (IEEE 754) : `1.0 / 0.0` donne `INFINITY`, `0.0 / 0.0` et `sqrt(-1)` donnent `NAN` ;\n- tester avec `isinf(x)`, `isnan(x)`, `isfinite(x)` ; `NAN` n'est égal à rien, pas même à lui-même ;\n- `printf(\"%f\")` affiche `inf` ou `nan`.\n\nEnfin, les divisions entières tronquent : `5 / 2` vaut 2. Pour un résultat réel, convertir un opérande : `5.0 / 2` ou `(double) a / b`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Fonctions courantes de math.h",
+     "columns": [
+      "Fonction",
+      "Résultat",
+      "Exemple"
+     ],
+     "rows": [
+      [
+       "sqrt(x)",
+       "racine carrée (NAN si x < 0)",
+       "sqrt(2) = 1.414…"
+      ],
+      [
+       "pow(x, y)",
+       "x puissance y",
+       "pow(2, 10) = 1024"
+      ],
+      [
+       "fabs(x)",
+       "valeur absolue d'un double",
+       "fabs(-3.5) = 3.5"
+      ],
+      [
+       "floor(x) / ceil(x)",
+       "arrondi inférieur / supérieur",
+       "floor(-2.5) = -3, ceil(2.1) = 3"
+      ],
+      [
+       "round(x) / trunc(x)",
+       "au plus proche / vers zéro",
+       "round(2.5) = 3, trunc(-2.7) = -2"
+      ],
+      [
+       "fmod(a, b)",
+       "reste de a / b en flottant",
+       "fmod(7.5, 2) = 1.5"
+      ],
+      [
+       "exp, log, log10, log2",
+       "exponentielle, logarithmes",
+       "log(M_E) = 1"
+      ],
+      [
+       "sin, cos, tan, atan2",
+       "trigonométrie en radians",
+       "atan2(1, 1) = π/4"
+      ],
+      [
+       "hypot(x, y)",
+       "√(x² + y²)",
+       "hypot(3, 4) = 5"
+      ],
+      [
+       "isnan, isinf, isfinite",
+       "tests IEEE 754",
+       "isnan(0.0/0.0) vrai"
+      ],
+      [
+       "abs, labs (stdlib.h)",
+       "valeur absolue d'un entier",
+       "abs(-4) = 4"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Équation du second degré et comparaison avec epsilon",
+     "code": "/* Compilation : gcc -Wall -Wextra second_degre.c -o second_degre -lm */\n#include <math.h>\n#include <stdio.h>\n#include <stdlib.h>\n\n#define EPS 1e-12\n\nstatic int presque_egal(double a, double b)\n{\n    return fabs(a - b) <= EPS * fmax(1.0, fmax(fabs(a), fabs(b)));\n}\n\nint main(void)\n{\n    double a = 1, b = -3, c = 2;               /* x² - 3x + 2 = 0 */\n\n    if (presque_egal(a, 0.0)) {\n        fprintf(stderr, \"a ne doit pas être nul\\n\");\n        return EXIT_FAILURE;\n    }\n    double delta = b * b - 4 * a * c;\n    if (delta < 0 && !presque_egal(delta, 0.0)) {\n        printf(\"pas de solution réelle\\n\");\n    } else if (presque_egal(delta, 0.0)) {\n        printf(\"racine double : %g\\n\", -b / (2 * a));\n    } else {\n        double r = sqrt(delta);\n        printf(\"x1 = %g, x2 = %g\\n\", (-b - r) / (2 * a), (-b + r) / (2 * a));\n    }\n\n    printf(\"0.1 + 0.2 == 0.3 ? %s\\n\", (0.1 + 0.2 == 0.3) ? \"oui\" : \"non\");\n    printf(\"avec epsilon ? %s\\n\", presque_egal(0.1 + 0.2, 0.3) ? \"oui\" : \"non\");\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "La comparaison directe de 0.1 + 0.2 et 0.3 échoue ; la tolérance relative règle le problème.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Arrondis, degrés/radians, infinis et NaN",
+     "code": "/* Compilation : gcc -Wall -Wextra arrondis.c -o arrondis -lm */\n#include <math.h>\n#include <stdio.h>\n#include <stdlib.h>\n\n#ifndef M_PI\n#define M_PI 3.14159265358979323846\n#endif\n\nint main(void)\n{\n    double v[] = { 2.5, -2.5, 2.7, -2.7 };\n    printf(\"%6s %6s %6s %6s %6s %6s\\n\", \"x\", \"floor\", \"ceil\", \"round\", \"trunc\", \"(int)\");\n    for (int i = 0; i < 4; i++)\n        printf(\"%6.1f %6.1f %6.1f %6.1f %6.1f %6d\\n\", v[i], floor(v[i]), ceil(v[i]),\n               round(v[i]), trunc(v[i]), (int) v[i]);\n\n    double deg = 30.0;\n    printf(\"sin(30°) = %.3f\\n\", sin(deg * M_PI / 180.0));\n    printf(\"7 %% 3 = %d, fmod(7.5, 2) = %.1f, abs(-4) = %d\\n\", 7 % 3, fmod(7.5, 2), abs(-4));\n\n    double zero = 0.0;\n    double inf = 1.0 / zero, nan_ = zero / zero;\n    printf(\"1/0 = %f (isinf : %d), 0/0 = %f (isnan : %d)\\n\",\n           inf, isinf(inf) != 0, nan_, isnan(nan_) != 0);\n\n    int d = 0;\n    if (d != 0)                                 /* division entière : toujours tester */\n        printf(\"%d\\n\", 10 / d);\n    else\n        printf(\"division entière par zéro évitée\\n\");\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Le tableau affiché montre la différence entre les quatre arrondis et le simple cast, en particulier pour les négatifs.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "formats-printf-scanf",
+    "sqrt",
+    "pow",
+    "fabs",
+    "floor",
+    "round",
+    "fmod",
+    "isnan",
+    "c-aleatoire",
+    "c-chaines-formatees"
+   ],
+   "keywords": [
+    "math.h",
+    "maths",
+    "mathematics",
+    "sqrt",
+    "pow",
+    "racine",
+    "puissance",
+    "arrondi",
+    "round",
+    "floor",
+    "-lm",
+    "flottant",
+    "epsilon",
+    "NaN",
+    "division par zéro"
+   ]
+  },
+  {
+   "id": "c-aleatoire",
+   "title": "Nombres aléatoires : rand, srand",
+   "category": "C — programmes pratiques",
+   "section": null,
+   "page": null,
+   "summary": "Générer des entiers et des réels pseudo-aléatoires dans un intervalle, initialiser la graine et mélanger un tableau (Fisher-Yates).",
+   "content": "`rand()` (`<stdlib.h>`) renvoie un entier **pseudo-aléatoire** entre 0 et `RAND_MAX` (au moins 32767 ; 2147483647 avec glibc). « Pseudo » : la suite est calculée à partir d'une valeur de départ, la **graine** (seed). Sans initialisation, la graine vaut 1 : le programme produit **la même suite à chaque exécution**.\n\n**Initialiser la graine une seule fois**, au début de `main` :\n\n```\nsrand((unsigned) time(NULL));\n```\n\n`time(NULL)` (`<time.h>`) change chaque seconde. Erreur classique : appeler `srand` **dans une boucle** ou dans la fonction de tirage ; deux appels dans la même seconde réinitialisent la même graine et donnent le même nombre. Pour **déboguer** ou faire des tests reproductibles, utiliser au contraire une graine fixe (`srand(42)`), éventuellement passée en argument du programme.\n\n**Entier dans [a, b].**\n\n```\nint n = a + rand() % (b - a + 1);\n```\n\nC'est suffisant pour un jeu ou un exercice. Le modulo introduit un léger **biais** (certaines valeurs sortent un peu plus souvent) quand `RAND_MAX + 1` n'est pas multiple de l'intervalle ; il est négligeable pour de petits intervalles. Une version sans biais rejette les tirages de la zone « en trop » (voir l'exemple).\n\n**Réel dans [0, 1).** `rand() / (RAND_MAX + 1.0)` ; dans [x, y) : `x + (y - x) * rand() / (RAND_MAX + 1.0)`. Le `1.0` force le calcul en `double` ; écrire `rand() / RAND_MAX` donnerait une division entière (presque toujours 0).\n\n**Mélange de Fisher-Yates.** Pour mélanger un tableau (cartes, questions d'un quiz) sans biais : parcourir de la fin vers le début, et échanger `t[i]` avec `t[j]` où `j` est tiré dans `[0, i]`. Tirer `j` dans tout le tableau à chaque fois donne un mélange biaisé. Tirer `k` éléments distincts : mélanger puis prendre les `k` premiers.\n\n**Limites de `rand`.**\n\n- qualité statistique médiocre selon les implémentations (bits de poids faible peu aléatoires sur les vieilles bibliothèques) ;\n- **jamais** pour la sécurité (mots de passe, jetons, clés) : la suite est prévisible si l'on connaît la graine. Sous Linux, utiliser `getrandom()` (`<sys/random.h>`) ou lire `/dev/urandom` ;\n- `rand` partage un état global : pas sûre entre threads (`rand_r`, ou un générateur par thread) ;\n- `RAND_MAX` peut être petit (32767 sous Windows) : on ne peut alors pas tirer directement un nombre jusqu'à un million.\n\nPour une simulation sérieuse, on implémente un générateur moderne (xorshift, PCG) en quelques lignes ; pour un TP, `rand` + `srand(time(NULL))` suffit.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Formules de tirage",
+     "columns": [
+      "Besoin",
+      "Expression",
+      "Remarque"
+     ],
+     "rows": [
+      [
+       "graine variable",
+       "srand((unsigned) time(NULL));",
+       "une seule fois, au début du programme"
+      ],
+      [
+       "graine fixe (tests)",
+       "srand(42);",
+       "même suite à chaque exécution"
+      ],
+      [
+       "entier dans [0, n)",
+       "rand() % n",
+       "léger biais si n est grand"
+      ],
+      [
+       "entier dans [a, b]",
+       "a + rand() % (b - a + 1)",
+       "bornes incluses"
+      ],
+      [
+       "réel dans [0, 1)",
+       "rand() / (RAND_MAX + 1.0)",
+       "1.0 force le calcul en double"
+      ],
+      [
+       "réel dans [x, y)",
+       "x + (y - x) * (rand() / (RAND_MAX + 1.0))",
+       ""
+      ],
+      [
+       "pile ou face",
+       "rand() % 2",
+       "ou rand() < RAND_MAX / 2"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Jeu « devine le nombre »",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\n\n/* Entier dans [a, b] sans biais : on rejette la zone qui ne tombe pas juste. */\nstatic int alea_entre(int a, int b)\n{\n    unsigned long etendue = (unsigned long) (b - a) + 1;\n    unsigned long limite = ((unsigned long) RAND_MAX + 1) / etendue * etendue;\n    unsigned long r;\n    do\n        r = (unsigned long) rand();\n    while (r >= limite);\n    return a + (int) (r % etendue);\n}\n\nint main(int argc, char *argv[])\n{\n    /* Graine fixe si on en passe une (reproductible), sinon l'heure. */\n    unsigned graine = argc > 1 ? (unsigned) strtoul(argv[1], NULL, 10) : (unsigned) time(NULL);\n    srand(graine);\n\n    int secret = alea_entre(1, 100), essai, coups = 0;\n    char ligne[64];\n    printf(\"J'ai choisi un nombre entre 1 et 100.\\n\");\n    for (;;) {\n        printf(\"Votre essai : \");\n        fflush(stdout);\n        if (fgets(ligne, sizeof ligne, stdin) == NULL) {\n            printf(\"\\nAbandon. C'était %d.\\n\", secret);\n            return EXIT_FAILURE;\n        }\n        if (sscanf(ligne, \"%d\", &essai) != 1) {\n            printf(\"Entrez un nombre.\\n\");\n            continue;\n        }\n        coups++;\n        if (essai < secret)\n            printf(\"C'est plus.\\n\");\n        else if (essai > secret)\n            printf(\"C'est moins.\\n\");\n        else\n            break;\n    }\n    printf(\"Bravo, trouvé en %d coup(s) !\\n\", coups);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "`srand` n'est appelé qu'une fois ; `./devine 7` rejoue toujours la même partie, pratique pour tester.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Mélange de Fisher-Yates et réels aléatoires",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\n\nstatic double alea_reel(void)            /* dans [0, 1) */\n{\n    return rand() / (RAND_MAX + 1.0);\n}\n\nstatic void melanger(int t[], int n)\n{\n    for (int i = n - 1; i > 0; i--) {\n        int j = rand() % (i + 1);          /* j dans [0, i] */\n        int tmp = t[i];\n        t[i] = t[j];\n        t[j] = tmp;\n    }\n}\n\nint main(void)\n{\n    srand((unsigned) time(NULL));\n\n    int cartes[10];\n    for (int i = 0; i < 10; i++)\n        cartes[i] = i + 1;\n    melanger(cartes, 10);\n    for (int i = 0; i < 10; i++)\n        printf(\"%d \", cartes[i]);\n    printf(\"\\n\");\n\n    /* Estimation de pi par la méthode de Monte-Carlo. */\n    long dedans = 0, total = 1000000;\n    for (long k = 0; k < total; k++) {\n        double x = alea_reel(), y = alea_reel();\n        if (x * x + y * y < 1.0)\n            dedans++;\n    }\n    printf(\"pi ≈ %.4f\\n\", 4.0 * (double) dedans / (double) total);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Le mélange produit une permutation uniforme ; la méthode de Monte-Carlo illustre l'usage des réels dans [0, 1).",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "rand",
+    "srand",
+    "time",
+    "c-maths",
+    "c-programme-menu",
+    "c-tri-recherche",
+    "temps-time-t-tm",
+    "getrandom"
+   ],
+   "keywords": [
+    "aléatoire",
+    "random",
+    "rand",
+    "srand",
+    "graine",
+    "seed",
+    "hasard",
+    "tirage",
+    "nombre aléatoire",
+    "shuffle",
+    "mélanger",
+    "Fisher-Yates",
+    "RAND_MAX",
+    "dé",
+    "time(NULL)"
+   ]
+  },
+  {
+   "id": "c-mesurer-temps",
+   "title": "Mesurer le temps et afficher la date",
+   "category": "C — programmes pratiques",
+   "section": null,
+   "page": null,
+   "summary": "Chronométrer un calcul avec clock() ou clock_gettime(CLOCK_MONOTONIC), et afficher la date et l'heure avec time, localtime et strftime.",
+   "content": "Il existe deux sortes de temps à ne pas confondre : le **temps CPU** consommé par le programme et le **temps réel** écoulé (« temps horloge murale »). Un programme qui attend une saisie ou dort avec `sleep` consomme du temps réel mais quasiment pas de CPU.\n\n**Temps CPU : `clock()`** (`<time.h>`, ISO C). Renvoie le temps processeur utilisé depuis le début du programme, en « tops » de type `clock_t`. On divise par `CLOCKS_PER_SEC` pour obtenir des secondes :\n\n```\nclock_t t0 = clock();\ncalcul();\ndouble s = (double) (clock() - t0) / CLOCKS_PER_SEC;\n```\n\nSimple et portable, mais : précision limitée, résultat qui inclut tous les threads, et pas de prise en compte des attentes. Penser au cast en `double`, sinon la division est entière.\n\n**Temps réel précis : `clock_gettime`** (POSIX). Remplit une `struct timespec { time_t tv_sec; long tv_nsec; }` :\n\n- `CLOCK_MONOTONIC` : horloge qui ne recule jamais (insensible aux changements d'heure) : **la bonne pour chronométrer** ;\n- `CLOCK_REALTIME` : date actuelle (peut sauter si l'heure système est réglée) ;\n- `CLOCK_PROCESS_CPUTIME_ID` : temps CPU du processus, plus précis que `clock()`.\n\nDurée en secondes : `(fin.tv_sec - debut.tv_sec) + (fin.tv_nsec - debut.tv_nsec) / 1e9`. Avec un ancien glibc, il fallait lier avec `-lrt` ; ce n'est plus nécessaire.\n\n**Bien chronométrer.**\n\n- Répéter la mesure plusieurs fois, ou faire tourner la fonction N fois et diviser : une seule exécution très courte est noyée dans le bruit.\n- Compiler avec optimisation (`-O2`) pour mesurer ce qui compte, mais vérifier que le compilateur n'a pas supprimé un calcul dont le résultat n'est jamais utilisé (afficher le résultat, ou utiliser `volatile`).\n- Afficher les durées sur `stderr` pour ne pas polluer la sortie du programme.\n\n**Date et heure.** `time(NULL)` renvoie un `time_t` : le nombre de secondes depuis le 1er janvier 1970 UTC. `localtime(&t)` le décompose en `struct tm` (heure locale ; `gmtime` pour UTC) avec les champs `tm_year` (**années depuis 1900**), `tm_mon` (**0 à 11**), `tm_mday` (1 à 31), `tm_hour`, `tm_min`, `tm_sec`, `tm_wday` (0 = dimanche), `tm_yday`. `strftime(buf, taille, format, tm)` formate la date ; elle renvoie 0 si le tampon est trop petit. `localtime` renvoie un pointeur vers une zone statique partagée : utiliser `localtime_r` dans un programme multi-thread.\n\nPour des noms de jours et de mois en français avec `%A` et `%B`, appeler `setlocale(LC_TIME, \"\")` (`<locale.h>`) au début du programme, la locale du système devant être `fr_FR.UTF-8`. `difftime(t1, t0)` calcule une différence en secondes entre deux `time_t`, et `mktime` fait la conversion inverse `struct tm` vers `time_t` (utile pour ajouter des jours à une date : modifier `tm_mday` puis appeler `mktime` qui normalise).",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Formats courants de strftime",
+     "columns": [
+      "Format",
+      "Signification",
+      "Exemple"
+     ],
+     "rows": [
+      [
+       "%Y-%m-%d",
+       "date ISO",
+       "2026-12-14"
+      ],
+      [
+       "%d/%m/%Y",
+       "date française",
+       "14/12/2026"
+      ],
+      [
+       "%H:%M:%S",
+       "heure sur 24 h",
+       "09:05:42"
+      ],
+      [
+       "%A %d %B",
+       "jour et mois en toutes lettres (selon la locale)",
+       "lundi 14 décembre"
+      ],
+      [
+       "%a, %b",
+       "noms abrégés",
+       "lun., déc."
+      ],
+      [
+       "%j",
+       "jour de l'année (001-366)",
+       "348"
+      ],
+      [
+       "%s",
+       "secondes depuis 1970 (GNU)",
+       "1797238800"
+      ],
+      [
+       "%F %T",
+       "équivalent de %Y-%m-%d %H:%M:%S",
+       "2026-12-14 09:05:42"
+      ],
+      [
+       "%%",
+       "caractère %",
+       "%"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Chronométrer une fonction (clock et clock_gettime)",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\n\n/* Calcul volontairement lent : somme des inverses des carrés. */\nstatic double calcul(long n)\n{\n    double s = 0.0;\n    for (long k = 1; k <= n; k++)\n        s += 1.0 / ((double) k * (double) k);\n    return s;\n}\n\nstatic double secondes_depuis(const struct timespec *t0)\n{\n    struct timespec t1;\n    clock_gettime(CLOCK_MONOTONIC, &t1);\n    return (double) (t1.tv_sec - t0->tv_sec) + (double) (t1.tv_nsec - t0->tv_nsec) / 1e9;\n}\n\nint main(void)\n{\n    struct timespec debut;\n    if (clock_gettime(CLOCK_MONOTONIC, &debut) != 0) {\n        perror(\"clock_gettime\");\n        return EXIT_FAILURE;\n    }\n    clock_t c0 = clock();\n\n    double r = calcul(100000000L);\n\n    double cpu = (double) (clock() - c0) / CLOCKS_PER_SEC;\n    double reel = secondes_depuis(&debut);\n    printf(\"résultat = %.10f\\n\", r);               /* utiliser le résultat */\n    fprintf(stderr, \"temps CPU  : %.3f s\\n\", cpu);\n    fprintf(stderr, \"temps réel : %.3f s\\n\", reel);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Pour un calcul pur, les deux mesures sont proches ; elles divergent si le programme attend (entrée, sleep, disque).",
+     "origin": "ajout"
+    },
+    {
+     "title": "Afficher la date et l'heure",
+     "code": "#include <locale.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\n\nint main(void)\n{\n    setlocale(LC_TIME, \"\");                 /* noms de jours/mois selon la locale */\n\n    time_t maintenant = time(NULL);\n    if (maintenant == (time_t) -1) {\n        perror(\"time\");\n        return EXIT_FAILURE;\n    }\n    struct tm tm;\n    if (localtime_r(&maintenant, &tm) == NULL) {\n        perror(\"localtime_r\");\n        return EXIT_FAILURE;\n    }\n\n    char buf[128];\n    if (strftime(buf, sizeof buf, \"%A %d %B %Y, %H:%M:%S\", &tm) == 0) {\n        fprintf(stderr, \"tampon trop petit\\n\");\n        return EXIT_FAILURE;\n    }\n    printf(\"Nous sommes le %s\\n\", buf);\n    printf(\"Année %d, mois %d, jour %d de l'année\\n\",\n           tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_yday + 1);\n\n    /* Date dans 100 jours : mktime normalise la structure. */\n    tm.tm_mday += 100;\n    time_t plus_tard = mktime(&tm);\n    strftime(buf, sizeof buf, \"%d/%m/%Y\", &tm);\n    printf(\"Dans 100 jours : %s (%.0f s plus tard)\\n\", buf, difftime(plus_tard, maintenant));\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Ne pas oublier `+ 1900` sur l'année et `+ 1` sur le mois, les deux erreurs les plus courantes avec `struct tm`.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "temps-time-t-tm",
+    "horloges-temporisateurs",
+    "clock_gettime",
+    "clock",
+    "time",
+    "localtime",
+    "strftime",
+    "mktime",
+    "c-tri-recherche"
+   ],
+   "keywords": [
+    "temps",
+    "time",
+    "chronomètre",
+    "benchmark",
+    "mesurer",
+    "durée",
+    "clock",
+    "clock_gettime",
+    "CLOCK_MONOTONIC",
+    "date",
+    "heure",
+    "strftime",
+    "localtime",
+    "timer",
+    "performance"
+   ]
+  },
+  {
+   "id": "c-compilation-separee",
+   "title": "Découper un programme en plusieurs fichiers (.c / .h)",
+   "category": "C — programmes pratiques",
+   "section": null,
+   "page": null,
+   "summary": "Organiser un programme en modules : déclarations dans un .h protégé par des include guards, définitions dans un .c, static pour cacher, extern pour partager.",
+   "content": "Dès qu'un programme dépasse quelques centaines de lignes, on le découpe en **modules** : chaque module = un fichier `.c` (le code) + un fichier `.h` (son interface). Exemple pour une pile :\n\n```\npile.h   -> ce que les autres fichiers peuvent utiliser\npile.c   -> l'implémentation\nmain.c   -> le programme qui utilise la pile\n```\n\n**Le fichier d'en-tête (.h)** contient uniquement des **déclarations** : prototypes de fonctions, définitions de types (`struct`, `typedef`, `enum`), constantes (`#define`), déclarations `extern` de variables. **Jamais** de définition de fonction ni de variable globale (sinon, inclus dans deux `.c`, il provoque l'erreur `multiple definition`).\n\n```\n#ifndef PILE_H\n#define PILE_H\n#include <stdbool.h>\n#define PILE_MAX 100\ntypedef struct { int val[PILE_MAX]; int n; } Pile;\nvoid pile_init(Pile *p);\nbool pile_empiler(Pile *p, int v);\nbool pile_depiler(Pile *p, int *v);\n#endif\n```\n\n**Include guards.** Le trio `#ifndef PILE_H / #define PILE_H / #endif` évite qu'un en-tête inclus deux fois (directement et via un autre `.h`) déclare deux fois le même type. `#pragma once` en première ligne fait la même chose ; non standard mais reconnu par gcc, clang et MSVC.\n\n**Le fichier .c du module** commence par `#include \"pile.h\"` (guillemets pour les fichiers du projet, chevrons pour la bibliothèque standard) : le compilateur vérifie ainsi que les définitions correspondent aux prototypes. Les fonctions internes (aides) sont déclarées **`static`** : elles restent invisibles des autres fichiers, comme des fonctions « privées », et leurs noms ne peuvent pas entrer en conflit.\n\n**Variables globales partagées.** À éviter, mais si nécessaire : **définition** dans un seul `.c` (`int compteur = 0;`) et **déclaration** dans le `.h` (`extern int compteur;`). Une variable globale `static` est limitée à son fichier.\n\n**Compiler.** Chaque `.c` est compilé séparément en **fichier objet** (`.o`), puis l'éditeur de liens les assemble :\n\n```\ngcc -Wall -Wextra -c pile.c        # produit pile.o\ngcc -Wall -Wextra -c main.c        # produit main.o\ngcc pile.o main.o -o prog          # édition de liens\n```\n\nou en une fois : `gcc -Wall -Wextra main.c pile.c -o prog`. On ne compile **jamais** un `.h` et on n'écrit **jamais** `#include \"pile.c\"`. Avantage de la compilation séparée : après une modification de `main.c`, seul `main.o` est recompilé (c'est ce qu'automatise `make`).\n\n**Erreurs typiques.**\n\n- `undefined reference to 'pile_init'` : le `.c` qui définit la fonction n'a pas été donné à l'édition de liens, ou le nom diffère ;\n- `implicit declaration of function` : le `.h` n'a pas été inclus ;\n- `multiple definition of` : une fonction ou variable définie dans un `.h` inclus plusieurs fois ;\n- `unknown type name` : le type est utilisé avant l'inclusion de son en-tête.\n\nL'exemple ci-dessous rassemble les trois fichiers en un seul pour être compilable tel quel ; les commentaires indiquent où chaque partie doit aller.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Que mettre où ?",
+     "columns": [
+      "Élément",
+      "Fichier .h",
+      "Fichier .c"
+     ],
+     "rows": [
+      [
+       "prototype d'une fonction publique",
+       "oui",
+       "non (inclure le .h)"
+      ],
+      [
+       "corps d'une fonction",
+       "non",
+       "oui"
+      ],
+      [
+       "fonction interne",
+       "non",
+       "oui, avec static"
+      ],
+      [
+       "struct / typedef / enum public",
+       "oui",
+       "non"
+      ],
+      [
+       "#define de constantes publiques",
+       "oui",
+       "constantes internes seulement"
+      ],
+      [
+       "variable globale partagée",
+       "extern int x;",
+       "int x = 0; (une seule fois)"
+      ],
+      [
+       "variable globale privée",
+       "non",
+       "static int x;"
+      ],
+      [
+       "#include des en-têtes nécessaires",
+       "ceux requis par les déclarations",
+       "tous ceux utilisés"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Module pile : pile.h + pile.c + main.c (réunis pour l'exemple)",
+     "code": "/* ======================= pile.h ======================= */\n#ifndef PILE_H\n#define PILE_H\n\n#include <stdbool.h>\n\n#define PILE_MAX 100\n\ntypedef struct {\n    int val[PILE_MAX];\n    int n;\n} Pile;\n\nextern int pile_operations;          /* défini dans pile.c */\n\nvoid pile_init(Pile *p);\nbool pile_empiler(Pile *p, int v);\nbool pile_depiler(Pile *p, int *v);\n\n#endif /* PILE_H */\n\n/* ======================= pile.c ======================= */\n/* #include \"pile.h\" */\n\nint pile_operations = 0;             /* définition unique */\n\nstatic bool pile_pleine(const Pile *p)   /* invisible hors de pile.c */\n{\n    return p->n >= PILE_MAX;\n}\n\nvoid pile_init(Pile *p)\n{\n    p->n = 0;\n}\n\nbool pile_empiler(Pile *p, int v)\n{\n    if (pile_pleine(p))\n        return false;\n    p->val[p->n++] = v;\n    pile_operations++;\n    return true;\n}\n\nbool pile_depiler(Pile *p, int *v)\n{\n    if (p->n == 0)\n        return false;\n    *v = p->val[--p->n];\n    pile_operations++;\n    return true;\n}\n\n/* ======================= main.c ======================= */\n/* #include <stdio.h>\n   #include \"pile.h\" */\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void)\n{\n    Pile p;\n    int v;\n\n    pile_init(&p);\n    for (int i = 1; i <= 5; i++)\n        pile_empiler(&p, i * 10);\n    while (pile_depiler(&p, &v))\n        printf(\"%d \", v);\n    printf(\"\\n%d opérations\\n\", pile_operations);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Pour en faire un vrai projet, couper aux lignes de séparation dans trois fichiers, décommenter les #include, puis `gcc -Wall -Wextra main.c pile.c -o pile`.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "preprocesseur-compilation",
+    "c-makefile",
+    "structures-unions",
+    "const-qualificateur",
+    "c-debogage-gdb",
+    "c-programme-menu"
+   ],
+   "keywords": [
+    "compilation séparée",
+    "separate compilation",
+    "header",
+    "en-tête",
+    ".h",
+    "include guard",
+    "pragma once",
+    "extern",
+    "static",
+    "module",
+    "fichier objet",
+    "object file",
+    "undefined reference",
+    "multiple definition",
+    "prototype"
+   ]
+  },
+  {
+   "id": "c-makefile",
+   "title": "Makefile : automatiser la compilation",
+   "category": "C — programmes pratiques",
+   "section": null,
+   "page": null,
+   "summary": "Écrire un Makefile minimal puis typique (variables CC, CFLAGS, LDLIBS, cibles all et clean, variables automatiques) pour ne recompiler que ce qui a changé.",
+   "content": "`make` lit un fichier nommé `Makefile` dans le répertoire courant et exécute les commandes nécessaires pour construire une **cible**, en ne refaisant que ce qui est **plus ancien que ses dépendances** (comparaison des dates de modification). Une règle s'écrit :\n\n```\ncible: dépendances\n\tcommande\n```\n\nLa ligne de commande commence **obligatoirement par une tabulation**, pas par des espaces ; sinon : `missing separator. Stop.` (régler l'éditeur pour ne pas convertir les tabulations dans les Makefile).\n\n**Le Makefile le plus simple** pour un seul fichier `prog.c` : aucun ! `make prog` utilise la **règle implicite** qui compile `prog.c` en `prog` avec `$(CC) $(CFLAGS) prog.c -o prog $(LDLIBS)`. On peut même passer les options en ligne : `make prog CFLAGS=\"-Wall -g\"`.\n\n**Makefile typique pour plusieurs fichiers :**\n\n```\nCC      = gcc\nCFLAGS  = -std=c17 -Wall -Wextra -g\nLDLIBS  = -lm\nOBJ     = main.o pile.o\n\nall: prog\n\nprog: $(OBJ)\n\t$(CC) $(CFLAGS) $^ -o $@ $(LDLIBS)\n\nmain.o: main.c pile.h\npile.o: pile.c pile.h\n\nclean:\n\trm -f prog $(OBJ)\n\n.PHONY: all clean\n```\n\n- `make` sans argument construit la **première cible** (ici `all`) ; `make clean` supprime les fichiers générés.\n- `main.o: main.c pile.h` sans commande : la règle implicite `%.o: %.c` fournit la compilation (`$(CC) $(CFLAGS) -c main.c -o main.o`) ; la ligne sert à dire que `main.o` doit être refait si `pile.h` change.\n- `.PHONY` déclare des cibles qui ne sont pas des fichiers : sans cela, un fichier nommé `clean` empêcherait `make clean` de s'exécuter.\n- `LDLIBS` (bibliothèques, `-lm`, `-lpthread`) se place **après** les objets ; `LDFLAGS` contient les options de l'éditeur de liens (`-L…`).\n\n**Variables automatiques** (dans les commandes) : `$@` = la cible, `$<` = la première dépendance, `$^` = toutes les dépendances sans doublon, `$*` = la partie commune d'une règle à motif. Règle à motif explicite : `%.o: %.c` puis `$(CC) $(CFLAGS) -c $< -o $@`.\n\n**Debug et release.** On peut proposer deux configurations :\n\n```\ndebug: CFLAGS += -O0 -g -fsanitize=address,undefined\ndebug: LDFLAGS += -fsanitize=address,undefined\ndebug: clean prog\n\nrelease: CFLAGS += -O2 -DNDEBUG\nrelease: clean prog\n```\n\n`-DNDEBUG` désactive les `assert`. Le `clean` avant force la recompilation complète, car `make` ne sait pas que les options ont changé.\n\n**Dépendances automatiques.** Plutôt que d'écrire les `.h` à la main : ajouter `-MMD -MP` à `CFLAGS` (gcc génère des fichiers `.d`) et `-include $(OBJ:.o=.d)` en fin de Makefile.\n\nAstuces : `make -n` affiche les commandes sans les exécuter ; `make -j4` compile en parallèle ; une commande précédée de `@` n'est pas affichée ; `make` s'arrête à la première commande qui échoue. Commentaires avec `#`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Variables et cibles usuelles",
+     "columns": [
+      "Élément",
+      "Rôle"
+     ],
+     "rows": [
+      [
+       "CC",
+       "compilateur (gcc, clang)"
+      ],
+      [
+       "CFLAGS",
+       "options de compilation (-Wall -Wextra -g -O2 -std=c17)"
+      ],
+      [
+       "CPPFLAGS",
+       "options du préprocesseur (-I include, -D MACRO)"
+      ],
+      [
+       "LDFLAGS",
+       "options de l'éditeur de liens (-L dossier)"
+      ],
+      [
+       "LDLIBS",
+       "bibliothèques à lier (-lm -lpthread), après les objets"
+      ],
+      [
+       "$@",
+       "nom de la cible"
+      ],
+      [
+       "$<",
+       "première dépendance"
+      ],
+      [
+       "$^",
+       "toutes les dépendances"
+      ],
+      [
+       "all",
+       "cible par défaut (première du fichier), construit tout"
+      ],
+      [
+       "clean",
+       "supprime les fichiers générés"
+      ],
+      [
+       ".PHONY",
+       "cibles qui ne sont pas des fichiers"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Programme accompagnant le Makefile (prog.c, lié avec -lm)",
+     "code": "/* Makefile correspondant (la ligne de commande commence par une tabulation) :\n *\n *   CC     = gcc\n *   CFLAGS = -std=c17 -Wall -Wextra -g\n *   LDLIBS = -lm\n *\n *   all: prog\n *   prog: prog.c\n *   \t$(CC) $(CFLAGS) $< -o $@ $(LDLIBS)\n *   clean:\n *   \trm -f prog\n *   .PHONY: all clean\n *\n * Utilisation : make && ./prog 2      puis   make clean\n */\n#include <assert.h>\n#include <math.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(int argc, char *argv[])\n{\n    double x = argc > 1 ? strtod(argv[1], NULL) : 2.0;\n    assert(x >= 0.0);                 /* désactivé si compilé avec -DNDEBUG */\n#ifdef NDEBUG\n    printf(\"version release\\n\");\n#else\n    printf(\"version debug\\n\");\n#endif\n    printf(\"racine de %g = %g\\n\", x, sqrt(x));\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Le Makefile en commentaire est complet ; `make release` avec `-DNDEBUG` changerait le message affiché.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-compilation-separee",
+    "preprocesseur-compilation",
+    "c-debogage-gdb",
+    "c-maths"
+   ],
+   "keywords": [
+    "make",
+    "makefile",
+    "compilation",
+    "build",
+    "CFLAGS",
+    "LDLIBS",
+    "cible",
+    "target",
+    "clean",
+    "PHONY",
+    "règle implicite",
+    "variables automatiques",
+    "$@",
+    "debug",
+    "release"
+   ]
+  },
+  {
+   "id": "c-debogage-gdb",
+   "title": "Déboguer : gdb, assert, sanitizers",
+   "category": "C — programmes pratiques",
+   "section": null,
+   "page": null,
+   "summary": "Trouver un bug en C : compiler avec -g -O0, utiliser gdb (points d'arrêt, pas à pas, backtrace), assert, les traces sur stderr et -fsanitize=address,undefined.",
+   "content": "**Compiler pour déboguer.** `gcc -g -O0 -Wall -Wextra prog.c -o prog` : `-g` ajoute les informations de débogage (noms de variables, numéros de ligne), `-O0` désactive l'optimisation (sinon des variables apparaissent `<optimized out>` et l'exécution saute d'une ligne à l'autre). Lire **tous** les avertissements : beaucoup de bugs (variable non initialisée, format `printf` faux, `=` au lieu de `==`) sont signalés avant même l'exécution.\n\n**Sanitizers** : le moyen le plus rapide de trouver les erreurs mémoire. `gcc -g -fsanitize=address,undefined prog.c -o prog` instrumente le programme : à l'exécution, un débordement de tableau, un accès après `free`, un double `free`, un débordement d'entier signé ou une division par zéro arrête le programme avec un rapport indiquant **la ligne fautive** et la pile d'appels. Les fuites mémoire sont listées à la fin. `valgrind ./prog` donne des informations proches sans recompiler (plus lent).\n\n**gdb en pratique.**\n\n```\ngdb ./prog              (ou gdb --args ./prog arg1 arg2)\n(gdb) break main        point d'arrêt\n(gdb) run               lancer\n(gdb) next              ligne suivante\n(gdb) print i           afficher une variable\n(gdb) backtrace         où suis-je ?\n```\n\nAprès un **plantage** (`Segmentation fault`) sous gdb, `backtrace` (`bt`) montre la pile d'appels : la ligne exacte et la chaîne des fonctions appelantes ; `frame 2` puis `print` permet d'examiner les variables d'un appelant. `next` exécute un appel de fonction d'un coup, `step` entre dedans, `finish` termine la fonction courante. `watch x` arrête dès que `x` change de valeur, idéal pour trouver « qui écrase ma variable ». `break fichier.c:42 if i == 10` pose un point d'arrêt conditionnel. `print tab[0]@5` affiche 5 éléments d'un tableau, `print *p` la structure pointée. `layout src` (ou `gdb -tui`) affiche le source.\n\n**Core dumps.** Un plantage hors de gdb peut produire un fichier `core` : l'autoriser avec `ulimit -c unlimited`, puis `gdb ./prog core` et `bt`. Sur les systèmes avec systemd : `coredumpctl list` puis `coredumpctl gdb`.\n\n**Traces (printf-debug).** Simple et efficace : écrire sur **`stderr`**, qui n'est pas tamponné (sur `stdout`, le message peut ne jamais apparaître si le programme plante juste après). Une macro pratique :\n\n```\n#define TRACE(fmt, ...) fprintf(stderr, \"[%s:%d] \" fmt \"\\n\", __FILE__, __LINE__, __VA_ARGS__)\n```\n\n**assert.** `assert(condition)` (`<assert.h>`) arrête le programme avec un message indiquant fichier, ligne et condition si elle est fausse. Sert à vérifier les **hypothèses du programmeur** (indice dans les bornes, pointeur non nul en entrée de fonction), pas à traiter les erreurs de l'utilisateur ou du système. Désactivé par `-DNDEBUG` : ne jamais mettre d'effet de bord dedans (`assert(f = fopen(...))` disparaît en release).\n\n**Méthode.** Reproduire le bug avec l'entrée la plus petite possible ; lire le message d'erreur en entier ; vérifier une hypothèse à la fois ; diviser le problème (commenter une moitié, tester des fonctions isolément). Les causes les plus fréquentes : indice hors bornes (`<=` au lieu de `<`), variable non initialisée, oubli du `'\\0'`, pointeur `NULL` non testé, `scanf` sans `&`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Commandes gdb essentielles",
+     "columns": [
+      "Commande",
+      "Abrégé",
+      "Effet"
+     ],
+     "rows": [
+      [
+       "run [args]",
+       "r",
+       "lancer le programme"
+      ],
+      [
+       "break fonction / fichier:ligne",
+       "b",
+       "point d'arrêt"
+      ],
+      [
+       "break 42 if i == 10",
+       "b",
+       "point d'arrêt conditionnel"
+      ],
+      [
+       "next",
+       "n",
+       "ligne suivante (sans entrer dans les appels)"
+      ],
+      [
+       "step",
+       "s",
+       "ligne suivante en entrant dans les fonctions"
+      ],
+      [
+       "continue",
+       "c",
+       "reprendre jusqu'au prochain arrêt"
+      ],
+      [
+       "finish",
+       "fin",
+       "terminer la fonction courante"
+      ],
+      [
+       "print expr / print tab[0]@n",
+       "p",
+       "afficher une valeur / n éléments"
+      ],
+      [
+       "display x",
+       "disp",
+       "afficher x à chaque arrêt"
+      ],
+      [
+       "watch x",
+       "",
+       "s'arrêter quand x change"
+      ],
+      [
+       "backtrace",
+       "bt",
+       "pile d'appels"
+      ],
+      [
+       "frame n / up / down",
+       "f",
+       "changer de niveau dans la pile"
+      ],
+      [
+       "info locals / info break",
+       "i lo / i b",
+       "variables locales / points d'arrêt"
+      ],
+      [
+       "delete n",
+       "d",
+       "supprimer un point d'arrêt"
+      ],
+      [
+       "quit",
+       "q",
+       "quitter"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Programme bogué à examiner avec gdb et les sanitizers",
+     "code": "/* Compiler : gcc -g -O0 -Wall -Wextra bug.c -o bug\n * Avec sanitizers : gcc -g -fsanitize=address,undefined bug.c -o bug\n * Session gdb :\n *   gdb ./bug\n *   (gdb) break moyenne\n *   (gdb) run\n *   (gdb) next ... print i ... print s\n *   (gdb) watch s          puis continue\n */\n#include <assert.h>\n#include <stdio.h>\n#include <stdlib.h>\n\n#define TRACE(fmt, ...) fprintf(stderr, \"[%s:%d] \" fmt \"\\n\", __FILE__, __LINE__, __VA_ARGS__)\n\nstatic double moyenne(const int *t, int n)\n{\n    assert(t != NULL && n > 0);         /* hypothèse du programmeur */\n    long s = 0;\n    for (int i = 0; i <= n; i++)        /* BUG : <= lit une case de trop */\n        s += t[i];\n    TRACE(\"somme = %ld\", s);\n    return (double) s / n;\n}\n\nint main(void)\n{\n    int notes[4] = { 12, 15, 9, 18 };\n    printf(\"moyenne = %.2f\\n\", moyenne(notes, 4));\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Sans outil, le résultat est juste faux ; avec `-fsanitize=address`, le programme s'arrête sur `stack-buffer-overflow` en indiquant la ligne de la boucle.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Plantage et backtrace",
+     "code": "/* gcc -g -O0 crash.c -o crash && gdb ./crash\n * (gdb) run          -> Program received signal SIGSEGV\n * (gdb) bt           -> #0 longueur (s=0x0) at crash.c:...  #1 main ...\n * (gdb) frame 1\n * (gdb) print mots[2]\n */\n#include <stdio.h>\n#include <stdlib.h>\n\nstatic size_t longueur(const char *s)\n{\n    size_t n = 0;\n    while (s[n] != '\\0')                /* plante si s vaut NULL */\n        n++;\n    return n;\n}\n\nint main(void)\n{\n    const char *mots[] = { \"un\", \"deux\", NULL };\n    for (int i = 0; i < 3; i++)\n        printf(\"%s : %zu\\n\", mots[i] ? mots[i] : \"(null)\", longueur(mots[i]));\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "La backtrace indique que le plantage est dans `longueur` appelée depuis `main` avec `s = 0x0` : il manque un test du pointeur NULL.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-makefile",
+    "c-compilation-separee",
+    "allocation-dynamique",
+    "chaines-c-debordements",
+    "signaux-v7-posix",
+    "ressources-rlimit",
+    "assert"
+   ],
+   "keywords": [
+    "débogage",
+    "debug",
+    "debugger",
+    "gdb",
+    "breakpoint",
+    "point d'arrêt",
+    "backtrace",
+    "segfault",
+    "segmentation fault",
+    "core dump",
+    "assert",
+    "sanitizer",
+    "fsanitize",
+    "valgrind",
+    "pas à pas"
+   ]
+  },
+  {
+   "id": "c-chaines-formatees",
+   "title": "Construire et formater des chaînes : snprintf",
+   "category": "C — programmes pratiques",
+   "section": null,
+   "page": null,
+   "summary": "Fabriquer des chaînes en sécurité avec snprintf, concaténer sans déborder, convertir nombres et chaînes, et aligner des colonnes avec printf.",
+   "content": "En C, on ne « additionne » pas des chaînes : on écrit dans un tableau de `char` dont on connaît la **capacité**. L'outil universel est `snprintf` (`<stdio.h>`) :\n\n```\nint snprintf(char *dst, size_t taille, const char *format, ...);\n```\n\nElle fonctionne comme `printf` mais écrit dans `dst`, **au plus `taille - 1` caractères plus le `'\\0'`**. Elle renvoie le nombre de caractères **qu'il aurait fallu** écrire (sans le `'\\0'`) : si ce nombre est `>= taille`, le résultat a été **tronqué** ; s'il est négatif, il y a eu une erreur d'encodage. `sprintf`, sans taille, peut déborder : à éviter.\n\n```\nchar nom_fichier[64];\nint n = snprintf(nom_fichier, sizeof nom_fichier, \"resultat_%03d.txt\", num);\nif (n < 0 || (size_t) n >= sizeof nom_fichier) { /* trop long */ }\n```\n\n**Concaténer en sécurité.** `strcat` ne vérifie rien et `strncat(dst, src, n)` prend en `n` la place restante **moins un**, source d'erreurs. Le plus simple : garder la longueur courante et écrire à la suite avec `snprintf(buf + len, cap - len, …)`, en vérifiant chaque retour (voir l'exemple). Pour une chaîne de taille inconnue, `asprintf` (GNU/BSD) alloue elle-même le résultat, à libérer avec `free`. Autre méthode portable : appeler `snprintf(NULL, 0, …)` pour connaître la taille nécessaire, puis `malloc(n + 1)`.\n\n**Nombre vers chaîne.** `snprintf(buf, sizeof buf, \"%d\", n)` ; il n'y a pas de `itoa` en C standard. Taille sûre pour un `int` : 12 caractères (signe, 10 chiffres, `'\\0'`). Pour un `double` : `\"%.2f\"` (2 décimales), `\"%g\"` (forme la plus courte), `\"%e\"` (scientifique).\n\n**Chaîne vers nombre.** `strtol(s, &fin, 10)`, `strtoul`, `strtoll`, `strtod` avec vérification de `fin` et `errno` ; `sscanf(s, \"%d/%d/%d\", &j, &m, &a) == 3` pour un format structuré. `atoi` et `atof` ne signalent aucune erreur.\n\n**Aligner des tableaux.** Dans un format, la **largeur** et la **précision** s'écrivent entre `%` et la lettre :\n\n- `%10s` : chaîne alignée à droite sur 10 colonnes ; `%-10s` : à gauche ;\n- `%8.2f` : réel sur 8 colonnes avec 2 décimales ; `%08.2f` : complété par des zéros ;\n- `%5d`, `%-5d`, `%05d` : entier aligné à droite, à gauche, avec des zéros ;\n- `%.3s` : au plus 3 caractères de la chaîne ;\n- `%*d` : largeur passée en argument (`printf(\"%*d\", largeur, n)`) ;\n- `%+d` : affiche toujours le signe ; `%%` affiche `%`.\n\nUne chaîne plus longue que la largeur n'est **pas** tronquée : elle décale les colonnes (utiliser `%-10.10s` pour tronquer). Les lettres accentuées en UTF-8 occupent 2 octets mais une colonne : `printf` compte des octets, ce qui décale légèrement l'alignement.\n\n**Types et formats.** `%ld` pour `long`, `%lld` pour `long long`, `%zu` pour `size_t`, `%u` pour `unsigned`, `%x` hexadécimal, `%p` pointeur (caster en `void *`), `%c` caractère. Un mauvais format est un comportement indéfini : `-Wall` le signale.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Largeur et précision",
+     "columns": [
+      "Format",
+      "Valeur",
+      "Résultat (· = espace)"
+     ],
+     "rows": [
+      [
+       "%5d",
+       "42",
+       "···42"
+      ],
+      [
+       "%-5d|",
+       "42",
+       "42···|"
+      ],
+      [
+       "%05d",
+       "42",
+       "00042"
+      ],
+      [
+       "%+d",
+       "42",
+       "+42"
+      ],
+      [
+       "%8.2f",
+       "3.14159",
+       "····3.14"
+      ],
+      [
+       "%-8.1f|",
+       "3.14159",
+       "3.1·····|"
+      ],
+      [
+       "%.0f",
+       "2.5",
+       "2 (arrondi au pair)"
+      ],
+      [
+       "%10s",
+       "\"abc\"",
+       "·······abc"
+      ],
+      [
+       "%-10s|",
+       "\"abc\"",
+       "abc·······|"
+      ],
+      [
+       "%.2s",
+       "\"abc\"",
+       "ab"
+      ],
+      [
+       "%*d",
+       "6, 42",
+       "····42"
+      ],
+      [
+       "%x / %X / %o",
+       "255",
+       "ff / FF / 377"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Tableau aligné et chaînes construites avec snprintf",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nstruct article {\n    const char *nom;\n    int quantite;\n    double prix;\n};\n\n/* Ajoute à buf (capacité cap, longueur *len) ; renvoie -1 si ça ne tient pas. */\nstatic int ajouter(char *buf, size_t cap, size_t *len, const char *texte)\n{\n    int n = snprintf(buf + *len, cap - *len, \"%s\", texte);\n    if (n < 0 || (size_t) n >= cap - *len)\n        return -1;\n    *len += (size_t) n;\n    return 0;\n}\n\nint main(void)\n{\n    struct article panier[] = {\n        { \"Clavier\", 1, 49.9 }, { \"Souris\", 2, 19.5 }, { \"Câble USB-C\", 3, 7.25 },\n    };\n    size_t n = sizeof panier / sizeof panier[0];\n    double total = 0.0;\n\n    printf(\"%-15s %5s %10s %10s\\n\", \"Article\", \"Qté\", \"Prix\", \"Sous-total\");\n    printf(\"%-15s %5s %10s %10s\\n\", \"-------\", \"---\", \"----\", \"----------\");\n    for (size_t i = 0; i < n; i++) {\n        double st = panier[i].quantite * panier[i].prix;\n        total += st;\n        printf(\"%-15.15s %5d %10.2f %10.2f\\n\",\n               panier[i].nom, panier[i].quantite, panier[i].prix, st);\n    }\n    printf(\"%-15s %5s %10s %10.2f\\n\", \"TOTAL\", \"\", \"\", total);\n\n    /* Nombre -> chaîne, puis concaténation sûre. */\n    char resume[64];\n    size_t len = 0;\n    char nb[32];\n    resume[0] = '\\0';\n    snprintf(nb, sizeof nb, \"%zu\", n);\n    if (ajouter(resume, sizeof resume, &len, \"Commande de \") < 0\n        || ajouter(resume, sizeof resume, &len, nb) < 0\n        || ajouter(resume, sizeof resume, &len, \" articles différents\") < 0)\n        fprintf(stderr, \"résumé tronqué\\n\");\n    printf(\"%s (%zu caractères)\\n\", resume, strlen(resume));\n\n    /* Nom de fichier numéroté. */\n    char fichier[32];\n    int r = snprintf(fichier, sizeof fichier, \"facture_%04d.txt\", 17);\n    if (r < 0 || (size_t) r >= sizeof fichier)\n        return EXIT_FAILURE;\n    printf(\"%s\\n\", fichier);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Les largeurs fixes des formats alignent les colonnes ; `ajouter` refuse proprement tout débordement.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Chaîne vers nombre : strtol, strtod, sscanf",
+     "code": "#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void)\n{\n    const char *texte_entier = \"  -125\";\n    const char *texte_reel = \"3.75e2\";\n    const char *date = \"14/12/2026\";\n\n    char *fin;\n    errno = 0;\n    long v = strtol(texte_entier, &fin, 10);\n    if (fin == texte_entier || *fin != '\\0' || errno == ERANGE) {\n        fprintf(stderr, \"entier invalide\\n\");\n        return EXIT_FAILURE;\n    }\n    printf(\"entier : %ld\\n\", v);\n\n    double d = strtod(texte_reel, &fin);\n    if (fin == texte_reel || *fin != '\\0') {\n        fprintf(stderr, \"réel invalide\\n\");\n        return EXIT_FAILURE;\n    }\n    printf(\"réel : %.2f\\n\", d);\n\n    long h = strtol(\"ff\", NULL, 16);           /* autres bases : 2, 8, 16 */\n    printf(\"0xff = %ld\\n\", h);\n\n    int j, m, a;\n    if (sscanf(date, \"%d/%d/%d\", &j, &m, &a) != 3) {\n        fprintf(stderr, \"date invalide\\n\");\n        return EXIT_FAILURE;\n    }\n    printf(\"jour %d, mois %d, année %d\\n\", j, m, a);\n\n    /* Taille nécessaire avant allocation. */\n    int taille = snprintf(NULL, 0, \"%d-%02d-%02d\", a, m, j);\n    char *iso = malloc((size_t) taille + 1);\n    if (iso == NULL)\n        return EXIT_FAILURE;\n    snprintf(iso, (size_t) taille + 1, \"%d-%02d-%02d\", a, m, j);\n    printf(\"format ISO : %s\\n\", iso);\n    free(iso);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "`snprintf(NULL, 0, …)` renvoie la longueur nécessaire : la technique portable pour allouer juste ce qu'il faut.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "formats-printf-scanf",
+    "chaines-c-debordements",
+    "conversions-numeriques",
+    "snprintf",
+    "sscanf",
+    "strtol",
+    "asprintf",
+    "c-lire-saisie-robuste",
+    "c-programme-menu"
+   ],
+   "keywords": [
+    "snprintf",
+    "sprintf",
+    "chaîne",
+    "string",
+    "formater",
+    "format",
+    "concaténer",
+    "concatenate",
+    "itoa",
+    "convertir nombre en chaîne",
+    "int to string",
+    "aligner",
+    "colonnes",
+    "printf largeur",
+    "padding"
+   ]
+  },
+  {
+   "id": "c-programme-menu",
+   "title": "Squelette d'un programme interactif à menu",
+   "category": "C — programmes pratiques",
+   "section": null,
+   "page": null,
+   "summary": "Modèle complet de programme en mode texte : menu affiché en boucle, saisie robuste du choix, switch vers des fonctions, données partagées dans une structure.",
+   "content": "Beaucoup de TP demandent un programme « avec menu » : gestion de notes, de contacts, de stock, de comptes… La structure est toujours la même ; la reprendre évite les bugs classiques (boucle infinie sur une saisie invalide, `'\\n'` résiduel de `scanf`, données en variables globales).\n\n**Organisation recommandée.**\n\n- Les **données** sont regroupées dans une structure (`struct carnet` contenant un tableau et un compteur) déclarée dans `main` et passée **par pointeur** aux fonctions. Pas de variables globales.\n- Une fonction par action du menu : `ajouter(&c)`, `afficher(&c)`, `rechercher(&c)`… courtes et testables séparément.\n- Des fonctions de **saisie robuste** réutilisables (`lire_ligne`, `lire_entier`) basées sur `fgets` + `strtol` : jamais de `scanf(\"%d\")` nu.\n- Une **boucle principale** : afficher le menu, lire le choix, `switch` vers la bonne fonction, recommencer jusqu'au choix « Quitter » ou à la fin de l'entrée (Ctrl+D).\n\n```\nfor (;;) {\n    afficher_menu();\n    if (lire_entier(\"Choix\", 0, 4, &choix) < 0) break;   /* Ctrl+D */\n    switch (choix) {\n    case 1: ajouter(&c); break;\n    ...\n    case 0: return quitter(&c);\n    }\n}\n```\n\n**Le `switch`.** Chaque `case` se termine par `break` (sinon l'exécution continue dans le cas suivant). Un `default` traite les valeurs inattendues. Utiliser une `enum` (`enum { QUITTER, AJOUTER, LISTER, … }`) rend le code plus lisible que des nombres magiques. On ne peut pas déclarer une variable juste après `case` sans accolades : écrire `case 1: { int x; … break; }` ou mieux, appeler une fonction.\n\n**Robustesse.**\n\n- Toute saisie peut renvoyer « fin de fichier » : la propager et quitter proprement, sinon le programme boucle à l'infini quand on lui donne un fichier en entrée (`./prog < test.txt`), ce qui est pourtant très pratique pour **tester automatiquement** un menu.\n- Vérifier la capacité avant d'ajouter dans un tableau fixe (`if (c->n == MAX)`), ou utiliser un tableau dynamique avec `realloc`.\n- Confirmer les actions destructrices (supprimer, quitter sans sauvegarder).\n- Afficher les erreurs sur `stderr`, et le menu sur `stdout` avec `fflush(stdout)` après une invite sans `'\\n'`.\n\n**Sauvegarde.** Ajouter une option « Enregistrer » qui écrit les données dans un fichier texte (`fprintf`, une ligne par élément, séparateur `;`), et un chargement au démarrage : le programme devient persistant. Le format texte se vérifie à l'œil et se corrige à la main.\n\n**Pour aller plus loin.** Découper en modules (`carnet.c/.h` pour les données, `saisie.c/.h` pour les lectures, `main.c` pour le menu) et ajouter un `Makefile` ; trier l'affichage avec `qsort` ; effacer l'écran avec la séquence ANSI `printf(\"\\033[2J\\033[H\")` (purement cosmétique, à éviter si la sortie est redirigée).\n\nL'exemple suivant est un modèle complet à adapter : remplacer la `struct contact` par les données du sujet, et les fonctions d'action par celles demandées.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Pièges des programmes à menu",
+     "columns": [
+      "Symptôme",
+      "Cause",
+      "Correction"
+     ],
+     "rows": [
+      [
+       "le menu défile sans fin après une lettre",
+       "scanf(\"%d\") échoue et laisse la lettre dans le tampon",
+       "fgets + strtol"
+      ],
+      [
+       "une saisie est « sautée »",
+       "'\\n' laissé par scanf avant un fgets",
+       "tout lire avec fgets"
+      ],
+      [
+       "boucle infinie avec ./prog < fichier",
+       "EOF non testé",
+       "tester le retour de fgets, quitter"
+      ],
+      [
+       "deux actions s'exécutent",
+       "break oublié dans le switch",
+       "un break par case"
+      ],
+      [
+       "données corrompues après 100 ajouts",
+       "pas de test de capacité",
+       "vérifier n < MAX ou realloc"
+      ],
+      [
+       "invite affichée après la saisie",
+       "stdout tamponné",
+       "fflush(stdout) après l'invite"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Gestionnaire de contacts à menu (modèle de TP)",
+     "code": "#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n#define MAX_CONTACTS 100\n#define TAILLE_NOM 40\n#define FICHIER \"contacts.txt\"\n\nstruct contact {\n    char nom[TAILLE_NOM];\n    int age;\n};\n\nstruct carnet {\n    struct contact t[MAX_CONTACTS];\n    int n;\n};\n\nenum { QUITTER, AJOUTER, LISTER, RECHERCHER, SUPPRIMER, ENREGISTRER };\n\n/* ---------- saisie robuste ---------- */\n\n/* Lit une ligne sans le '\\n' ; renvoie -1 en fin de fichier. */\nstatic int lire_ligne(const char *invite, char *buf, size_t taille)\n{\n    printf(\"%s : \", invite);\n    fflush(stdout);\n    if (fgets(buf, (int) taille, stdin) == NULL)\n        return -1;\n    if (strchr(buf, '\\n') == NULL) {            /* ligne trop longue : vider la fin */\n        int c;\n        while ((c = getchar()) != '\\n' && c != EOF)\n            ;\n    }\n    buf[strcspn(buf, \"\\n\")] = '\\0';\n    return 0;\n}\n\nstatic int lire_entier(const char *invite, int min, int max, int *res)\n{\n    char buf[64];\n    for (;;) {\n        if (lire_ligne(invite, buf, sizeof buf) < 0)\n            return -1;\n        char *fin;\n        errno = 0;\n        long v = strtol(buf, &fin, 10);\n        if (fin != buf && *fin == '\\0' && errno == 0 && v >= min && v <= max) {\n            *res = (int) v;\n            return 0;\n        }\n        fprintf(stderr, \"Entrez un nombre entre %d et %d.\\n\", min, max);\n    }\n}\n\n/* ---------- actions ---------- */\n\nstatic int ajouter(struct carnet *c)\n{\n    if (c->n == MAX_CONTACTS) {\n        fprintf(stderr, \"Carnet plein.\\n\");\n        return 0;\n    }\n    struct contact *k = &c->t[c->n];\n    if (lire_ligne(\"Nom\", k->nom, sizeof k->nom) < 0\n        || lire_entier(\"Âge\", 0, 150, &k->age) < 0)\n        return -1;\n    if (k->nom[0] == '\\0') {\n        fprintf(stderr, \"Nom vide, contact ignoré.\\n\");\n        return 0;\n    }\n    c->n++;\n    printf(\"Contact ajouté (%d au total).\\n\", c->n);\n    return 0;\n}\n\nstatic void lister(const struct carnet *c)\n{\n    if (c->n == 0) {\n        printf(\"Carnet vide.\\n\");\n        return;\n    }\n    printf(\"%3s  %-*s %4s\\n\", \"N°\", TAILLE_NOM - 20, \"Nom\", \"Âge\");\n    for (int i = 0; i < c->n; i++)\n        printf(\"%3d  %-*s %4d\\n\", i + 1, TAILLE_NOM - 20, c->t[i].nom, c->t[i].age);\n}\n\nstatic int rechercher(const struct carnet *c)\n{\n    char motif[TAILLE_NOM];\n    if (lire_ligne(\"Nom recherché (ou début du nom)\", motif, sizeof motif) < 0)\n        return -1;\n    int trouves = 0;\n    for (int i = 0; i < c->n; i++)\n        if (strncmp(c->t[i].nom, motif, strlen(motif)) == 0) {\n            printf(\"%d. %s (%d ans)\\n\", i + 1, c->t[i].nom, c->t[i].age);\n            trouves++;\n        }\n    if (trouves == 0)\n        printf(\"Aucun résultat.\\n\");\n    return 0;\n}\n\nstatic int supprimer(struct carnet *c)\n{\n    if (c->n == 0) {\n        printf(\"Carnet vide.\\n\");\n        return 0;\n    }\n    int num;\n    if (lire_entier(\"Numéro à supprimer\", 1, c->n, &num) < 0)\n        return -1;\n    /* Décale les suivants d'une case vers la gauche. */\n    memmove(&c->t[num - 1], &c->t[num], (size_t) (c->n - num) * sizeof c->t[0]);\n    c->n--;\n    printf(\"Contact supprimé.\\n\");\n    return 0;\n}\n\nstatic int enregistrer(const struct carnet *c)\n{\n    FILE *f = fopen(FICHIER, \"w\");\n    if (f == NULL) {\n        perror(FICHIER);\n        return 0;\n    }\n    for (int i = 0; i < c->n; i++)\n        fprintf(f, \"%s;%d\\n\", c->t[i].nom, c->t[i].age);\n    if (fclose(f) != 0)\n        perror(FICHIER);\n    else\n        printf(\"%d contact(s) enregistré(s) dans %s.\\n\", c->n, FICHIER);\n    return 0;\n}\n\nstatic void charger(struct carnet *c)\n{\n    FILE *f = fopen(FICHIER, \"r\");\n    if (f == NULL)\n        return;                                 /* premier lancement : pas de fichier */\n    char ligne[128];\n    while (c->n < MAX_CONTACTS && fgets(ligne, sizeof ligne, f) != NULL) {\n        char *sep = strchr(ligne, ';');\n        if (sep == NULL)\n            continue;\n        *sep = '\\0';\n        snprintf(c->t[c->n].nom, TAILLE_NOM, \"%s\", ligne);\n        c->t[c->n].age = atoi(sep + 1);\n        c->n++;\n    }\n    fclose(f);\n}\n\nstatic void afficher_menu(void)\n{\n    printf(\"\\n===== CONTACTS =====\\n\"\n           \"1. Ajouter\\n2. Lister\\n3. Rechercher\\n4. Supprimer\\n5. Enregistrer\\n\"\n           \"0. Quitter\\n\");\n}\n\nint main(void)\n{\n    struct carnet c = { .n = 0 };\n    charger(&c);\n    printf(\"%d contact(s) chargé(s).\\n\", c.n);\n\n    for (;;) {\n        int choix, r = 0;\n        afficher_menu();\n        if (lire_entier(\"Votre choix\", 0, 5, &choix) < 0)\n            break;                              /* Ctrl+D */\n        switch (choix) {\n        case AJOUTER:     r = ajouter(&c); break;\n        case LISTER:      lister(&c); break;\n        case RECHERCHER:  r = rechercher(&c); break;\n        case SUPPRIMER:   r = supprimer(&c); break;\n        case ENREGISTRER: r = enregistrer(&c); break;\n        case QUITTER:\n            printf(\"Au revoir.\\n\");\n            return EXIT_SUCCESS;\n        default:\n            fprintf(stderr, \"Choix inconnu.\\n\");\n        }\n        if (r < 0)\n            break;\n    }\n    printf(\"\\nFin de l'entrée, arrêt.\\n\");\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Chaque action est une fonction recevant le carnet par pointeur ; toute fin d'entrée remonte jusqu'à la boucle principale qui s'arrête proprement. Testable avec `printf '1\\nAlice\\n30\\n2\\n0\\n' | ./contacts`.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-lire-saisie-robuste",
+    "c-chaines-formatees",
+    "c-fichiers-texte",
+    "c-compilation-separee",
+    "c-tri-recherche",
+    "structures-unions",
+    "fgets",
+    "strtol"
+   ],
+   "keywords": [
+    "menu",
+    "programme interactif",
+    "interactive",
+    "switch",
+    "boucle",
+    "loop",
+    "TP",
+    "squelette",
+    "template",
+    "modèle",
+    "choix",
+    "gestion",
+    "contacts",
+    "saisie",
+    "CLI"
+   ]
+  }
+ ]
+}

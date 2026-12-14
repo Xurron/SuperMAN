@@ -1,0 +1,1442 @@
+{
+ "notions": [
+  {
+   "id": "bash-premier-script",
+   "title": "Premier script bash : shebang, exécution, set -euo pipefail",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Un script bash est un fichier texte de commandes, commençant par un shebang, rendu exécutable avec chmod +x et lancé par ./script.",
+   "content": "Un **script bash** est un simple fichier texte contenant des commandes, exécutées les unes après les autres comme si on les tapait au clavier. Extension conseillée : `.sh` (purement indicative).\n\nLa **première ligne** doit être le *shebang* : `#!/usr/bin/env bash`. Le noyau lit ces deux caractères `#!` et lance l'interpréteur indiqué avec le script en argument. `env` cherche `bash` dans le `PATH`, ce qui est plus portable que `#!/bin/bash` (bash n'est pas toujours dans `/bin`, ex. BSD, macOS avec Homebrew). N'utilisez pas `#!/bin/sh` si vous écrivez du bash : `sh` est souvent `dash`, qui ne connaît ni `[[ ]]`, ni les tableaux, ni `$(( ))` étendus.\n\n**Lancer un script** :\n\n- `chmod +x script.sh` puis `./script.sh` : utilise le shebang. Le `./` est obligatoire car le répertoire courant n'est (heureusement) pas dans le `PATH`.\n- `bash script.sh` : pas besoin du droit `x`, le shebang est ignoré.\n- `source script.sh` (ou `. script.sh`) : exécute dans le **shell courant** (les variables et `cd` restent après). Sert à charger une config ou une bibliothèque de fonctions, pas à lancer un programme.\n- Pour l'appeler par son nom depuis n'importe où : le placer dans un dossier du `PATH`, par exemple `~/.local/bin` (`export PATH=\"$HOME/.local/bin:$PATH\"` dans `~/.bashrc`).\n\n**Commentaires** : tout ce qui suit `#` (en début de mot) jusqu'à la fin de la ligne. Pas de commentaire multi-ligne ; on enchaîne les `#`.\n\n**Mode strict** `set -euo pipefail`, à mettre juste après le shebang :\n\n- `-e` (errexit) : le script s'arrête dès qu'une commande échoue (code ≠ 0).\n- `-u` (nounset) : utiliser une variable non définie est une erreur (attrape les fautes de frappe : `$fihcier`).\n- `-o pipefail` : le code de retour d'un pipeline est celui de la dernière commande qui a échoué, pas seulement de la dernière commande (`false | true` échoue).\n\n**Pièges du mode strict** :\n\n- `-e` est désactivé dans les conditions : `if cmd`, `cmd && …`, `cmd || …`, `while cmd`. C'est voulu : on teste l'échec.\n- `grep` renvoie 1 quand il ne trouve rien : `n=$(grep -c motif f)` arrête le script. Écrire `… || true` quand « rien trouvé » est normal.\n- `((i++))` renvoie 1 quand `i` valait 0 : préférer `i=$((i + 1))`.\n- Avec `-u`, `$1` absent fait planter : utiliser `${1:-}` ou tester `$#` d'abord.\n- `-e` ne se propage pas dans une fonction appelée depuis un `if` ou un `&&`.\n\n**Structure type** d'un script propre : shebang, `set -euo pipefail`, commentaire d'en-tête (rôle, usage), constantes en MAJUSCULES, fonctions (`usage`, `die`…), une fonction `main` qui lit les arguments, puis `main \"$@\"` en dernière ligne. Vérifiez la syntaxe sans exécuter avec `bash -n script.sh`, tracez avec `bash -x script.sh`, et passez `shellcheck` s'il est installé.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Façons de lancer un script",
+     "columns": [
+      "Commande",
+      "Droit x requis",
+      "Shebang utilisé",
+      "Effet sur le shell courant"
+     ],
+     "rows": [
+      [
+       "./script.sh",
+       "oui",
+       "oui",
+       "aucun (nouveau processus)"
+      ],
+      [
+       "bash script.sh",
+       "non",
+       "non (bash forcé)",
+       "aucun (nouveau processus)"
+      ],
+      [
+       "script.sh (dans le PATH)",
+       "oui",
+       "oui",
+       "aucun (nouveau processus)"
+      ],
+      [
+       "source script.sh / . script.sh",
+       "non",
+       "non",
+       "variables, cd, fonctions conservés"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Squelette de script réutilisable",
+     "code": "#!/usr/bin/env bash\n# sauvegarde.sh : copie un fichier en ajoutant la date au nom.\n# Usage : ./sauvegarde.sh FICHIER\nset -euo pipefail\n\nreadonly PROG=\"${0##*/}\"   # nom du script sans le chemin\n\n# Affiche l'aide sur la sortie d'erreur et quitte\nusage() {\n    echo \"Usage : $PROG FICHIER\" >&2\n    exit 2\n}\n\n# Affiche un message d'erreur et quitte avec le code 1\ndie() {\n    echo \"$PROG : erreur : $*\" >&2\n    exit 1\n}\n\nmain() {\n    [[ $# -eq 1 ]] || usage\n    local src=\"$1\"\n    [[ -f \"$src\" ]] || die \"'$src' n'est pas un fichier\"\n\n    local dest\n    dest=\"$src.$(date +%Y%m%d-%H%M%S).bak\"\n    cp -- \"$src\" \"$dest\"\n    echo \"Copie créée : $dest\"\n}\n\nmain \"$@\"\n",
+     "explanation": "Structure recommandée : mode strict, fonctions `usage` et `die`, logique dans `main`, appelée avec tous les arguments `\"$@\"`.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Le piège de grep avec set -e",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\nfichier=\"${1:-/etc/passwd}\"\n\n# grep renvoie 1 s'il ne trouve rien : sans « || true », set -e arrêterait le script ici\nnb=$(grep -c '^root:' \"$fichier\" || true)\necho \"Lignes root : $nb\"\n\n# Dans un if, l'échec est attendu : set -e ne s'applique pas\nif grep -q 'nologin' \"$fichier\"; then\n    echo \"Des comptes sans shell existent.\"\nelse\n    echo \"Aucun compte nologin.\"\nfi\n",
+     "explanation": "Une commande dont l'échec est normal doit être testée (`if`) ou neutralisée (`|| true`) en mode strict.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-variables-guillemets",
+    "bash-parametres-script",
+    "bash-codes-retour",
+    "bash-fonctions",
+    "bash-debogage",
+    "bash-trap-nettoyage",
+    "bash-script-compiler-c",
+    "lancer-commandes"
+   ],
+   "keywords": [
+    "script",
+    "shebang",
+    "#!/usr/bin/env bash",
+    "chmod +x",
+    "set -e",
+    "set -euo pipefail",
+    "strict mode",
+    "mode strict",
+    "PATH",
+    "exécuter",
+    "run script",
+    "source",
+    "commentaire",
+    "bash -n"
+   ]
+  },
+  {
+   "id": "bash-variables-guillemets",
+   "title": "Variables et guillemets : affectation, \"$var\", export",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Une variable s'affecte sans espace (nom=valeur), se lit avec $nom ou ${nom}, et doit presque toujours être entourée de guillemets doubles.",
+   "content": "**Affectation** : `nom=valeur`, **sans aucun espace** autour du `=`. `nom = valeur` lance la commande `nom` avec les arguments `=` et `valeur` ; `nom= valeur` lance `valeur` avec `nom` vide dans son environnement. Les noms : lettres, chiffres, `_`, ne commençant pas par un chiffre. Convention : minuscules pour les variables locales, MAJUSCULES pour l'environnement et les constantes.\n\nToutes les variables sont des **chaînes** (même `n=42`). Pour une valeur contenant des espaces : `msg=\"Bonjour à tous\"`.\n\n**Lecture** : `$nom` ou `${nom}`. Les accolades sont nécessaires quand le nom est suivi d'un caractère valide dans un nom : `\"${fichier}_old\"` (sinon bash cherche la variable `fichier_old`), et pour les expansions avancées (`${#nom}`, `${nom:-défaut}`…). Une variable non définie vaut la chaîne vide (ou erreur avec `set -u`).\n\n**Les trois façons de citer** :\n\n- **Guillemets doubles** `\"…\"` : les variables `$x`, `$(cmd)`, `$((…))` sont remplacées, mais le résultat reste **un seul mot** et les `*` ne sont pas développés. Seuls `$`, `` ` ``, `\\` et `\"` restent spéciaux.\n- **Guillemets simples** `'…'` : **tout** est littéral, aucune substitution. Impossible d'y mettre un `'` (on écrit `'l'\"'\"'arbre'` ou `\"l'arbre\"`).\n- **Sans guillemets** : après substitution, bash **découpe en mots** selon `IFS` (espaces, tabulations, retours à la ligne) puis applique le **globbing** (`*`, `?`, `[…]` sont remplacés par les noms de fichiers correspondants).\n\nC'est la source n°1 de bugs : si `f=\"mon fichier.txt\"`, `rm $f` tente de supprimer `mon` et `fichier.txt`. Si `x=\"*\"`, `echo $x` affiche la liste des fichiers. **Règle : toujours écrire `\"$var\"`**, sauf exception réfléchie. Exceptions sans risque : à droite d'une affectation (`a=$b`), dans `[[ … ]]` et `(( … ))`, dans `case $x in`.\n\n**Antislash** `\\` : protège le caractère suivant (`echo \\$HOME` affiche `$HOME`). `$'…'` interprète les séquences C : `$'a\\tb\\n'`.\n\n**Portée et environnement** : une variable est visible dans le shell courant seulement. `export NOM` (ou `export NOM=valeur`) la place dans l'**environnement**, transmis aux programmes lancés ensuite (lisibles en C avec `getenv`). `NOM=valeur commande` la définit uniquement pour cette commande : `LANG=C sort f`. Un script lancé (pas sourcé) ne peut **jamais** modifier les variables du shell parent.\n\n**Variables d'environnement utiles** : `HOME` (dossier personnel), `PATH` (dossiers où chercher les commandes, séparés par `:`), `PWD` (répertoire courant), `OLDPWD`, `USER`, `SHELL`, `LANG`, `EDITOR`, `TMPDIR`, `HOSTNAME`, `RANDOM`, `UID`. `env` ou `printenv` les liste.\n\n**Autres commandes** : `readonly PI=3.14` (ou `declare -r`) crée une constante ; `unset nom` supprime une variable ; `declare -p nom` affiche sa définition exacte (pratique pour déboguer, y compris les tableaux). Préférez `printf '%s\\n' \"$x\"` à `echo \"$x\"` si `x` peut commencer par `-` ou contenir des `\\`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Guillemets et substitutions",
+     "columns": [
+      "Écriture",
+      "Variables remplacées",
+      "Découpage en mots",
+      "Globbing (*)",
+      "Exemple avec x='a  *'"
+     ],
+     "rows": [
+      [
+       "$x",
+       "oui",
+       "oui",
+       "oui",
+       "a + liste des fichiers"
+      ],
+      [
+       "\"$x\"",
+       "oui",
+       "non",
+       "non",
+       "a  * (un seul mot)"
+      ],
+      [
+       "'$x'",
+       "non",
+       "non",
+       "non",
+       "$x littéral"
+      ],
+      [
+       "\\$x",
+       "non",
+       "-",
+       "-",
+       "$x littéral"
+      ],
+      [
+       "$'x\\n'",
+       "non (séquences C)",
+       "non",
+       "non",
+       "x puis retour ligne"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Guillemets : démonstration du découpage",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\nfichier=\"mon rapport.txt\"\nmotif=\"*\"\n\n# Compte les arguments reçus par une fonction\ncompter() { echo \"$# argument(s) : $*\"; }\n\ncompter $fichier      # 2 arguments : découpage sur l'espace\ncompter \"$fichier\"    # 1 argument : correct\ncompter $motif        # autant d'arguments que de fichiers dans le dossier\ncompter \"$motif\"      # 1 argument : le caractère *\ncompter '$fichier'    # 1 argument : le texte $fichier littéral\n\nnom=\"rapport\"\necho \"${nom}_2024.txt\"   # accolades nécessaires devant _\n",
+     "explanation": "Montre concrètement que les guillemets doubles empêchent le découpage et le globbing (ce code est volontairement non cité pour la démonstration).",
+     "origin": "ajout"
+    },
+    {
+     "title": "Variables d'environnement et export",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\necho \"Utilisateur : ${USER:-inconnu}\"\necho \"Dossier personnel : $HOME\"\necho \"Répertoire courant : $PWD\"\n\n# Affiche un dossier du PATH par ligne\nIFS=':' read -r -a dossiers <<< \"$PATH\"\nprintf '  %s\\n' \"${dossiers[@]}\"\n\nlocale_var=\"visible ici seulement\"\nexport APP_MODE=\"debug\"            # transmise aux processus enfants\nbash -c 'echo \"Enfant : APP_MODE=${APP_MODE:-} locale_var=${locale_var:-(absente)}\"'\n\n# Variable définie pour une seule commande\nLC_ALL=C date\nreadonly VERSION=\"1.0\"\necho \"Version $VERSION (constante)\"\n",
+     "explanation": "Seules les variables exportées sont vues par les processus lancés ; `NOM=val cmd` ne vaut que pour `cmd`.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-premier-script",
+    "bash-expansions-parametres",
+    "bash-parametres-script",
+    "bash-substitution-commande",
+    "bash-tableaux",
+    "environnement-argc-argv",
+    "getenv"
+   ],
+   "keywords": [
+    "variable",
+    "guillemets",
+    "quotes",
+    "quoting",
+    "export",
+    "environnement",
+    "environment variable",
+    "word splitting",
+    "découpage en mots",
+    "globbing",
+    "readonly",
+    "PATH",
+    "HOME",
+    "affectation",
+    "assignment"
+   ]
+  },
+  {
+   "id": "bash-parametres-script",
+   "title": "Paramètres d'un script : $1, $#, \"$@\", shift",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Les arguments d'un script ou d'une fonction sont lus via $1, $2…, leur nombre via $#, et tous ensemble via \"$@\".",
+   "content": "Quand on lance `./script.sh alpha \"beta gamma\" 3`, bash remplit les **paramètres positionnels** :\n\n- `$0` : le nom du script tel qu'il a été appelé (`./script.sh`). `${0##*/}` donne le nom sans le chemin.\n- `$1`, `$2` … `$9` : les arguments. À partir de 10, accolades obligatoires : `${10}` (`$10` serait `$1` suivi de `0`).\n- `$#` : le nombre d'arguments (sans compter `$0`), ici 3.\n- `\"$@\"` : **tous les arguments, chacun comme un mot séparé**, en respectant les espaces internes : ici `alpha`, `beta gamma`, `3`. C'est la forme à utiliser dans 99 % des cas (boucles, transmission à une autre commande).\n- `\"$*\"` : tous les arguments **collés en une seule chaîne**, séparés par le premier caractère d'`IFS` (espace par défaut) : `alpha beta gamma 3`. Utile seulement pour afficher.\n- `$@` et `$*` **sans guillemets** : identiques et dangereux (redécoupage : `beta` et `gamma` séparés).\n\nComparable à `argc`/`argv` en C : `$#` ≈ `argc - 1`, `$0` ≈ `argv[0]`.\n\nDans une **fonction**, `$1`, `$#`, `\"$@\"` désignent les arguments de la fonction (ceux du script sont masqués ; transmettez-les avec `f \"$@\"`). `$0` reste le nom du script.\n\n**`shift`** décale les paramètres vers la gauche : `$2` devient `$1`, etc., et `$#` diminue de 1. `shift 2` décale de deux. Idéal pour consommer les options une par une dans un `while (( $# > 0 ))`. `shift` sans argument restant échoue (code 1).\n\n**Valeurs par défaut** : `sortie=\"${2:-resultat.txt}\"` prend `$2` s'il est non vide, sinon la valeur indiquée. Avec `set -u`, lire `$1` absent est une erreur : utilisez `${1:-}` pour tester sans planter. `${1:?message}` arrête le script avec le message si l'argument manque.\n\n**Vérifier les arguments** dès le début, puis afficher un **message d'usage** sur la sortie d'erreur (`>&2`) et quitter avec un code non nul (2 est l'usage habituel pour « mauvaise utilisation ») :\n\n```\nif (( $# < 1 || $# > 2 )); then\n    echo \"Usage : ${0##*/} ENTREE [SORTIE]\" >&2\n    exit 2\nfi\n```\n\n**Modifier les paramètres** : `set -- a b c` remplace tous les positionnels (utile pour tester). `\"${@:2}\"` donne tous les arguments à partir du 2e, `\"${@: -1}\"` le dernier (espace avant le `-` obligatoire).\n\n**Arguments commençant par `-`** : un nom de fichier `-f` serait pris pour une option. Par convention `--` signale la fin des options : `rm -- \"$f\"`. Pour gérer de vraies options (`-v`, `-o fichier`), utilisez `getopts` ou une boucle `case` sur `$1` avec `shift`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Paramètres spéciaux",
+     "columns": [
+      "Paramètre",
+      "Signification",
+      "Exemple (./s.sh a \"b c\")"
+     ],
+     "rows": [
+      [
+       "$0",
+       "nom du script",
+       "./s.sh"
+      ],
+      [
+       "$1 … $9, ${10}",
+       "argument n",
+       "$1 = a, $2 = b c"
+      ],
+      [
+       "$#",
+       "nombre d'arguments",
+       "2"
+      ],
+      [
+       "\"$@\"",
+       "tous, un mot par argument",
+       "« a » « b c »"
+      ],
+      [
+       "\"$*\"",
+       "tous, en une seule chaîne",
+       "« a b c »"
+      ],
+      [
+       "${@:2}",
+       "à partir du 2e",
+       "« b c »"
+      ],
+      [
+       "${@: -1}",
+       "dernier argument",
+       "« b c »"
+      ],
+      [
+       "$$",
+       "PID du shell courant",
+       "12345"
+      ],
+      [
+       "$!",
+       "PID de la dernière commande lancée en arrière-plan",
+       "12346"
+      ],
+      [
+       "$?",
+       "code de retour de la dernière commande",
+       "0"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Parcourir les arguments et lire des options simples",
+     "code": "#!/usr/bin/env bash\n# Usage : ./args.sh [-v] [-o SORTIE] FICHIER...\nset -euo pipefail\n\nusage() {\n    echo \"Usage : ${0##*/} [-v] [-o SORTIE] FICHIER...\" >&2\n    exit 2\n}\n\nverbeux=0\nsortie=\"resultat.txt\"\n\n# Consomme les options en tête avec shift\nwhile (( $# > 0 )); do\n    case \"$1\" in\n        -v) verbeux=1; shift ;;\n        -o) [[ $# -ge 2 ]] || usage; sortie=\"$2\"; shift 2 ;;\n        --) shift; break ;;\n        -*) echo \"Option inconnue : $1\" >&2; usage ;;\n        *)  break ;;\n    esac\ndone\n\n(( $# >= 1 )) || usage\n\necho \"Sortie : $sortie, verbeux : $verbeux, $# fichier(s)\"\nfor f in \"$@\"; do\n    (( verbeux )) && echo \"Traitement de « $f »\"\n    [[ -e \"$f\" ]] || echo \"  attention : $f n'existe pas\" >&2\ndone\n",
+     "explanation": "Boucle classique `while`/`case`/`shift` : les options sont retirées, il reste les fichiers dans `\"$@\"`.",
+     "origin": "ajout"
+    },
+    {
+     "title": "\"$@\" contre $*",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\nafficher() {\n    echo \"  $# mot(s) :\"\n    printf '    [%s]\\n' \"$@\"\n}\n\nset -- \"un\" \"deux trois\" \"quatre\"   # simule les arguments\n\necho 'Avec \"$@\" :'; afficher \"$@\"\necho 'Avec \"$*\" :'; afficher \"$*\"\necho 'Avec $* (non cité) :'\n# shellcheck disable=SC2048,SC2086\nafficher $*\n",
+     "explanation": "Seul `\"$@\"` conserve exactement les arguments d'origine, y compris ceux qui contiennent des espaces.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-variables-guillemets",
+    "bash-expansions-parametres",
+    "bash-getopts",
+    "bash-if-case",
+    "bash-fonctions",
+    "bash-boucles",
+    "environnement-argc-argv"
+   ],
+   "keywords": [
+    "arguments",
+    "paramètres",
+    "parameters",
+    "$1",
+    "$#",
+    "$@",
+    "$*",
+    "shift",
+    "argv",
+    "argc",
+    "usage",
+    "positional parameters",
+    "options",
+    "valeur par défaut"
+   ]
+  },
+  {
+   "id": "bash-codes-retour",
+   "title": "Codes de retour : $?, exit, && et ||",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Chaque commande renvoie un code de 0 (succès) à 255 (échec) ; bash l'expose dans $? et s'en sert pour if, && et ||.",
+   "content": "Toute commande, fonction ou script se termine par un **code de retour** (exit status), un entier de 0 à 255. Convention Unix : **0 = succès**, toute autre valeur = échec (c'est l'inverse du C où 0 est « faux » !). Les valeurs ont parfois un sens précis : `grep` renvoie 1 si rien n'est trouvé et 2 en cas d'erreur ; 126 = commande non exécutable ; 127 = commande introuvable ; 128+N = tué par le signal N (130 après Ctrl-C).\n\n**`$?`** contient le code de la **dernière** commande. Il est écrasé par la commande suivante, même un `echo` ou un `[` : sauvegardez-le immédiatement (`cmd; rc=$?`) si vous en avez besoin plusieurs fois. Avec `set -e`, écrivez plutôt `rc=0; cmd || rc=$?`.\n\n**`exit N`** termine le script avec le code `N` (sans argument : code de la dernière commande). Dans une fonction, on utilise `return N` (sinon tout le script s'arrête). Un code hors 0–255 est pris modulo 256 (`exit 256` donne 0 !).\n\n**Enchaîner selon le résultat** :\n\n- `a && b` : exécute `b` seulement si `a` a réussi.\n- `a || b` : exécute `b` seulement si `a` a échoué.\n- `a ; b` : exécute `b` dans tous les cas.\n- `! a` : inverse le code (0 ↔ 1).\n\n`&&` et `||` ont la **même priorité** et s'évaluent de gauche à droite. Attention : `a && b || c` n'est **pas** un if/else : si `b` échoue, `c` est aussi exécuté. Utilisez un vrai `if` dès que `b` peut échouer.\n\n**`if` teste un code de retour**, pas un booléen : `if commande; then …` exécute le bloc si la commande renvoie 0. Les crochets `[ … ]` ne sont qu'une commande comme une autre (`test`). Donc `if grep -q motif f`, `if mkdir d`, `if cd \"$d\"` sont corrects et idiomatiques ; inutile d'écrire `cmd; if [ $? -eq 0 ]`.\n\n**`true` et `false`** sont des commandes qui renvoient 0 et 1. `while true` fait une boucle infinie ; `: ` (deux-points) équivaut à `true`.\n\n**Sortir proprement en cas d'erreur** : le motif classique est\n\n```\ncd \"$dossier\" || { echo \"impossible d'entrer dans $dossier\" >&2; exit 1; }\n```\n\nLes accolades groupent les commandes dans le shell courant (le `exit` quitte bien le script ; avec des parenthèses il ne quitterait qu'un sous-shell). Notez l'espace après `{` et le `;` avant `}`. On factorise souvent cela dans une fonction `die`.\n\n**Propager une erreur** : une fonction renvoie le code de sa dernière commande ; `return $?` est donc souvent implicite. Dans un **pipeline** `a | b`, `$?` est le code de `b` seulement, sauf avec `set -o pipefail` ; le tableau `PIPESTATUS` donne le code de chaque étape (`${PIPESTATUS[0]}`…).\n\nMessages d'erreur : toujours sur la **sortie d'erreur** (`>&2`) pour ne pas polluer la sortie normale qu'on pourrait rediriger dans un fichier.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Codes de retour courants",
+     "columns": [
+      "Code",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "0",
+       "succès"
+      ],
+      [
+       "1",
+       "échec générique (grep : aucune ligne trouvée)"
+      ],
+      [
+       "2",
+       "mauvaise utilisation (option invalide, usage)"
+      ],
+      [
+       "126",
+       "fichier trouvé mais non exécutable"
+      ],
+      [
+       "127",
+       "commande introuvable"
+      ],
+      [
+       "128+N",
+       "tué par le signal N (130 = Ctrl-C/SIGINT, 137 = SIGKILL, 143 = SIGTERM)"
+      ],
+      [
+       "255",
+       "code hors limites ou exit -1"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Tester et propager les erreurs",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\ndie() { echo \"Erreur : $*\" >&2; exit 1; }\n\n# Renvoie 0 si l'utilisateur existe, 1 sinon\nutilisateur_existe() {\n    getent passwd \"$1\" > /dev/null\n}\n\nnom=\"${1:-root}\"\n\nif utilisateur_existe \"$nom\"; then\n    echo \"$nom existe.\"\nelse\n    echo \"$nom n'existe pas.\"\nfi\n\n# Récupérer le code sans déclencher set -e\nrc=0\ngrep -q \"^$nom:\" /etc/group || rc=$?\necho \"Code de grep : $rc (0 = trouvé, 1 = absent, 2 = erreur)\"\n\ndossier=\"/tmp/demo_$$\"\nmkdir -p \"$dossier\" || die \"création de $dossier impossible\"\ncd \"$dossier\" || die \"impossible d'entrer dans $dossier\"\necho \"Dans $PWD\" && cd / && rmdir \"$dossier\"\n\n# Codes de chaque étape d'un pipeline\nset +o pipefail\nfalse | true\necho \"PIPESTATUS : ${PIPESTATUS[*]}\"\n",
+     "explanation": "Utilisation de `if` sur une commande, de `|| rc=$?` en mode strict, du motif `|| die` et de `PIPESTATUS`.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Script qui renvoie un code significatif",
+     "code": "#!/usr/bin/env bash\n# verif.sh FICHIER... : code 0 si tous lisibles, 1 sinon, 2 si aucun argument\nset -uo pipefail\n\n(( $# > 0 )) || { echo \"Usage : ${0##*/} FICHIER...\" >&2; exit 2; }\n\nstatut=0\nfor f in \"$@\"; do\n    if [[ -r \"$f\" ]]; then\n        echo \"OK      $f\"\n    else\n        echo \"ÉCHEC   $f\" >&2\n        statut=1\n    fi\ndone\nexit \"$statut\"\n",
+     "explanation": "On mémorise l'échec pour continuer la boucle, puis on le transmet via `exit` : utilisable ensuite par `./verif.sh a b && echo tout va bien`.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-tests-conditions",
+    "bash-if-case",
+    "bash-premier-script",
+    "bash-fonctions",
+    "bash-trap-nettoyage",
+    "bash-pipes-filtres",
+    "wait-zombies-orphelins",
+    "exit"
+   ],
+   "keywords": [
+    "code de retour",
+    "exit status",
+    "return code",
+    "$?",
+    "exit",
+    "&&",
+    "||",
+    "succès",
+    "échec",
+    "erreur",
+    "PIPESTATUS",
+    "true",
+    "false",
+    "die"
+   ]
+  },
+  {
+   "id": "bash-tests-conditions",
+   "title": "Tests et conditions : [ ], [[ ]] et (( ))",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Les conditions se testent avec [[ ]] pour les chaînes et fichiers, (( )) pour les nombres, et [ ] en sh portable.",
+   "content": "Bash propose trois syntaxes de test ; toutes sont des commandes qui renvoient 0 (vrai) ou 1 (faux), utilisables avec `if`, `while`, `&&`, `||`.\n\n**`[ … ]`** (identique à la commande `test`) : POSIX, marche dans tous les shells. C'est une commande ordinaire, donc : **espaces obligatoires** après `[` et avant `]` et autour des opérateurs ; **variables entre guillemets** obligatoires (`[ $x = a ]` plante si `x` est vide ou contient un espace) ; `<` et `>` doivent être échappés (sinon redirection) ; combinaison avec `[ … ] && [ … ]`.\n\n**`[[ … ]]`** : mot-clé bash, **à préférer dans les scripts bash**. Pas de découpage en mots ni de globbing sur les variables (les guillemets restent conseillés mais ne sont plus vitaux à gauche), `&&`, `||`, `!` et parenthèses utilisables à l'intérieur, `<` `>` comparent des chaînes, `==` accepte un **motif glob** à droite et `=~` une **expression régulière** étendue.\n\n**`(( … ))`** : évaluation **arithmétique** à la C. Vrai si le résultat est non nul : `(( n > 10 ))`, `(( a == b && c != 0 ))`. Les variables s'écrivent sans `$`. C'est la façon la plus lisible de comparer des nombres.\n\n**Pièges classiques** :\n\n- `[[ $a > $b ]]` compare des **chaînes** (« 10 » < « 9 ») ; pour des nombres : `(( a > b ))` ou `-gt`.\n- `[[ $x == \"*.txt\" ]]` (motif entre guillemets) compare littéralement ; `[[ $x == *.txt ]]` teste le motif.\n- Pour `=~`, mettre la regex dans une variable évite les soucis d'échappement : `re='^[0-9]+$'; [[ $x =~ $re ]]` (surtout **pas** de guillemets autour de `$re`). Les groupes capturés sont dans `BASH_REMATCH[1]`, `[2]`…\n- `-eq`/`-lt` sur une chaîne non numérique : erreur « integer expression expected ».\n- `=` et `==` sont équivalents dans `[[ ]]` ; dans `[ ]`, seul `=` est POSIX.\n- `-a` et `-o` dans `[ ]` sont obsolètes : utilisez deux tests reliés par `&&`/`||`.\n- `if [ -f $f ]` avec `f` vide devient `[ -f ]`, qui est… vrai. Toujours citer.\n\n**Tests sur fichiers** : un lien symbolique est suivi (sauf `-L`/`-h`). `-e` teste l'existence quelle que soit la nature, `-f` un fichier ordinaire, `-d` un répertoire. Les tests de droits (`-r`, `-w`, `-x`) concernent l'utilisateur qui exécute le script.\n\n**Combiner** : dans `[[ ]]` : `[[ -f $f && -r $f ]]`, `[[ ! -d $d ]]`, `[[ ( $a == x || $a == y ) && -n $b ]]`. Entre commandes : `[ -f \"$f\" ] && [ -r \"$f\" ]`.\n\nLe tableau ci-dessous récapitule les opérateurs ; ils fonctionnent dans `[[ ]]` et (sauf mention) dans `[ ]`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Opérateurs de test",
+     "columns": [
+      "Test",
+      "Vrai si…",
+      "Remarque"
+     ],
+     "rows": [
+      [
+       "-e f",
+       "f existe",
+       "tout type"
+      ],
+      [
+       "-f f",
+       "f est un fichier ordinaire",
+       ""
+      ],
+      [
+       "-d f",
+       "f est un répertoire",
+       ""
+      ],
+      [
+       "-L f / -h f",
+       "f est un lien symbolique",
+       "ne suit pas le lien"
+      ],
+      [
+       "-r f / -w f / -x f",
+       "f est lisible / modifiable / exécutable",
+       "pour l'utilisateur courant"
+      ],
+      [
+       "-s f",
+       "f existe et n'est pas vide (taille > 0)",
+       ""
+      ],
+      [
+       "-p f / -S f / -b f / -c f",
+       "tube nommé / socket / périphérique bloc / caractère",
+       ""
+      ],
+      [
+       "f1 -nt f2 / f1 -ot f2",
+       "f1 plus récent / plus ancien que f2",
+       "date de modification"
+      ],
+      [
+       "-z s",
+       "chaîne vide",
+       ""
+      ],
+      [
+       "-n s",
+       "chaîne non vide",
+       "citer : [ -n \"$s\" ]"
+      ],
+      [
+       "s1 = s2 / s1 == s2",
+       "chaînes égales",
+       "== glob dans [[ ]]"
+      ],
+      [
+       "s1 != s2",
+       "chaînes différentes",
+       ""
+      ],
+      [
+       "s1 < s2 / s1 > s2",
+       "ordre alphabétique",
+       "[[ ]] ; \\< dans [ ]"
+      ],
+      [
+       "s =~ regex",
+       "correspond à la regex étendue",
+       "[[ ]] seulement, BASH_REMATCH"
+      ],
+      [
+       "n1 -eq n2 / -ne",
+       "nombres égaux / différents",
+       "entiers"
+      ],
+      [
+       "-lt / -le / -gt / -ge",
+       "< / <= / > / >=",
+       "entiers"
+      ],
+      [
+       "(( a < b ))",
+       "comparaison arithmétique",
+       "aussi == != <= >= && ||"
+      ],
+      [
+       "-v nom",
+       "la variable nom est définie",
+       "bash ≥ 4.2"
+      ],
+      [
+       "! expr",
+       "négation",
+       ""
+      ],
+      [
+       "&& / ||",
+       "et / ou",
+       "[[ ]] ; entre [ ] sinon"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Valider une saisie avec [[ ]] et (( ))",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\nvaleur=\"${1:-}\"\nre_entier='^-?[0-9]+$'\n\nif [[ -z \"$valeur\" ]]; then\n    echo \"Aucun argument fourni.\" >&2\n    exit 2\nelif [[ $valeur =~ $re_entier ]]; then\n    if (( valeur % 2 == 0 )); then\n        echo \"$valeur est un entier pair.\"\n    else\n        echo \"$valeur est un entier impair.\"\n    fi\n    (( valeur > 100 )) && echo \"Et il dépasse 100.\"\nelif [[ $valeur == *.txt ]]; then\n    echo \"$valeur ressemble à un fichier texte.\"\n    if [[ -f $valeur && -s $valeur ]]; then\n        echo \"Il existe et n'est pas vide.\"\n    fi\nelif [[ $valeur =~ ^([a-z]+)@([a-z.]+)$ ]]; then\n    echo \"Adresse : utilisateur=${BASH_REMATCH[1]} domaine=${BASH_REMATCH[2]}\"\nelse\n    echo \"« $valeur » : format non reconnu.\"\nfi\n",
+     "explanation": "Regex dans une variable, motif glob avec `==`, comparaison numérique avec `(( ))` et captures via `BASH_REMATCH`.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Inspecter un chemin",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\nfor chemin in \"${@:-.}\"; do\n    if [[ -L \"$chemin\" ]]; then\n        echo \"$chemin : lien symbolique vers $(readlink -- \"$chemin\")\"\n    fi\n    if [[ ! -e \"$chemin\" ]]; then\n        echo \"$chemin : n'existe pas\"\n        continue\n    elif [[ -d \"$chemin\" ]]; then\n        echo \"$chemin : répertoire\"\n    elif [[ -f \"$chemin\" ]]; then\n        if [[ -s \"$chemin\" ]]; then taille=\"non vide\"; else taille=\"vide\"; fi\n        echo \"$chemin : fichier $taille\"\n    fi\n    droits=\"\"\n    [[ -r \"$chemin\" ]] && droits+=\"r\"\n    [[ -w \"$chemin\" ]] && droits+=\"w\"\n    [[ -x \"$chemin\" ]] && droits+=\"x\"\n    echo \"  droits pour $USER : ${droits:-aucun}\"\ndone\n",
+     "explanation": "Tests de type et de droits ; `\"${@:-.}\"` analyse le répertoire courant sans argument.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-if-case",
+    "bash-codes-retour",
+    "bash-arithmetique",
+    "bash-boucles",
+    "bash-variables-guillemets",
+    "bash-grep",
+    "bash-sed",
+    "bash-awk",
+    "access",
+    "stat"
+   ],
+   "keywords": [
+    "test",
+    "condition",
+    "[[",
+    "[ ]",
+    "(( ))",
+    "comparaison",
+    "comparison",
+    "-f",
+    "-d",
+    "-z",
+    "-eq",
+    "regex",
+    "=~",
+    "fichier existe",
+    "file exists"
+   ]
+  },
+  {
+   "id": "bash-if-case",
+   "title": "Conditionnelles : if/elif/else et case",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "if exécute un bloc selon le code de retour d'une commande ; case compare une valeur à une liste de motifs glob.",
+   "content": "**`if`** exécute la liste de commandes après `then` si la commande testée renvoie 0 :\n\n```\nif commande; then\n    …\nelif autre_commande; then\n    …\nelse\n    …\nfi\n```\n\n- La « commande » est souvent un test `[[ … ]]` ou `(( … ))`, mais n'importe quelle commande convient : `if grep -q x f`, `if ping -c1 hote > /dev/null`.\n- Le `;` avant `then` est nécessaire si `then` est sur la même ligne (ou un retour à la ligne).\n- `elif` (pas `else if`) ; on ferme par `fi`. Un bloc ne peut pas être vide : mettez `:` si besoin.\n- Forme courte sur une ligne : `if [[ -f $f ]]; then echo ok; fi`, ou `[[ -f $f ]] && echo ok` quand il n'y a pas de `else`.\n- Le code de retour d'un `if` est celui de la dernière commande exécutée dans le bloc, ou 0 si aucune branche n'a été prise.\n\n**`case`** compare une valeur à des **motifs glob** (comme pour les noms de fichiers), dans l'ordre ; seule la première branche correspondante est exécutée :\n\n```\ncase \"$valeur\" in\n    motif1)        commandes ;;\n    motif2|motif3) commandes ;;\n    *)             commandes par défaut ;;\nesac\n```\n\n- Chaque branche se termine par `;;`. Les motifs alternatifs sont séparés par `|`.\n- Motifs possibles : `*` (n'importe quoi), `?` (un caractère), `[abc]`, `[0-9]`, `[!0-9]` (classe inversée), `*.txt`, `-*`. Pour mettre un caractère spécial littéralement, le citer : `\"*\")`.\n- La branche `*)` en dernier sert de cas par défaut.\n- `case` est sensible à la casse ; pour accepter `O`/`o`/`oui` : `[oO]|[oO][uU][iI])`, ou convertir avant avec `${rep,,}`.\n- Avec `shopt -s extglob`, motifs étendus : `+([0-9])` (un ou plusieurs chiffres), `@(a|b)`, `!(*.bak)`.\n- `;&` (passe à la branche suivante sans tester) et `;;&` (continue à tester les branches suivantes) existent mais sont rares.\n\n**Quand utiliser quoi** : `if` pour des conditions variées (fichiers, nombres, combinaisons) ; `case` dès qu'on compare **une seule valeur** à plusieurs possibilités (options de ligne de commande, choix d'un menu, extension de fichier, sous-commande `start|stop|status`). `case` est plus lisible qu'une chaîne de `elif [[ $x == … ]]` et fonctionne dans tous les shells POSIX.\n\n**Menus** : un menu simple combine `read` et `case` dans une boucle `while true`, avec `break` pour la sortie. La commande `select` génère automatiquement un menu numéroté (voir la lecture d'entrée).\n\n**Pièges** : oublier `;;` (erreur de syntaxe), oublier `fi`/`esac`, coller `[[` à `if` (`if[[` n'existe pas), écrire `if [[ $a = 1 ]] then` sans `;`. Indentez les blocs (4 espaces) : bash s'en moque mais la relecture devient beaucoup plus simple.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Motifs utilisables dans case",
+     "columns": [
+      "Motif",
+      "Correspond à"
+     ],
+     "rows": [
+      [
+       "*",
+       "toute chaîne (cas par défaut)"
+      ],
+      [
+       "?",
+       "exactement un caractère"
+      ],
+      [
+       "[abc] / [a-z]",
+       "un caractère de la classe"
+      ],
+      [
+       "[!0-9]",
+       "un caractère hors de la classe"
+      ],
+      [
+       "a|b",
+       "a ou b"
+      ],
+      [
+       "*.txt",
+       "se termine par .txt"
+      ],
+      [
+       "-*",
+       "commence par -"
+      ],
+      [
+       "[yYoO]*",
+       "commence par y, Y, o ou O"
+      ],
+      [
+       "+([0-9]) (extglob)",
+       "un ou plusieurs chiffres"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Sous-commandes avec case",
+     "code": "#!/usr/bin/env bash\n# service.sh {start|stop|status} : squelette de gestionnaire\nset -euo pipefail\n\nPIDFILE=\"/tmp/demo_service.pid\"\n\naction=\"${1:-}\"\ncase \"$action\" in\n    start)\n        if [[ -f \"$PIDFILE\" ]]; then\n            echo \"Déjà démarré (PID $(cat \"$PIDFILE\")).\"\n        else\n            sleep 300 &\n            echo \"$!\" > \"$PIDFILE\"\n            echo \"Démarré, PID $!\"\n        fi\n        ;;\n    stop)\n        if [[ -f \"$PIDFILE\" ]]; then\n            kill \"$(cat \"$PIDFILE\")\" 2> /dev/null || true\n            rm -f \"$PIDFILE\"\n            echo \"Arrêté.\"\n        else\n            echo \"Pas démarré.\"\n        fi\n        ;;\n    status|etat)\n        [[ -f \"$PIDFILE\" ]] && echo \"En marche.\" || echo \"Arrêté.\"\n        ;;\n    -h|--help|\"\")\n        echo \"Usage : ${0##*/} {start|stop|status}\"\n        ;;\n    *)\n        echo \"Action inconnue : $action\" >&2\n        exit 2\n        ;;\nesac\n",
+     "explanation": "`case` sur le premier argument, avec alternatives `|` et branche par défaut `*)`.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Trier des fichiers par extension et menu interactif",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\nfor f in \"$@\"; do\n    case \"${f,,}\" in                    # en minuscules\n        *.jpg|*.jpeg|*.png) type=\"image\" ;;\n        *.c|*.h)            type=\"source C\" ;;\n        *.sh)               type=\"script\" ;;\n        *.tar.gz|*.zip)     type=\"archive\" ;;\n        *)                  type=\"inconnu\" ;;\n    esac\n    echo \"$f : $type\"\ndone\n\nwhile true; do\n    echo \"1) Date   2) Espace disque   q) Quitter\"\n    read -r -p \"Choix : \" choix\n    case \"$choix\" in\n        1) date ;;\n        2) df -h . ;;\n        q|Q) echo \"Au revoir.\"; break ;;\n        *) echo \"Choix invalide.\" ;;\n    esac\ndone\n",
+     "explanation": "Classement par motif d'extension, puis menu en boucle `while true` + `case` + `break`.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-tests-conditions",
+    "bash-codes-retour",
+    "bash-boucles",
+    "bash-lire-entree",
+    "bash-parametres-script",
+    "bash-getopts",
+    "bash-expansions-parametres"
+   ],
+   "keywords": [
+    "if",
+    "elif",
+    "else",
+    "fi",
+    "case",
+    "esac",
+    "condition",
+    "switch",
+    "branchement",
+    "menu",
+    "motif",
+    "pattern",
+    "conditional",
+    "alternative"
+   ]
+  },
+  {
+   "id": "bash-boucles",
+   "title": "Boucles : for, while, until, lecture ligne par ligne",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "for parcourt une liste (mots, fichiers, nombres), while/until répètent tant qu'une commande réussit/échoue, et while read lit un fichier ligne par ligne.",
+   "content": "**`for … in`** parcourt une liste de mots :\n\n```\nfor x in pomme \"poire williams\" kiwi; do echo \"$x\"; done\nfor f in *.txt; do …; done          # fichiers (glob)\nfor arg in \"$@\"; do …; done         # arguments du script\nfor i in {1..10}; do …; done        # plage\n```\n\n- Sans `in …`, `for x; do` parcourt `\"$@\"`.\n- **Globs** : `*.txt` est remplacé par les noms correspondants, triés, sans problème d'espaces (ne **jamais** parcourir `$(ls)`). Si aucun fichier ne correspond, le motif reste tel quel (`*.txt` littéral) : activez `shopt -s nullglob` pour obtenir une liste vide, ou testez `[[ -e $f ]] || continue`. `**` récursif avec `shopt -s globstar`.\n- **Plages** : `{1..10}`, `{0..100..5}` (pas de 5), `{a..e}`, `{01..12}` (zéros conservés). Les accolades sont développées **avant** les variables : `{1..$n}` ne marche pas ; utilisez alors `seq 1 \"$n\"` ou la forme C.\n- **Forme C** : `for (( i = 0; i < n; i++ )); do …; done`, variables sans `$`.\n\n**`while`** répète tant que la commande renvoie 0 ; **`until`** tant qu'elle échoue :\n\n```\nwhile (( n > 0 )); do …; n=$((n - 1)); done\nuntil ping -c1 -W1 hote > /dev/null; do sleep 2; done\nwhile true; do …; done              # boucle infinie (sortie par break)\n```\n\n**Lire un fichier ligne par ligne** (forme canonique) :\n\n```\nwhile IFS= read -r ligne; do\n    echo \"« $ligne »\"\ndone < fichier.txt\n```\n\n- `IFS=` conserve les espaces en début/fin de ligne ; `-r` empêche `\\` d'être interprété.\n- La redirection `< fichier` se met **après** `done`.\n- Si la dernière ligne n'a pas de `\\n` final, elle est ignorée : ajoutez `|| [[ -n $ligne ]]` après `read`.\n- Découper des champs : `while IFS=: read -r user _ uid _; do … done < /etc/passwd` (`_` jette un champ).\n- Si une commande dans la boucle lit aussi l'entrée standard (`ssh`, `read` interactif), elle « mange » le fichier : lisez via un autre descripteur, `while read -r l <&3; do … done 3< fichier`.\n\n**Piège du pipe** : dans `cmd | while read -r l; do n=$((n+1)); done`, la boucle tourne dans un **sous-shell** ; les variables modifiées sont perdues après `done`. Solutions : `while …; done < <(cmd)` (substitution de processus) ou `shopt -s lastpipe` (dans un script).\n\n**`break`** sort de la boucle, **`continue`** passe à l'itération suivante ; `break 2` sort de deux boucles imbriquées.\n\n**Bonnes pratiques** : citer `\"$f\"` dans le corps, ne pas modifier la liste pendant le parcours, préférer `find … -print0 | while IFS= read -r -d '' f` pour des milliers de fichiers ou des parcours récursifs avec noms exotiques, et `mapfile` pour charger un fichier entier en tableau.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Formes de boucles",
+     "columns": [
+      "Forme",
+      "Usage"
+     ],
+     "rows": [
+      [
+       "for x in a b c",
+       "liste fixe de mots"
+      ],
+      [
+       "for f in *.log",
+       "fichiers correspondant au motif"
+      ],
+      [
+       "for a in \"$@\"",
+       "arguments du script ou de la fonction"
+      ],
+      [
+       "for i in {1..10}",
+       "plage constante (pas de variable)"
+      ],
+      [
+       "for i in $(seq 1 \"$n\")",
+       "plage variable (seq)"
+      ],
+      [
+       "for (( i=0; i<n; i++ ))",
+       "compteur à la C"
+      ],
+      [
+       "while cmd",
+       "tant que cmd réussit"
+      ],
+      [
+       "until cmd",
+       "tant que cmd échoue"
+      ],
+      [
+       "while IFS= read -r l; do … done < f",
+       "lire un fichier ligne par ligne"
+      ],
+      [
+       "while read …; done < <(cmd)",
+       "lire la sortie d'une commande sans sous-shell"
+      ],
+      [
+       "break / continue [n]",
+       "sortir / passer à l'itération suivante"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Parcourir des fichiers et compter avec une boucle C",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\nshopt -s nullglob          # motif sans correspondance => liste vide\n\ndossier=\"${1:-.}\"\nfichiers=(\"$dossier\"/*.txt)\n\nif (( ${#fichiers[@]} == 0 )); then\n    echo \"Aucun fichier .txt dans $dossier\"\n    exit 0\nfi\n\nfor f in \"${fichiers[@]}\"; do\n    [[ -f \"$f\" ]] || continue            # ignore les répertoires\n    lignes=$(wc -l < \"$f\")\n    echo \"$(basename -- \"$f\") : $lignes ligne(s)\"\ndone\n\n# Compte à rebours avec la forme C\nfor (( i = 3; i > 0; i-- )); do\n    echo \"$i…\"\ndone\necho \"Terminé : ${#fichiers[@]} fichier(s).\"\n",
+     "explanation": "`nullglob` évite de traiter le motif littéral ; `continue` saute ce qui n'est pas un fichier ordinaire.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Lire un fichier ligne par ligne sans perdre les variables",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\nfichier=\"${1:-/etc/passwd}\"\n[[ -r \"$fichier\" ]] || { echo \"Illisible : $fichier\" >&2; exit 1; }\n\n# Lecture ligne par ligne, champs séparés par « : »\nnb=0\nwhile IFS=: read -r user _ uid _ _ home shell || [[ -n \"$user\" ]]; do\n    [[ -z \"$user\" || $user == \\#* ]] && continue     # ignore lignes vides / commentaires\n    if (( uid >= 1000 )); then\n        echo \"$user (uid $uid) : $home, $shell\"\n        nb=$((nb + 1))\n    fi\ndone < \"$fichier\"\necho \"$nb compte(s) utilisateur.\"\n\n# Sortie d'une commande : < <(…) au lieu de « cmd | while » pour garder total\ntotal=0\nwhile IFS= read -r ligne; do\n    total=$((total + ${#ligne}))\ndone < <(ls -1 /)\necho \"Longueur cumulée des noms dans / : $total\"\n",
+     "explanation": "`IFS=: read -r` découpe en champs ; la substitution de processus `< <(cmd)` évite le sous-shell du pipe.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-tableaux",
+    "bash-lire-entree",
+    "bash-tests-conditions",
+    "bash-substitution-commande",
+    "bash-find-xargs",
+    "bash-pipes-filtres",
+    "bash-arithmetique",
+    "bash-redirections"
+   ],
+   "keywords": [
+    "boucle",
+    "loop",
+    "for",
+    "while",
+    "until",
+    "read",
+    "ligne par ligne",
+    "line by line",
+    "break",
+    "continue",
+    "seq",
+    "itérer",
+    "iterate",
+    "nullglob",
+    "glob"
+   ]
+  },
+  {
+   "id": "bash-fonctions",
+   "title": "Fonctions : arguments, local, valeur de retour, source",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Une fonction bash reçoit ses arguments dans $1…, déclare ses variables avec local, renvoie un statut avec return et un résultat en l'écrivant sur la sortie standard.",
+   "content": "**Définition** (avant le premier appel) :\n\n```\nsaluer() {\n    echo \"Bonjour $1\"\n}\nsaluer \"Alice\"          # appel : comme une commande, sans parenthèses\n```\n\nLa forme `function saluer { … }` existe aussi (spécifique bash). Les parenthèses de la définition restent **toujours vides** : on ne déclare pas de paramètres.\n\n**Arguments** : à l'intérieur, `$1`, `$2`, `$#`, `\"$@\"` sont ceux **de l'appel de la fonction** (ceux du script sont masqués ; passez-les explicitement avec `f \"$@\"`). `$0` reste le nom du script, `FUNCNAME[0]` donne le nom de la fonction. Nommez-les tout de suite : `local fichier=\"$1\" mode=\"${2:-lecture}\"`.\n\n**Portée** : par défaut, toute variable est **globale**, même créée dans une fonction. `local var` la rend locale à la fonction (et visible par les fonctions qu'elle appelle : portée dynamique). Déclarez systématiquement `local` pour éviter d'écraser une variable de l'appelant (classique : `i` dans deux boucles imbriquées via un appel). Piège : `local x=$(cmd)` renvoie le statut de `local` (0), pas de `cmd` ; avec `set -e`, écrivez `local x; x=$(cmd)`.\n\n**« Renvoyer » quelque chose** — deux mécanismes distincts :\n\n- **`return N`** : renvoie un **statut** 0–255 (0 = succès), testable avec `if f; then` ou `$?`. Sans `return`, c'est le statut de la dernière commande. Ce n'est **pas** fait pour renvoyer un nombre calculé (limité à 255).\n- **Écrire le résultat sur la sortie standard** (`echo`, `printf`) et le **capturer** avec `$(…)` : `total=$(somme 3 4)`. C'est la méthode normale pour renvoyer une chaîne ou un nombre. Conséquences : les messages de diagnostic doivent aller sur `>&2` (sinon ils seraient capturés), et la fonction tourne dans un sous-shell (ses modifications de variables globales sont perdues).\n- Alternative sans sous-shell : écrire dans une variable globale, ou passer le **nom** de la variable cible avec `local -n ref=\"$1\"` (nameref, bash ≥ 4.3) ; utile pour les tableaux.\n\n**Bibliothèque de fonctions** : regroupez les fonctions communes dans un fichier (sans `set -e` ni code exécuté au chargement), puis chargez-le avec `source` (ou `.`) :\n\n```\nsource \"$(dirname -- \"${BASH_SOURCE[0]}\")/lib.sh\"\n```\n\n`BASH_SOURCE[0]` est le chemin du fichier courant ; ce chemin relatif au script fonctionne quel que soit le répertoire d'où on le lance.\n\n**Récursivité** : autorisée (chaque appel a ses `local`), mais lente.\n\n**Autres** : `declare -f` liste les fonctions, `declare -F` leurs noms, `unset -f nom` en supprime une, `export -f nom` la rend disponible aux sous-shells bash (`bash -c`, `xargs bash -c`). Une fonction peut être redirigée et utilisée dans un pipe comme n'importe quelle commande : `f | sort`, `f > log`.\n\n**Bonnes pratiques** : une fonction = une tâche, nom en minuscules avec `_`, arguments nommés via `local`, vérification de `$#`, messages d'erreur sur stderr, statut 0/1 cohérent pour pouvoir écrire `if est_valide \"$x\"`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Renvoyer un résultat",
+     "columns": [
+      "Méthode",
+      "Appel",
+      "Pour",
+      "Limite"
+     ],
+     "rows": [
+      [
+       "return N",
+       "if f; then / f; echo $?",
+       "succès/échec",
+       "0 à 255 seulement"
+      ],
+      [
+       "echo + $( )",
+       "r=$(f arg)",
+       "chaîne, nombre",
+       "sous-shell, newlines finaux retirés"
+      ],
+      [
+       "variable globale",
+       "f; echo \"$RESULTAT\"",
+       "plusieurs valeurs",
+       "couplage, nom fixe"
+      ],
+      [
+       "local -n (nameref)",
+       "f nom_var",
+       "tableaux, plusieurs résultats",
+       "bash ≥ 4.3"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Fonctions avec local, return et capture",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\n# Statut : renvoie 0 si l'argument est un entier positif\nest_entier() {\n    [[ \"$1\" =~ ^[0-9]+$ ]]\n}\n\n# Résultat sur stdout : factorielle de $1\nfactorielle() {\n    local n=\"$1\" res=1 i\n    for (( i = 2; i <= n; i++ )); do\n        res=$((res * i))\n    done\n    echo \"$res\"\n}\n\n# Résultat dans un tableau via une référence (nameref)\ndiviseurs() {\n    local n=\"$1\"\n    local -n _sortie=\"$2\"\n    _sortie=()\n    local d\n    for (( d = 1; d <= n; d++ )); do\n        (( n % d == 0 )) && _sortie+=(\"$d\")\n    done\n    return 0\n}\n\nliste=()\nfor x in 5 abc 12; do\n    if ! est_entier \"$x\"; then\n        echo \"« $x » n'est pas un entier\" >&2\n        continue\n    fi\n    f=$(factorielle \"$x\")\n    diviseurs \"$x\" liste\n    echo \"$x! = $f ; diviseurs : ${liste[*]}\"\ndone\n",
+     "explanation": "Statut via le test final, valeur via `echo` capturé, tableau via `local -n` ; toutes les variables internes sont `local`.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Bibliothèque chargée avec source",
+     "code": "#!/usr/bin/env bash\n# principal.sh : crée puis utilise une petite bibliothèque lib_log.sh\nset -euo pipefail\n\nici=\"$(cd -- \"$(dirname -- \"${BASH_SOURCE[0]}\")\" && pwd)\"\nlib=\"$ici/lib_log.sh\"\n\n# Création de la bibliothèque (normalement c'est un fichier à part)\ncat > \"$lib\" << 'FIN'\n# lib_log.sh : fonctions de journalisation (à charger avec source)\nlog_info()  { printf '[INFO]  %s\\n' \"$*\" >&2; }\nlog_erreur() { printf '[ERREUR] %s\\n' \"$*\" >&2; }\nFIN\n\n# shellcheck source=/dev/null\nsource \"$lib\"\n\nlog_info \"Démarrage de ${0##*/}\"\nif ! ls /dossier/inexistant > /dev/null 2>&1; then\n    log_erreur \"dossier introuvable\"\nfi\nrm -f -- \"$lib\"\n",
+     "explanation": "`source` exécute la bibliothèque dans le shell courant : ses fonctions deviennent disponibles ; le chemin est calculé depuis `BASH_SOURCE`.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-parametres-script",
+    "bash-codes-retour",
+    "bash-substitution-commande",
+    "bash-premier-script",
+    "bash-tableaux",
+    "bash-variables-guillemets",
+    "bash-debogage",
+    "pointeurs-de-fonction"
+   ],
+   "keywords": [
+    "fonction",
+    "function",
+    "local",
+    "return",
+    "source",
+    "bibliothèque",
+    "library",
+    "portée",
+    "scope",
+    "valeur de retour",
+    "nameref",
+    "local -n",
+    "argument",
+    "capture",
+    "$()"
+   ]
+  },
+  {
+   "id": "bash-arithmetique",
+   "title": "Arithmétique : $(( )), (( )), let, bc",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Bash calcule sur des entiers avec $(( expression )) et (( )) ; pour les nombres à virgule il faut passer par bc ou awk.",
+   "content": "Les variables bash sont des chaînes ; pour calculer on utilise l'**expansion arithmétique** :\n\n- **`$(( expr ))`** : remplacé par le résultat. `somme=$((a + b))`, `echo \"$((7 * 6))\"`.\n- **`(( expr ))`** : commande qui évalue sans rien afficher ; statut 0 si le résultat est **non nul**, 1 s'il vaut 0. Sert pour les affectations (`(( total += n ))`) et les conditions (`if (( n > 10 ))`).\n- **`let \"expr\"`** : ancienne forme équivalente à `(( ))`, à éviter.\n- `declare -i n` : la variable est toujours évaluée arithmétiquement (`n=\"3+4\"` donne 7). Peu utilisé.\n- `expr 3 + 4` : commande externe historique, lente ; inutile en bash.\n\nÀ l'intérieur de `(( ))` et `$(( ))`, les variables s'écrivent **sans `$`** (`$((a * 2))`), les espaces sont libres, et la syntaxe est celle du **C** : `+ - * / %`, `**` (puissance), `++ --`, `+= -= *= /= %=`, comparaisons `< <= > >= == !=` (valant 1 ou 0), `&& || !`, opérateurs bit à bit `& | ^ ~ << >>`, ternaire `c ? a : b`, virgule.\n\n**Entiers seulement** (64 bits signés) : `$((7 / 2))` vaut `3` (division tronquée vers zéro), `$((-7 / 2))` vaut `-3`. Une division par zéro est une erreur. Les dépassements reviennent silencieusement de l'autre côté. `3.5` provoque une erreur de syntaxe.\n\n**Bases** : un nombre commençant par `0` est lu en **octal** : `$((08))` est une erreur, `$((010))` vaut 8. Piège fréquent avec les dates (`date +%m` donne `08`) : forcer la base 10 avec `$((10#$mois))`. Hexadécimal : `0xff` ; base quelconque : `2#1010`, `16#ff`.\n\n**Incrément et modulo** : `i=$((i + 1))`, `(( i++ ))`, `(( i += 5 ))`. `$((n % 2))` donne le reste (signe du dividende : `-7 % 3` vaut `-1`). Attention avec `set -e` : `(( i++ ))` quand `i` vaut 0 renvoie le statut 1 (car la valeur de l'expression, l'ancien `i`, est 0) et arrête le script ; préférez `i=$((i + 1))` ou `(( ++i ))`.\n\n**Comparaison numérique** : `(( a < b ))` dans un `if`, ou `[[ $a -lt $b ]]`. Ne jamais utiliser `<` dans `[[ ]]` pour des nombres (comparaison alphabétique).\n\n**Nombres à virgule** : bash ne sait pas faire. Utilisez :\n\n- `bc -l` (paquet `bc`, pas toujours installé) : `echo \"scale=2; 10 / 3\" | bc` donne `3.33` ; `-l` charge la bibliothèque mathématique (`s`, `c`, `l`, `e`, `sqrt`). Comparaison : `(( $(echo \"$x > 1.5\" | bc) ))`.\n- `awk` : `awk -v a=10 -v b=3 'BEGIN { printf \"%.2f\\n\", a / b }'`, souvent plus pratique pour formater.\n- `printf \"%.2f\" 3.14159` arrondit l'affichage (dépend de la locale : `LC_NUMERIC=C` pour le point décimal).\n\n**Nombres aléatoires** : `$RANDOM` donne un entier de 0 à 32767 à chaque lecture. Entre 1 et 6 : `$((RANDOM % 6 + 1))`. Pour une graine reproductible : `RANDOM=42`. Pour de la cryptographie, utilisez `/dev/urandom` ou `shuf`.\n\n**Valider avant de calculer** : une chaîne non numérique est évaluée comme un **nom de variable** (vide = 0), ce qui masque les erreurs et peut même exécuter du code avec des entrées malveillantes. Vérifiez avec `[[ $x =~ ^-?[0-9]+$ ]]`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Opérateurs arithmétiques (priorité décroissante)",
+     "columns": [
+      "Opérateurs",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "id++ id--",
+       "post-incrément / décrément"
+      ],
+      [
+       "++id --id",
+       "pré-incrément / décrément"
+      ],
+      [
+       "- + ! ~",
+       "unaires : signe, non logique, non bit à bit"
+      ],
+      [
+       "**",
+       "puissance"
+      ],
+      [
+       "* / %",
+       "multiplication, division entière, reste"
+      ],
+      [
+       "+ -",
+       "addition, soustraction"
+      ],
+      [
+       "<< >>",
+       "décalages de bits"
+      ],
+      [
+       "< <= > >=",
+       "comparaisons (1 ou 0)"
+      ],
+      [
+       "== !=",
+       "égalité, différence"
+      ],
+      [
+       "& ^ |",
+       "et, ou exclusif, ou bit à bit"
+      ],
+      [
+       "&& ||",
+       "et, ou logiques"
+      ],
+      [
+       "c ? a : b",
+       "conditionnel"
+      ],
+      [
+       "= += -= *= /= %= <<= >>= &= ^= |=",
+       "affectations"
+      ],
+      [
+       ",",
+       "séquence"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Calculs entiers et flottants",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\na=17\nb=5\necho \"$a + $b = $((a + b))\"\necho \"$a / $b = $((a / b)) reste $((a % b))\"\necho \"$a ** 2 = $((a ** 2))\"\n\n# Division à virgule : bc ou awk\necho \"Avec bc  : $(echo \"scale=3; $a / $b\" | bc)\"\necho \"Avec awk : $(awk -v x=\"$a\" -v y=\"$b\" 'BEGIN { printf \"%.3f\", x / y }')\"\n\n# Base 10 forcée pour un nombre avec zéro initial\nmois=$(date +%m)\necho \"Mois suivant : $(( 10#$mois % 12 + 1 ))\"\n\n# Compteur compatible set -e\ncompteur=0\nfor _ in 1 2 3; do\n    compteur=$((compteur + 1))\ndone\n(( compteur == 3 )) && echo \"Compteur = $compteur\"\n\n# Lancer de dé\necho \"Dé : $((RANDOM % 6 + 1))\"\n",
+     "explanation": "Entiers avec `$(( ))`, décimaux via `bc`/`awk`, et `10#` pour éviter l'interprétation octale de « 08 ».",
+     "origin": "ajout"
+    },
+    {
+     "title": "Moyenne d'une liste de nombres saisis",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\n(( $# > 0 )) || { echo \"Usage : ${0##*/} N1 N2 ...\" >&2; exit 2; }\n\nsomme=0\nnb=0\nmin=\"\"\nmax=\"\"\nfor n in \"$@\"; do\n    if ! [[ $n =~ ^-?[0-9]+$ ]]; then\n        echo \"Valeur ignorée (pas un entier) : $n\" >&2\n        continue\n    fi\n    somme=$((somme + n))\n    nb=$((nb + 1))\n    if [[ -z $min ]] || (( n < min )); then min=$n; fi\n    if [[ -z $max ]] || (( n > max )); then max=$n; fi\ndone\n\n[[ -n $min ]] || { echo \"Aucun entier valide.\" >&2; exit 1; }\necho \"Somme : $somme  Min : $min  Max : $max\"\necho \"Moyenne : $(awk -v s=\"$somme\" -v n=\"$nb\" 'BEGIN { printf \"%.2f\", s / n }')\"\n",
+     "explanation": "Validation par regex avant tout calcul ; `somme=$((somme + n))` plutôt que `(( somme += n ))`, qui renverrait 1 (et arrêterait le script avec set -e) si la somme passait par 0.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-tests-conditions",
+    "bash-boucles",
+    "bash-variables-guillemets",
+    "bash-substitution-commande",
+    "bash-grep",
+    "bash-sed",
+    "bash-awk",
+    "bash-expansions-parametres",
+    "conversions-numeriques"
+   ],
+   "keywords": [
+    "arithmétique",
+    "arithmetic",
+    "calcul",
+    "$(( ))",
+    "(( ))",
+    "let",
+    "bc",
+    "awk",
+    "flottant",
+    "float",
+    "modulo",
+    "incrément",
+    "RANDOM",
+    "aléatoire",
+    "entier"
+   ]
+  },
+  {
+   "id": "bash-substitution-commande",
+   "title": "Substitution de commande $( ) et de processus <( )",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "$(commande) est remplacé par la sortie standard de la commande ; <(commande) la présente comme un fichier.",
+   "content": "**Substitution de commande** : `$(commande)` exécute la commande dans un **sous-shell** et est remplacé par ce qu'elle écrit sur sa **sortie standard**.\n\n```\naujourdhui=$(date +%F)\nnb_fichiers=$(ls -1 | wc -l)\necho \"Noyau : $(uname -r)\"\n```\n\n- **Les retours à la ligne finaux sont supprimés** (tous, pas seulement un). Les retours à la ligne internes sont conservés… à condition de citer : `echo \"$(ls)\"` garde une ligne par fichier, `echo $(ls)` met tout sur une ligne (découpage en mots).\n- **Citez** la substitution quand elle est utilisée comme argument : `cd \"$(dirname -- \"$f\")\"`. Inutile dans une affectation simple (`x=$(cmd)`), mais sans danger.\n- Seule la **sortie standard** est capturée ; les erreurs (stderr) s'affichent toujours. Pour les capturer aussi : `$(cmd 2>&1)` ; pour les jeter : `$(cmd 2>/dev/null)`.\n- Le statut de l'affectation `x=$(cmd)` est celui de `cmd` : `if ! out=$(cmd); then …` fonctionne. Avec `set -e`, un échec dans `x=$(cmd)` arrête le script (pas dans `local x=$(cmd)` ni `echo \"$(cmd)\"`).\n- **Imbrication** naturelle : `$(basename \"$(pwd)\")`.\n- Les variables modifiées dans `$( )` ne remontent pas (sous-shell).\n- `$(< fichier)` lit un fichier sans lancer `cat` (plus rapide).\n- Pour garder les newlines finaux (rare) : `x=$(cmd; echo .); x=${x%.}`.\n\n**Backticks** `` `commande` `` : ancienne syntaxe équivalente. À éviter : imbrication illisible (il faut échapper les backticks internes), traitement des `\\` déroutant, facilement confondus avec des apostrophes. Utilisez toujours `$( )`.\n\n**Ne pas confondre** : `$(cmd)` (sortie d'une commande), `$((expr))` (arithmétique), `${var}` (variable), `(cmd)` (sous-shell sans capture), `{ cmd; }` (groupement).\n\n**Usages typiques** : horodater un nom de fichier (`log_$(date +%Y%m%d).txt`), récupérer un chemin (`racine=$(git rev-parse --show-toplevel)`), compter (`$(wc -l < f)` — avec `<`, `wc` n'affiche pas le nom du fichier), lire une valeur dans un tableau avec `mapfile -t t < <(cmd)` plutôt que `t=($(cmd))` (qui découpe sur les espaces et applique le globbing).\n\n**Substitution de processus** : `<(commande)` lance la commande et la remplace par un **nom de fichier** spécial (`/dev/fd/63`) depuis lequel on lit sa sortie. Utile pour les programmes qui attendent des fichiers :\n\n```\ndiff <(sort a.txt) <(sort b.txt)\ncomm -12 <(sort l1) <(sort l2)\nwhile IFS= read -r l; do …; done < <(find . -name '*.c')\n```\n\nLa dernière forme (`< <(…)`, espace entre les deux `<`) remplace `cmd | while read` : la boucle tourne dans le shell courant, ses variables sont conservées. `>(commande)` fait l'inverse : un fichier dans lequel on écrit et que la commande lit (`tee >(gzip > log.gz) > /dev/null`). La substitution de processus n'existe pas en `sh` POSIX.\n\n**Performance** : chaque `$( )` crée un processus ; dans une boucle de milliers d'itérations, préférez les expansions de paramètres (`${f##*/}` au lieu de `$(basename \"$f\")`).",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Syntaxes à ne pas confondre",
+     "columns": [
+      "Syntaxe",
+      "Rôle",
+      "Exemple"
+     ],
+     "rows": [
+      [
+       "$(cmd)",
+       "sortie de cmd (newlines finaux retirés)",
+       "d=$(date +%F)"
+      ],
+      [
+       "`cmd`",
+       "idem, ancienne syntaxe",
+       "d=`date`"
+      ],
+      [
+       "$(< f)",
+       "contenu du fichier f",
+       "txt=$(< notes.txt)"
+      ],
+      [
+       "<(cmd)",
+       "sortie de cmd vue comme un fichier",
+       "diff <(ls a) <(ls b)"
+      ],
+      [
+       ">(cmd)",
+       "fichier dont l'écriture alimente cmd",
+       "tee >(wc -l)"
+      ],
+      [
+       "$((expr))",
+       "arithmétique",
+       "$((2 + 3))"
+      ],
+      [
+       "${var}",
+       "valeur d'une variable",
+       "${HOME}"
+      ],
+      [
+       "(cmds)",
+       "sous-shell, sans capture",
+       "(cd /tmp && ls)"
+      ],
+      [
+       "{ cmds; }",
+       "groupement dans le shell courant",
+       "{ echo a; echo b; } > f"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Capturer et réutiliser des sorties",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\ndebut=$(date +%s)\nhote=$(hostname)\nnoyau=$(uname -r)\ndossier=$(basename -- \"$(pwd)\")\necho \"Machine $hote, noyau $noyau, dossier courant « $dossier »\"\n\n# Compter les lignes sans le nom de fichier\nnb=$(wc -l < /etc/passwd)\necho \"/etc/passwd : $nb lignes\"\n\n# Capturer aussi stderr et tester le statut\nif ! sortie=$(ls /inexistant 2>&1); then\n    echo \"Échec de ls, message : $sortie\"\nfi\n\n# Les guillemets préservent les retours à la ligne\nliste=$(printf '%s\\n' un deux trois)\necho \"Avec guillemets :\"; echo \"$liste\"\n# shellcheck disable=SC2086\necho \"Sans guillemets : \"$liste\n\n# Lire la sortie dans un tableau proprement\nmapfile -t dossiers < <(ls -1 /)\necho \"${#dossiers[@]} entrées dans /\"\n\necho \"Durée : $(( $(date +%s) - debut )) s\"\n",
+     "explanation": "Différents usages de `$( )` : capture simple, `< fichier`, `2>&1`, test du statut, et `mapfile` avec substitution de processus.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Comparer deux listes avec <( )",
+     "code": "#!/usr/bin/env bash\n# compare.sh DOSSIER1 DOSSIER2 : fichiers présents dans l'un et pas dans l'autre\nset -euo pipefail\n\n(( $# == 2 )) || { echo \"Usage : ${0##*/} DOSSIER1 DOSSIER2\" >&2; exit 2; }\nd1=\"$1\"\nd2=\"$2\"\n\nlister() { find \"$1\" -maxdepth 1 -type f -printf '%f\\n' | sort; }\n\necho \"Seulement dans $d1 :\"\ncomm -23 <(lister \"$d1\") <(lister \"$d2\")\necho \"Seulement dans $d2 :\"\ncomm -13 <(lister \"$d1\") <(lister \"$d2\")\necho \"Communs :\"\ncomm -12 <(lister \"$d1\") <(lister \"$d2\")\n",
+     "explanation": "`comm` exige deux fichiers triés : la substitution de processus évite de créer des fichiers temporaires.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-variables-guillemets",
+    "bash-boucles",
+    "bash-redirections",
+    "bash-pipes-filtres",
+    "bash-tableaux",
+    "bash-fonctions",
+    "lancer-commandes",
+    "popen"
+   ],
+   "keywords": [
+    "substitution de commande",
+    "command substitution",
+    "$()",
+    "backticks",
+    "`cmd`",
+    "process substitution",
+    "substitution de processus",
+    "<()",
+    "capturer sortie",
+    "capture output",
+    "sous-shell",
+    "subshell",
+    "mapfile"
+   ]
+  },
+  {
+   "id": "bash-expansions-parametres",
+   "title": "Expansions de paramètres : ${var:-défaut}, ${var#…}, ${var/…}",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Les formes ${var…} permettent valeurs par défaut, longueur, suppression de préfixe/suffixe, remplacement, changement de casse et sous-chaînes sans lancer de commande.",
+   "content": "Au-delà de `${var}`, bash offre des **opérateurs d'expansion** qui transforment la valeur à la volée, sans créer de processus (bien plus rapide que `sed`, `basename`, `cut` dans une boucle). La variable n'est **jamais modifiée** (sauf `:=`). Pensez à citer le résultat : `\"${f%.txt}\"`.\n\n**Valeurs par défaut et contrôle** :\n\n- `${var:-def}` : `def` si `var` est vide ou non définie ; sinon sa valeur. N'affecte pas `var`.\n- `${var:=def}` : idem **et** affecte `def` à `var`. Idiome : `: \"${PORT:=8080}\"` (la commande `:` ne fait rien).\n- `${var:?message}` : si vide, affiche le message et **arrête** le script.\n- `${var:+autre}` : `autre` si `var` est non vide, sinon rien (ex. ajouter une option : `${verbose:+-v}`).\n- Sans le `:` (`${var-def}`…), seule une variable **non définie** déclenche ; une variable vide est gardée.\n\n**Longueur** : `${#var}` (nombre de caractères) ; pour un tableau `${#t[@]}` (nombre d'éléments).\n\n**Supprimer un préfixe ou un suffixe** (motif **glob**, pas regex) :\n\n- `${var#motif}` : retire le plus **court** préfixe correspondant ; `${var##motif}` : le plus **long**.\n- `${var%motif}` : retire le plus **court** suffixe ; `${var%%motif}` : le plus **long**.\n- Moyen mnémotechnique : sur un clavier US, `#` est à gauche de `$` (début), `%` à droite (fin).\n\nAvec `f=/home/ana/docs/rapport.final.pdf` :\n\n- `${f##*/}` → `rapport.final.pdf` (comme `basename`)\n- `${f%/*}` → `/home/ana/docs` (comme `dirname`, sauf pour un nom sans `/`)\n- `${f##*.}` → `pdf` (extension)\n- `${f%.*}` → `/home/ana/docs/rapport.final` (sans l'extension)\n- `${f%%.*}` → `/home/ana/docs/rapport`\n\n**Remplacement** : `${var/motif/rempl}` remplace la **première** occurrence, `${var//motif/rempl}` **toutes** ; `${var/#motif/r}` seulement au début, `${var/%motif/r}` à la fin. Remplacement vide = suppression : `${tel// /}` enlève les espaces.\n\n**Casse** (bash ≥ 4) : `${var^^}` tout en majuscules, `${var,,}` tout en minuscules, `${var^}` première lettre en majuscule, `${var,}` première en minuscule.\n\n**Sous-chaîne** : `${var:pos:len}` (position à partir de 0) ; `${var:pos}` jusqu'à la fin ; position négative depuis la fin, avec un espace ou des parenthèses : `${var: -3}` (3 derniers caractères). Sur `\"$@\"` ou un tableau, elle sélectionne des éléments : `\"${t[@]:1:2}\"`.\n\n**Indirection** : `${!nom}` vaut la valeur de la variable dont le nom est dans `nom`. `${!prefixe@}` liste les variables commençant par `prefixe`.\n\n**Transformations** (bash ≥ 4.4) : `${var@Q}` (valeur citée réutilisable), `${var@U}`, `${var@L}`.\n\n**Sur des tableaux**, les opérateurs s'appliquent à chaque élément : `\"${fichiers[@]%.c}\"` retire `.c` de tous les noms, `\"${t[@]^^}\"` met tout en majuscules.\n\nCes expansions marchent aussi sur les paramètres positionnels : `${1:-défaut}`, `${1##*/}`, `${@:2}`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Expansions de paramètres",
+     "columns": [
+      "Forme",
+      "Résultat",
+      "Exemple (f=photo.vacances.jpg)"
+     ],
+     "rows": [
+      [
+       "${var:-def}",
+       "valeur, ou def si vide/non définie",
+       "${x:-a} → a"
+      ],
+      [
+       "${var:=def}",
+       "idem et affecte def à var",
+       ": \"${n:=1}\""
+      ],
+      [
+       "${var:?msg}",
+       "erreur et arrêt si vide",
+       "${1:?fichier requis}"
+      ],
+      [
+       "${var:+alt}",
+       "alt si non vide, sinon rien",
+       "${f:+trouvé} → trouvé"
+      ],
+      [
+       "${#var}",
+       "longueur",
+       "${#f} → 18"
+      ],
+      [
+       "${var#motif}",
+       "retire le plus court préfixe",
+       "${f#*.} → vacances.jpg"
+      ],
+      [
+       "${var##motif}",
+       "retire le plus long préfixe",
+       "${f##*.} → jpg"
+      ],
+      [
+       "${var%motif}",
+       "retire le plus court suffixe",
+       "${f%.*} → photo.vacances"
+      ],
+      [
+       "${var%%motif}",
+       "retire le plus long suffixe",
+       "${f%%.*} → photo"
+      ],
+      [
+       "${var/a/b}",
+       "remplace la 1re occurrence",
+       "${f/./_} → photo_vacances.jpg"
+      ],
+      [
+       "${var//a/b}",
+       "remplace toutes les occurrences",
+       "${f//./_} → photo_vacances_jpg"
+      ],
+      [
+       "${var/#a/b} / ${var/%a/b}",
+       "remplace en début / fin",
+       "${f/%jpg/png} → photo.vacances.png"
+      ],
+      [
+       "${var^^} / ${var,,}",
+       "majuscules / minuscules",
+       "${f^^} → PHOTO.VACANCES.JPG"
+      ],
+      [
+       "${var^} / ${var,}",
+       "1re lettre maj. / min.",
+       "${f^} → Photo.vacances.jpg"
+      ],
+      [
+       "${var:pos:len}",
+       "sous-chaîne",
+       "${f:0:5} → photo"
+      ],
+      [
+       "${var: -n}",
+       "n derniers caractères",
+       "${f: -3} → jpg"
+      ],
+      [
+       "${!nom}",
+       "indirection",
+       "nom=f ; ${!nom} → photo.vacances.jpg"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Manipuler des chemins sans basename ni sed",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\nchemin=\"${1:-/home/ana/docs/Rapport Final.v2.PDF}\"\n\nnom=\"${chemin##*/}\"           # basename\ndossier=\"${chemin%/*}\"        # dirname\n[[ $dossier == \"$chemin\" ]] && dossier=\".\"   # pas de / dans le chemin\next=\"${nom##*.}\"              # extension\nbase=\"${nom%.*}\"              # nom sans extension\n\necho \"Dossier   : $dossier\"\necho \"Nom       : $nom\"\necho \"Base      : $base\"\necho \"Extension : $ext (minuscules : ${ext,,})\"\necho \"Longueur  : ${#nom} caractères\"\necho \"Sans espaces : ${nom// /_}\"\necho \"Nouveau nom  : $dossier/${base}.${ext,,}\"\necho \"3 premiers caractères : ${nom:0:3}\"\n\n# Renommer toutes les extensions .jpeg d'un tableau en .jpg\nimages=(\"a.jpeg\" \"b c.jpeg\" \"d.png\")\nimages=(\"${images[@]/%.jpeg/.jpg}\")\nprintf '  %s\\n' \"${images[@]}\"\n",
+     "explanation": "Toutes les opérations courantes sur un chemin, faites par le shell lui-même.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Valeurs par défaut et paramètres obligatoires",
+     "code": "#!/usr/bin/env bash\n# deploy.sh CIBLE : utilise des variables d'environnement facultatives\nset -euo pipefail\n\ncible=\"${1:?Usage : deploy.sh CIBLE}\"   # arrêt avec message si absent\n: \"${PORT:=8080}\"                         # affecte si non défini\nmode=\"${MODE:-production}\"                # MODE n'est pas modifiée\nopt_verbeux=\"${VERBOSE:+--verbose}\"       # option seulement si VERBOSE non vide\n\necho \"Déploiement sur $cible, port $PORT, mode $mode\"\necho \"Option : ${opt_verbeux:-(aucune)}\"\n\n# Indirection : afficher plusieurs variables par leur nom\nfor v in PORT mode cible; do\n    echo \"  $v = ${!v}\"\ndone\n",
+     "explanation": "`:?` impose un argument, `:=` fixe une valeur par défaut durable, `:-` une valeur ponctuelle, `:+` une option conditionnelle.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-variables-guillemets",
+    "bash-parametres-script",
+    "bash-tableaux",
+    "bash-substitution-commande",
+    "bash-grep",
+    "bash-sed",
+    "bash-awk",
+    "bash-if-case",
+    "basename",
+    "dirname"
+   ],
+   "keywords": [
+    "expansion",
+    "parameter expansion",
+    "valeur par défaut",
+    "default value",
+    "${var:-}",
+    "extension",
+    "basename",
+    "dirname",
+    "sous-chaîne",
+    "substring",
+    "remplacer",
+    "replace",
+    "majuscules",
+    "longueur",
+    "length"
+   ]
+  },
+  {
+   "id": "bash-tableaux",
+   "title": "Tableaux indexés et associatifs, mapfile",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Bash gère des tableaux indexés (t=(a b c), \"${t[@]}\") et associatifs (declare -A), et mapfile remplit un tableau à partir des lignes d'un fichier.",
+   "content": "**Tableaux indexés** (indices entiers à partir de 0) :\n\n```\nfruits=(pomme \"poire williams\" kiwi)   # création\nfruits+=(mangue)                       # ajout en fin\nfruits[10]=ananas                      # indice quelconque (trous permis)\necho \"${fruits[0]}\"                    # un élément (accolades obligatoires)\n```\n\n- `declare -a t` déclare explicitement ; `t=()` crée un tableau vide.\n- `\"${t[@]}\"` : **tous les éléments, un mot chacun** (comme `\"$@\"`). C'est la forme à utiliser pour parcourir ou transmettre.\n- `\"${t[*]}\"` : tous les éléments **en une seule chaîne** (séparés par le 1er caractère d'`IFS`) ; pour afficher.\n- `${#t[@]}` : **nombre** d'éléments ; `${#t[0]}` : longueur du premier élément.\n- `${!t[@]}` : liste des **indices** (utile s'il y a des trous).\n- `${t[-1]}` : dernier élément (bash ≥ 4.3). `\"${t[@]:1:2}\"` : tranche de 2 éléments à partir de l'indice 1.\n- `unset 't[1]'` supprime un élément (sans renuméroter ; les guillemets évitent le globbing) ; `unset t` tout le tableau.\n- `$t` seul vaut `${t[0]}` : erreur fréquente.\n\n**Parcours** :\n\n```\nfor f in \"${fruits[@]}\"; do echo \"$f\"; done\nfor i in \"${!fruits[@]}\"; do echo \"$i : ${fruits[i]}\"; done\n```\n\nDans `[ ]` d'indice, l'expression est arithmétique : `${t[i+1]}`, `${t[n-1]}`.\n\n**Pourquoi des tableaux ?** Pour stocker une **liste de noms de fichiers ou d'arguments** contenant des espaces : une chaîne `\"a b c\"` ne permet pas de distinguer `a b` de `c`. Construire une ligne de commande dynamique : `opts=(-l -h); [[ $tout ]] && opts+=(-a); ls \"${opts[@]}\" \"$dossier\"`.\n\n**Tableaux associatifs** (clés = chaînes, bash ≥ 4) : **`declare -A` obligatoire** avant usage (sinon la clé est évaluée comme un nombre et tout va à l'indice 0).\n\n```\ndeclare -A age=([alice]=31 [bob]=27)\nage[charlie]=40\necho \"${age[alice]}\"\nfor nom in \"${!age[@]}\"; do echo \"$nom a ${age[$nom]} ans\"; done\n[[ -v age[bob] ]] && echo \"bob est présent\"\n```\n\nL'ordre de parcours des clés est **imprévisible** ; triez si nécessaire (`printf '%s\\n' \"${!age[@]}\" | sort`). Usages : compter des occurrences (`(( compte[$mot]++ ))`… ou `compte[$mot]=$(( ${compte[$mot]:-0} + 1 ))`), table de correspondance, ensemble sans doublons.\n\n**mapfile / readarray** (synonymes) : lit l'entrée standard **ligne par ligne** dans un tableau.\n\n```\nmapfile -t lignes < fichier.txt\nmapfile -t fichiers < <(find . -name '*.c')\n```\n\n`-t` retire le `\\n` de chaque ligne (presque toujours voulu) ; `-n N` lit au plus N lignes ; `-s N` saute les N premières ; `-d ''` sépare sur l'octet nul (avec `find -print0`, bash ≥ 4.4). Évitez `t=($(cmd))` : découpage sur les espaces et globbing.\n\n**Découper une chaîne** en tableau : `IFS=',' read -r -a champs <<< \"$ligne\"`. **Joindre** : `(IFS=,; echo \"${t[*]}\")` ou `printf '%s,' \"${t[@]}\"`.\n\n**Limites** : pas de tableaux imbriqués ni multidimensionnels (on simule avec des clés `\"$i,$j\"` dans un associatif) ; un tableau ne peut pas être exporté vers un processus enfant. `declare -p t` affiche le contenu exact pour déboguer.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Syntaxe des tableaux",
+     "columns": [
+      "Écriture",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "t=(a b c)",
+       "création (indexé)"
+      ],
+      [
+       "declare -A h",
+       "déclaration associative (obligatoire)"
+      ],
+      [
+       "t+=(d e)",
+       "ajout en fin"
+      ],
+      [
+       "t[i]=v / h[cle]=v",
+       "affectation d'un élément"
+      ],
+      [
+       "${t[i]} / ${h[cle]}",
+       "lecture d'un élément"
+      ],
+      [
+       "\"${t[@]}\"",
+       "tous les éléments, un mot chacun"
+      ],
+      [
+       "\"${t[*]}\"",
+       "tous les éléments en une chaîne"
+      ],
+      [
+       "${#t[@]}",
+       "nombre d'éléments"
+      ],
+      [
+       "${!t[@]}",
+       "indices ou clés"
+      ],
+      [
+       "${t[-1]}",
+       "dernier élément"
+      ],
+      [
+       "\"${t[@]:d:n}\"",
+       "tranche de n éléments depuis d"
+      ],
+      [
+       "unset 't[i]'",
+       "supprime un élément"
+      ],
+      [
+       "[[ -v 'h[cle]' ]]",
+       "la clé existe"
+      ],
+      [
+       "mapfile -t t < f",
+       "lignes d'un fichier dans t"
+      ],
+      [
+       "IFS=, read -r -a t <<< \"$s\"",
+       "découpe s en tableau"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Tableau indexé : options dynamiques et parcours",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\nfichiers=(\"rapport final.txt\" \"notes.md\" \"budget 2024.csv\")\nfichiers+=(\"annexe.pdf\")\n\necho \"Nombre : ${#fichiers[@]}\"\necho \"Premier : ${fichiers[0]}, dernier : ${fichiers[-1]}\"\n\nfor i in \"${!fichiers[@]}\"; do\n    printf '%2d) %s\\n' \"$i\" \"${fichiers[i]}\"\ndone\n\n# Construction d'une ligne de commande sans problème d'espaces\nopts=(-l)\n[[ ${1:-} == \"-a\" ]] && opts+=(-a)\necho \"Commande : ls ${opts[*]} $HOME\"\nls \"${opts[@]}\" \"$HOME\" > /dev/null\n\n# Découper une ligne CSV et rejoindre avec un autre séparateur\nligne=\"Dupont;Jean;42;Lyon\"\nIFS=';' read -r -a champs <<< \"$ligne\"\necho \"Nom : ${champs[1]} ${champs[0]}, ${#champs[@]} champs\"\n(IFS='|'; echo \"Joint : ${champs[*]}\")\n",
+     "explanation": "Ajout, indices, dernier élément, construction d'options dans un tableau et découpage/jointure via `IFS`.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Associatif et mapfile : compter les shells utilisés",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\ndeclare -A compte=()\n\n# Charge toutes les lignes du fichier dans un tableau\nmapfile -t lignes < /etc/passwd\necho \"${#lignes[@]} comptes lus\"\n\nfor l in \"${lignes[@]}\"; do\n    shell=\"${l##*:}\"                     # dernier champ\n    [[ -n $shell ]] || continue\n    compte[$shell]=$(( ${compte[$shell]:-0} + 1 ))\ndone\n\n# Affichage trié par nombre décroissant\nfor s in \"${!compte[@]}\"; do\n    printf '%5d  %s\\n' \"${compte[$s]}\" \"$s\"\ndone | sort -rn\n\nif [[ -v 'compte[/bin/bash]' ]]; then\n    echo \"bash est utilisé ${compte[/bin/bash]} fois\"\nfi\n",
+     "explanation": "`declare -A` est indispensable ; `${compte[$s]:-0}` initialise un compteur absent ; le tri se fait en sortie car l'ordre des clés est aléatoire.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-boucles",
+    "bash-expansions-parametres",
+    "bash-variables-guillemets",
+    "bash-substitution-commande",
+    "bash-lire-entree",
+    "bash-fonctions",
+    "bash-parametres-script"
+   ],
+   "keywords": [
+    "tableau",
+    "array",
+    "tableau associatif",
+    "associative array",
+    "dictionnaire",
+    "dictionary",
+    "declare -A",
+    "declare -a",
+    "mapfile",
+    "readarray",
+    "${t[@]}",
+    "liste",
+    "list",
+    "hash",
+    "map"
+   ]
+  },
+  {
+   "id": "bash-lire-entree",
+   "title": "Lire l'entrée : read, confirmation, select",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "read lit une ligne de l'entrée standard dans des variables (options -r, -p, -s, -t, -a) ; select construit un menu numéroté.",
+   "content": "**`read`** lit **une ligne** sur l'entrée standard et la range dans une ou plusieurs variables :\n\n```\nread -r nom                 # toute la ligne dans nom\nread -r prenom nom reste    # découpage en mots selon IFS\n```\n\nAvec plusieurs variables, la ligne est découpée selon `IFS` : chaque variable reçoit un mot, la **dernière reçoit tout le reste**. Sans variable, la ligne va dans `REPLY`. `read` renvoie **1 en fin de fichier** (Ctrl-D), ce qui termine les boucles `while read`.\n\n**Options principales** :\n\n- `-r` : n'interprète pas les `\\` (sinon `\\n` tapé devient `n`, et `\\` en fin de ligne continue sur la suivante). **À mettre systématiquement.**\n- `-p \"texte\"` : affiche une invite (sur stderr) sans retour à la ligne.\n- `-s` : silencieux, n'affiche pas la frappe (mots de passe) ; faire `echo` ensuite pour passer à la ligne.\n- `-t N` : délai en secondes ; renvoie un code > 128 si rien n'a été tapé à temps.\n- `-n N` : lit N caractères sans attendre Entrée (ex. `-n 1` pour une touche).\n- `-a tab` : range les mots dans un tableau indexé.\n- `-d delim` : lit jusqu'à `delim` au lieu du retour à la ligne (`-d ''` : octet nul).\n- `-e` : active l'édition readline (flèches, historique) ; `-i \"défaut\"` préremplit (avec `-e`).\n- `-u fd` : lit depuis le descripteur `fd`.\n\n**IFS** (Internal Field Separator, par défaut espace, tabulation, retour à la ligne) contrôle le découpage. On le modifie **uniquement pour la commande** : `IFS=: read -r a b c <<< \"x:y:z\"`. `IFS=` (vide) conserve les espaces de début et de fin. `<<< \"$texte\"` (*here-string*) fournit une chaîne comme entrée.\n\n**Piège** : `echo \"a b\" | read -r x y` ne marche pas, car `read` s'exécute dans un sous-shell du pipe ; utilisez `read -r x y <<< \"a b\"`.\n\n**Demander une confirmation** (motif courant) :\n\n```\nread -r -p \"Supprimer ? [o/N] \" rep\ncase \"${rep,,}\" in\n    o|oui|y|yes) … ;;\n    *) echo \"Annulé.\" ;;\nesac\n```\n\nLa majuscule dans `[o/N]` indique la réponse par défaut (Entrée seule = non). Pour une saisie obligatoire, boucler tant que la réponse est vide ou invalide. Testez si l'entrée est un terminal avec `[[ -t 0 ]]` : un script lancé par cron ou dans un pipe ne peut pas poser de question.\n\n**`select`** génère un **menu numéroté** sur stderr à partir d'une liste, lit le numéro tapé (dans `REPLY`) et place l'élément choisi dans la variable (vide si numéro invalide). Il boucle jusqu'à `break` ou Ctrl-D ; l'invite est la variable `PS3`.\n\n```\nPS3=\"Votre choix : \"\nselect fruit in pomme poire quitter; do\n    …\ndone\n```\n\n**Valider** toute saisie : nombre (`[[ $n =~ ^[0-9]+$ ]]`), non vide (`-n`), fichier existant (`-e`). Ne jamais passer une saisie utilisateur à `eval` ni l'utiliser non citée.\n\n**Lire sur le terminal même si stdin est redirigé** : `read -r rep < /dev/tty`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Options de read",
+     "columns": [
+      "Option",
+      "Effet"
+     ],
+     "rows": [
+      [
+       "-r",
+       "pas d'interprétation des \\ (toujours conseillé)"
+      ],
+      [
+       "-p invite",
+       "affiche une invite"
+      ],
+      [
+       "-s",
+       "saisie masquée (mot de passe)"
+      ],
+      [
+       "-t sec",
+       "délai maximal, code > 128 si dépassé"
+      ],
+      [
+       "-n N",
+       "lit N caractères sans attendre Entrée"
+      ],
+      [
+       "-a tab",
+       "mots rangés dans un tableau"
+      ],
+      [
+       "-d c",
+       "lit jusqu'au caractère c"
+      ],
+      [
+       "-e / -i texte",
+       "édition readline / texte prérempli"
+      ],
+      [
+       "-u fd",
+       "lit depuis le descripteur fd"
+      ],
+      [
+       "(aucune variable)",
+       "ligne dans REPLY"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Saisies : texte, nombre, mot de passe, confirmation",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\n[[ -t 0 ]] || { echo \"Ce script doit être lancé dans un terminal.\" >&2; exit 1; }\n\nread -r -p \"Votre nom : \" nom\nnom=\"${nom:-anonyme}\"\n\n# Saisie d'un nombre avec redemande\nwhile true; do\n    read -r -p \"Votre âge : \" age\n    [[ $age =~ ^[0-9]+$ ]] && break\n    echo \"Merci de taper un nombre entier.\" >&2\ndone\n\nread -r -s -p \"Mot de passe : \" mdp\necho\necho \"Mot de passe de ${#mdp} caractères reçu.\"\n\n# Réponse avec délai\nif read -r -t 5 -p \"Couleur préférée (5 s) : \" couleur; then\n    echo \"Couleur : $couleur\"\nelse\n    echo\n    echo \"Trop tard, couleur par défaut : bleu\"\nfi\n\nread -r -p \"Enregistrer le profil de $nom ($age ans) ? [o/N] \" rep\ncase \"${rep,,}\" in\n    o|oui|y|yes) echo \"Profil enregistré.\" ;;\n    *)           echo \"Annulé.\" ;;\nesac\n",
+     "explanation": "Invite `-p`, validation en boucle, saisie masquée `-s`, délai `-t` et confirmation `o/N` avec réponse par défaut.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Menu avec select",
+     "code": "#!/usr/bin/env bash\nset -euo pipefail\n\nPS3=\"Choisissez une action (numéro) : \"\nactions=(\"Afficher la date\" \"Espace disque\" \"Utilisateurs connectés\" \"Quitter\")\n\nselect action in \"${actions[@]}\"; do\n    case \"$action\" in\n        \"Afficher la date\")       date ;;\n        \"Espace disque\")          df -h . ;;\n        \"Utilisateurs connectés\") who || true ;;\n        \"Quitter\")                echo \"Au revoir.\"; break ;;\n        *)                        echo \"Numéro invalide : $REPLY\" >&2 ;;\n    esac\ndone\n",
+     "explanation": "`select` affiche la liste numérotée et relance le menu après chaque action jusqu'au `break` ; `REPLY` contient la saisie brute.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-boucles",
+    "bash-if-case",
+    "bash-tableaux",
+    "bash-variables-guillemets",
+    "bash-redirections",
+    "bash-tests-conditions",
+    "bash-parametres-script"
+   ],
+   "keywords": [
+    "read",
+    "saisie",
+    "input",
+    "lire clavier",
+    "user input",
+    "prompt",
+    "confirmation",
+    "oui/non",
+    "yes/no",
+    "select",
+    "menu",
+    "IFS",
+    "mot de passe",
+    "password",
+    "read -r"
+   ]
+  }
+ ]
+}

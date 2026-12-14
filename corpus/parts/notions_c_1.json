@@ -1,0 +1,1278 @@
+{
+ "notions": [
+  {
+   "id": "c-structure-programme",
+   "title": "Structure d'un programme C et cycle compiler/exécuter",
+   "category": "C — bases du langage",
+   "section": null,
+   "page": null,
+   "summary": "Un programme C est un ensemble de fonctions dont `main` est le point d'entrée ; on l'écrit, on le compile avec gcc, puis on exécute le binaire produit.",
+   "content": "Un programme C est un fichier texte `.c` qui contient des **directives du préprocesseur** (`#include`), des déclarations et des **fonctions**. L'exécution commence toujours par la fonction `main`.\n\n```\n#include <stdio.h>      /* déclare printf, puts, fprintf... */\n\nint main(void)          /* point d'entrée */\n{\n    printf(\"Bonjour\\n\");\n    return 0;           /* 0 = succès */\n}\n```\n\n**Éléments essentiels**\n\n- `#include <stdio.h>` copie l'en-tête système qui **déclare** les fonctions utilisées. Les en-têtes à vous s'incluent avec des guillemets : `#include \"outils.h\"`.\n- `int main(void)` si le programme n'utilise pas d'arguments, `int main(int argc, char *argv[])` sinon. `main` renvoie toujours un `int`.\n- Chaque instruction finit par `;`. Les blocs sont délimités par `{ }`.\n- Commentaires : `/* sur plusieurs lignes */` ou `// jusqu'à la fin de la ligne` (C99+). Les commentaires `/* */` ne s'imbriquent pas.\n- C distingue majuscules et minuscules : `Main` n'est pas `main`.\n\n**Cycle écrire → compiler → exécuter**\n\n```\ngcc -Wall -Wextra -g -o prog prog.c   # compile\n./prog                                # exécute\necho $?                               # affiche le code de sortie\n```\n\n- `-Wall -Wextra` active les avertissements utiles : **traitez chaque avertissement comme une erreur**, ils signalent presque toujours un vrai bug.\n- `-g` ajoute les informations de débogage (pour `gdb` et `valgrind`).\n- `-o prog` nomme l'exécutable (sinon `a.out`).\n- `-std=c17` ou `-std=gnu17` fixe la norme ; `-O2` optimise ; `-Werror` transforme les avertissements en erreurs ; `-lm` lie la bibliothèque mathématique (à mettre **après** les fichiers sources).\n- Plusieurs fichiers : `gcc -Wall -o prog main.c outils.c`.\n\nEn coulisses gcc enchaîne quatre étapes : préprocesseur (`-E`), compilation en assembleur (`-S`), assemblage en objet `.o` (`-c`), édition de liens (ld). Une erreur de **compilation** vient d'un fichier source précis ; une erreur d'**édition de liens** (`undefined reference`) signifie qu'une fonction déclarée n'a été trouvée nulle part.\n\n**Lire les erreurs du compilateur**\n\nLe format est `fichier:ligne:colonne: error: message`. Corrigez **toujours la première erreur d'abord** : les suivantes en découlent souvent (un `;` oublié produit une cascade). L'erreur est parfois signalée à la ligne *suivante* de la vraie faute.\n\n**Codes de sortie**\n\nLa valeur renvoyée par `main` (ou passée à `exit()`) devient le code de sortie lu par le shell via `$?`. Par convention `0` = succès, autre valeur = échec. `<stdlib.h>` fournit `EXIT_SUCCESS` et `EXIT_FAILURE`. `exit(code)` termine le programme depuis n'importe quelle fonction en vidant les tampons de `stdio`. Seuls les 8 bits de poids faible sont transmis (0 à 255). Si `main` atteint sa fin sans `return`, il renvoie implicitement 0 (C99+).",
+   "pdf_text": null,
+   "tables": [
+    {
+     "columns": [
+      "Option gcc",
+      "Rôle"
+     ],
+     "rows": [
+      [
+       "-Wall -Wextra",
+       "Active les avertissements importants (à toujours mettre)"
+      ],
+      [
+       "-Werror",
+       "Transforme les avertissements en erreurs"
+      ],
+      [
+       "-g",
+       "Infos de débogage pour gdb / valgrind"
+      ],
+      [
+       "-O0 / -O2",
+       "Sans optimisation / optimisation standard"
+      ],
+      [
+       "-o nom",
+       "Nom du fichier produit"
+      ],
+      [
+       "-std=c17 / -std=gnu17",
+       "Norme du langage"
+      ],
+      [
+       "-c",
+       "Compile en .o sans lier"
+      ],
+      [
+       "-E",
+       "Affiche la sortie du préprocesseur"
+      ],
+      [
+       "-I dossier",
+       "Ajoute un dossier de recherche des en-têtes"
+      ],
+      [
+       "-lm, -lpthread",
+       "Lie une bibliothèque (après les sources)"
+      ],
+      [
+       "-fsanitize=address,undefined",
+       "Détecte à l'exécution débordements et UB"
+      ]
+     ],
+     "title": "Options de gcc les plus utiles"
+    }
+   ],
+   "examples": [
+    {
+     "title": "Programme minimal avec code de sortie",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\n/* Affiche un message et renvoie un code de sortie lisible par le shell.\n * Compilation : gcc -Wall -Wextra -g -o bonjour bonjour.c\n * Exécution   : ./bonjour ; echo $?                          */\nint main(int argc, char *argv[])\n{\n    if (argc != 2) {\n        /* les messages d'erreur vont sur stderr */\n        fprintf(stderr, \"usage : %s NOM\\n\", argv[0]);\n        return EXIT_FAILURE;            /* code 1 */\n    }\n\n    printf(\"Bonjour, %s !\\n\", argv[1]);\n    return EXIT_SUCCESS;                /* code 0 */\n}\n",
+     "explanation": "Sans argument le programme écrit l'usage sur `stderr` et `echo $?` affiche 1 ; avec un nom il salue et renvoie 0.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-erreurs-compilation",
+    "c-fonctions",
+    "c-entrees-sorties-console",
+    "preprocesseur-compilation",
+    "environnement-argc-argv",
+    "exit",
+    "printf",
+    "c-comportements-indefinis"
+   ],
+   "keywords": [
+    "structure",
+    "programme",
+    "main",
+    "compiler",
+    "compile",
+    "gcc",
+    "include",
+    "commentaire",
+    "comment",
+    "exécuter",
+    "code de sortie",
+    "exit status",
+    "return",
+    "hello world",
+    "Wall"
+   ]
+  },
+  {
+   "id": "c-types-base",
+   "title": "Types de base : entiers, flottants, char, bool",
+   "category": "C — bases du langage",
+   "section": null,
+   "page": null,
+   "summary": "Les types fondamentaux du C (char, int, long, float, double…), leurs tailles, signed/unsigned, les types à taille fixe de stdint.h et l'écriture des littéraux.",
+   "content": "Le C fournit des types **entiers** et **flottants**. La norme ne fixe que des tailles **minimales** ; les valeurs ci-dessous sont celles de Linux 64 bits (x86-64, ARM64).\n\n**Entiers**\n\n- `char` (1 octet) : un caractère ou un petit entier. Le signe de `char` seul dépend de la plateforme : utilisez `signed char` / `unsigned char` pour de l'arithmétique sur octets.\n- `short` (2), `int` (4), `long` (8 sous Linux 64 bits, 4 sous Windows), `long long` (8).\n- `unsigned` devant un type entier : uniquement des valeurs positives, plage doublée (`unsigned int` : 0 à 4 294 967 295). L'arithmétique non signée est **modulo 2^n** (pas de débordement, elle « boucle »).\n- `size_t` (`<stddef.h>`) : type non signé renvoyé par `sizeof` et `strlen`, utilisé pour les tailles et indices.\n\n**Types à taille fixe** (`<stdint.h>`) : `int8_t`, `int16_t`, `int32_t`, `int64_t` et leurs versions `uint…_t`. À préférer dès que la taille compte (fichiers binaires, réseau, bits). Formats `printf` dans `<inttypes.h>` : `printf(\"%\" PRId64 \"\\n\", x)`.\n\n**Flottants** : `float` (4 octets, ~7 chiffres significatifs), `double` (8 octets, ~15-16 chiffres, **type par défaut à utiliser**), `long double`. Les flottants sont **approximatifs** : `0.1 + 0.2 != 0.3`. Ne comparez jamais deux flottants avec `==`, utilisez `fabs(a - b) < 1e-9`.\n\n**Booléens** : `<stdbool.h>` fournit `bool`, `true`, `false`. En C, toute valeur **non nulle** est vraie et `0` est faux ; les comparaisons renvoient un `int` valant 0 ou 1.\n\n**sizeof** donne la taille en octets d'un type ou d'une variable : `sizeof(int)`, `sizeof x`, `sizeof tab / sizeof tab[0]` (nombre d'éléments d'un vrai tableau). Son résultat est un `size_t`, à afficher avec `%zu`.\n\n**Limites** : `<limits.h>` (`INT_MIN`, `INT_MAX`, `UINT_MAX`, `LONG_MAX`, `CHAR_BIT`…) et `<float.h>` (`DBL_MAX`, `DBL_EPSILON`…).\n\n**Littéraux**\n\n- Entiers : `42` (int), `42u` (unsigned), `42L` (long), `42UL`, `42LL`. Base 16 : `0x2A` ; base 8 : `052` (**attention, un 0 initial = octal !**) ; base 2 : `0b101010` (extension GCC, standard en C23).\n- Flottants : `3.14` (double), `3.14f` (float), `1e-3`, `2.5e6`.\n- Caractères : `'a'` est un **int** valant le code ASCII (97). `\"a\"` est une **chaîne** de 2 octets (`'a'` puis `'\\0'`).\n\n**Séquences d'échappement** : `\\n` saut de ligne, `\\t` tabulation, `\\\\` barre oblique inverse, `\\'` apostrophe, `\\\"` guillemet, `\\0` caractère nul, `\\r` retour chariot, `\\a` bip, `\\x41` code hexadécimal, `\\101` code octal.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "columns": [
+      "Type",
+      "Taille (Linux 64 bits)",
+      "Plage / précision",
+      "printf"
+     ],
+     "rows": [
+      [
+       "char / signed char",
+       "1",
+       "-128 à 127",
+       "%c / %hhd"
+      ],
+      [
+       "unsigned char",
+       "1",
+       "0 à 255",
+       "%hhu"
+      ],
+      [
+       "short",
+       "2",
+       "-32 768 à 32 767",
+       "%hd"
+      ],
+      [
+       "int",
+       "4",
+       "-2 147 483 648 à 2 147 483 647",
+       "%d"
+      ],
+      [
+       "unsigned int",
+       "4",
+       "0 à 4 294 967 295",
+       "%u"
+      ],
+      [
+       "long",
+       "8",
+       "±9,2 × 10^18",
+       "%ld"
+      ],
+      [
+       "long long",
+       "8",
+       "±9,2 × 10^18",
+       "%lld"
+      ],
+      [
+       "size_t",
+       "8",
+       "0 à 1,8 × 10^19",
+       "%zu"
+      ],
+      [
+       "float",
+       "4",
+       "~7 chiffres, ±3,4 × 10^38",
+       "%f"
+      ],
+      [
+       "double",
+       "8",
+       "~15 chiffres, ±1,8 × 10^308",
+       "%f (printf), %lf (scanf)"
+      ],
+      [
+       "bool",
+       "1",
+       "true / false",
+       "%d"
+      ]
+     ],
+     "title": "Types courants"
+    }
+   ],
+   "examples": [
+    {
+     "title": "Afficher tailles et limites",
+     "code": "#include <stdio.h>\n#include <limits.h>\n#include <float.h>\n#include <stdint.h>\n#include <inttypes.h>\n#include <stdbool.h>\n\nint main(void)\n{\n    printf(\"char   : %zu octet(s)\\n\", sizeof(char));\n    printf(\"int    : %zu octets, de %d à %d\\n\", sizeof(int), INT_MIN, INT_MAX);\n    printf(\"long   : %zu octets, max %ld\\n\", sizeof(long), LONG_MAX);\n    printf(\"double : %zu octets, epsilon %g\\n\", sizeof(double), DBL_EPSILON);\n\n    int64_t grand = INT64_C(9000000000);       /* entier sur exactement 64 bits */\n    uint8_t octet = 0xFF;                      /* 255 */\n    printf(\"int64_t : %\" PRId64 \", uint8_t : %\" PRIu8 \"\\n\", grand, octet);\n\n    bool fini = false;\n    printf(\"'A' vaut %d, fini vaut %d\\n\", 'A', fini);\n\n    unsigned int u = 0;\n    u = u - 1;                                 /* modulo 2^32 : pas d'UB */\n    printf(\"0u - 1 = %u\\n\", u);\n    return 0;\n}\n",
+     "explanation": "Montre `sizeof`, les constantes de `<limits.h>`, les types de `<stdint.h>` avec leurs formats `PRI…`, et le rebouclage des non signés.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-conversions-casts",
+    "c-variables-portee",
+    "c-operateurs-bits",
+    "types-posix",
+    "limites-posix",
+    "formats-printf-scanf",
+    "c-entrees-sorties-console"
+   ],
+   "keywords": [
+    "type",
+    "int",
+    "char",
+    "float",
+    "double",
+    "unsigned",
+    "signed",
+    "stdint",
+    "int32_t",
+    "uint8_t",
+    "bool",
+    "sizeof",
+    "INT_MAX",
+    "littéral",
+    "échappement"
+   ]
+  },
+  {
+   "id": "c-variables-portee",
+   "title": "Variables : déclaration, portée, durée de vie, static, extern",
+   "category": "C — bases du langage",
+   "section": null,
+   "page": null,
+   "summary": "Où une variable est visible (portée), combien de temps elle existe (durée de vie) et comment static et extern modifient ces règles.",
+   "content": "**Déclarer et initialiser**\n\n```\nint compteur = 0;            /* déclaration + initialisation */\ndouble x, y = 1.5;           /* seul y est initialisé ! */\nconst char *nom = \"Alice\";\n```\n\nUne variable doit être déclarée avant usage. Initialisez-la **toujours** : une variable locale non initialisée contient une valeur indéterminée (« garbage ») et la lire est un comportement indéfini. Depuis C99 on peut déclarer au plus près de l'usage, y compris dans un `for` : `for (int i = 0; i < n; i++)`.\n\nNoms : lettres, chiffres, `_`, ne commencent pas par un chiffre, sensibles à la casse. Évitez les noms commençant par `_` + majuscule ou `__` (réservés).\n\n**Portée (où le nom est visible)**\n\n- **Bloc** : une variable déclarée entre `{ }` (dans une fonction, un `if`, une boucle) n'existe que jusqu'à l'accolade fermante.\n- **Fichier** (variable globale) : déclarée hors de toute fonction, visible depuis sa déclaration jusqu'à la fin du fichier.\n- Les paramètres d'une fonction ont la portée du corps de la fonction.\n\n**Masquage** (shadowing) : une variable interne du même nom cache l'externe. C'est légal mais source de bugs ; `-Wshadow` le signale.\n\n**Durée de vie (quand la mémoire existe)**\n\n- **Automatique** : les variables locales sont créées à l'entrée du bloc et détruites à sa sortie (sur la pile). Renvoyer l'adresse d'une variable locale est donc une erreur grave.\n- **Statique** : les variables globales et les locales `static` existent pendant toute l'exécution et sont initialisées **à zéro** par défaut, une seule fois, avant le démarrage.\n- **Allouée** : la mémoire obtenue par `malloc` vit jusqu'au `free`.\n\n**`static`** a deux sens :\n\n- sur une **variable locale** : elle garde sa valeur entre deux appels (compteur d'appels, cache) ;\n- sur une **variable globale ou une fonction** : elle devient privée au fichier `.c` (liaison interne), invisible des autres fichiers. C'est la bonne pratique par défaut pour tout ce qui n'est pas exporté.\n\n**`extern`** déclare une variable globale **définie ailleurs** (dans un autre `.c`) sans réserver de mémoire. Schéma classique : `int g_niveau = 0;` dans `config.c`, `extern int g_niveau;` dans `config.h`, inclus partout où on l'utilise. Une variable doit être **définie une seule fois** dans tout le programme, sinon `multiple definition` à l'édition de liens.\n\n**Bonnes pratiques**\n\n- Limitez les globales : préférez passer des paramètres.\n- Déclarez les variables dans la plus petite portée possible.\n- Compilez avec `-Wall` : il signale les variables inutilisées et souvent celles utilisées sans initialisation (`-Wmaybe-uninitialized`, plus fiable avec `-O2`).",
+   "pdf_text": null,
+   "tables": [
+    {
+     "columns": [
+      "Où / comment",
+      "Portée",
+      "Durée de vie",
+      "Valeur initiale par défaut"
+     ],
+     "rows": [
+      [
+       "Locale dans un bloc",
+       "Bloc",
+       "Automatique (pile)",
+       "Indéterminée"
+      ],
+      [
+       "Locale `static`",
+       "Bloc",
+       "Tout le programme",
+       "0"
+      ],
+      [
+       "Globale",
+       "Fichier + autres via extern",
+       "Tout le programme",
+       "0"
+      ],
+      [
+       "Globale `static`",
+       "Fichier seulement",
+       "Tout le programme",
+       "0"
+      ],
+      [
+       "Paramètre",
+       "Corps de la fonction",
+       "Durée de l'appel",
+       "Valeur de l'argument"
+      ],
+      [
+       "Allouée par malloc",
+       "Via le pointeur",
+       "Jusqu'à free",
+       "Indéterminée (0 avec calloc)"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Portée, masquage et compteur static",
+     "code": "#include <stdio.h>\n\nstatic int total = 0;            /* globale privée à ce fichier, vaut 0 */\n\n/* Renvoie le numéro de l'appel : la variable static survit entre les appels. */\nstatic int prochain_numero(void)\n{\n    static int n = 0;            /* initialisée une seule fois */\n    n++;\n    total += n;\n    return n;\n}\n\nint main(void)\n{\n    int x = 10;\n    printf(\"x externe = %d\\n\", x);\n    {\n        int x = 20;              /* masque le x externe dans ce bloc */\n        printf(\"x interne = %d\\n\", x);\n    }\n    printf(\"x externe à nouveau = %d\\n\", x);\n\n    for (int i = 0; i < 3; i++)  /* i n'existe que dans la boucle */\n        printf(\"appel numéro %d\\n\", prochain_numero());\n\n    printf(\"total = %d\\n\", total);   /* 1 + 2 + 3 = 6 */\n    return 0;\n}\n",
+     "explanation": "La variable `n` conserve sa valeur entre les appels ; le `x` interne masque l'externe uniquement dans son bloc.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-types-base",
+    "c-constantes",
+    "c-fonctions",
+    "c-comportements-indefinis",
+    "const-qualificateur",
+    "allocation-dynamique",
+    "preprocesseur-compilation"
+   ],
+   "keywords": [
+    "variable",
+    "portée",
+    "scope",
+    "durée de vie",
+    "lifetime",
+    "static",
+    "extern",
+    "globale",
+    "global",
+    "locale",
+    "local",
+    "masquage",
+    "shadowing",
+    "initialisation",
+    "non initialisée"
+   ]
+  },
+  {
+   "id": "c-constantes",
+   "title": "Constantes : #define, const et enum",
+   "category": "C — bases du langage",
+   "section": null,
+   "page": null,
+   "summary": "Trois façons de nommer une valeur fixe en C : la macro #define, la variable const et l'énumération enum, et quand utiliser chacune.",
+   "content": "Un nombre écrit en dur au milieu du code (`if (n > 86400)`) est une **constante magique** : on ne sait pas ce qu'il signifie et il faut le modifier partout. Donnez-lui un nom.\n\n**`#define` : macro du préprocesseur**\n\n```\n#define TAILLE_MAX 100\n#define PI 3.14159265358979\n#define SECONDES_PAR_JOUR (24 * 60 * 60)\n```\n\n- Remplacement **textuel** avant la compilation : pas de type, pas de portée, pas de `;` ni de `=`. Un `;` final serait recopié partout (`#define N 10;` casse `int t[N];`).\n- **Parenthésez** les expressions : sans parenthèses, `#define DOUBLE 2 + 3` donne `DOUBLE * 2` = `2 + 3 * 2` = 8.\n- Utilisable partout où le compilateur exige une constante : taille de tableau global, `case` d'un `switch`, `#if`.\n- Convention : **NOMS_EN_MAJUSCULES**.\n\n**`const` : variable en lecture seule**\n\n```\nconst double TAUX_TVA = 0.20;\nconst int nb_essais = 3;\n```\n\n- A un **type** (vérifié par le compilateur), une portée, est visible dans le débogueur.\n- Toute tentative de modification est une erreur de compilation.\n- En C (contrairement au C++), une variable `const int` **n'est pas** une expression constante : elle ne peut pas servir de taille de tableau global ni d'étiquette `case`. Dans une fonction, `int t[n]` avec `n` const crée un VLA, pas un tableau classique.\n- Très utile pour les **paramètres pointeurs** : `size_t longueur(const char *s)` promet de ne pas modifier la chaîne.\n\n**`enum` : ensemble de constantes entières nommées**\n\n```\nenum couleur { ROUGE, VERT, BLEU };          /* 0, 1, 2 */\nenum { LARGEUR = 80, HAUTEUR = 25 };         /* constantes entières typées int */\nenum jour { LUNDI = 1, MARDI, MERCREDI };    /* 1, 2, 3 */\n```\n\n- Les valeurs commencent à 0 et augmentent de 1, sauf si on les fixe.\n- Ce sont de vraies **constantes entières** : utilisables dans `case` et comme taille de tableau.\n- Idéal pour des états, des choix de menu, des codes d'erreur ; `switch` sur un `enum` + `-Wall` signale les cas oubliés.\n- Un `enum` reste un `int` : rien n'empêche d'y mettre une autre valeur.\n\n**Que choisir ?**\n\n- Ensemble de valeurs liées (états, options) : `enum`.\n- Constante entière simple utilisée comme taille ou `case` : `enum` anonyme ou `#define`.\n- Constante flottante, chaîne ou valeur typée : `const` (ou `#define` pour un usage dans `#if`).\n- Constantes partagées entre fichiers : dans un `.h`, en `#define`, `enum`, ou `static const`.\n\nLittéraux chaînes : `\"texte\"` est stocké en mémoire en lecture seule ; écrire dedans est un comportement indéfini. Déclarez-les `const char *msg = \"texte\";`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "columns": [
+      "Critère",
+      "#define",
+      "const",
+      "enum"
+     ],
+     "rows": [
+      [
+       "Typée",
+       "Non",
+       "Oui",
+       "Oui (int)"
+      ],
+      [
+       "Portée",
+       "Du #define à la fin du fichier",
+       "Bloc ou fichier",
+       "Bloc ou fichier"
+      ],
+      [
+       "Taille de tableau global / case",
+       "Oui",
+       "Non",
+       "Oui"
+      ],
+      [
+       "Flottants, chaînes",
+       "Oui",
+       "Oui",
+       "Non (entiers seulement)"
+      ],
+      [
+       "Visible dans gdb",
+       "Non",
+       "Oui",
+       "Oui"
+      ],
+      [
+       "Utilisable dans #if",
+       "Oui",
+       "Non",
+       "Non"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Les trois formes de constantes",
+     "code": "#include <stdio.h>\n\n#define NB_NOTES 5                       /* macro : taille de tableau */\n#define CARRE(x) ((x) * (x))             /* macro avec paramètre, bien parenthésée */\n\nenum niveau { FAIBLE, MOYEN, FORT };     /* 0, 1, 2 */\n\nstatic const double COEFF = 1.5;         /* constante typée */\nstatic const char *const NOMS[] = { \"faible\", \"moyen\", \"fort\" };\n\nstatic enum niveau classer(double moyenne)\n{\n    if (moyenne < 10.0)\n        return FAIBLE;\n    if (moyenne < 15.0)\n        return MOYEN;\n    return FORT;\n}\n\nint main(void)\n{\n    double notes[NB_NOTES] = { 12.0, 8.5, 15.0, 9.0, 14.5 };\n    double somme = 0.0;\n\n    for (int i = 0; i < NB_NOTES; i++)\n        somme += notes[i];\n\n    double moyenne = somme / NB_NOTES;\n    enum niveau n = classer(moyenne);\n    printf(\"moyenne %.2f -> niveau %s\\n\", moyenne, NOMS[n]);\n    printf(\"pondérée : %.2f, CARRE(1 + 2) = %d\\n\", moyenne * COEFF, CARRE(1 + 2));\n    return 0;\n}\n",
+     "explanation": "`CARRE(1 + 2)` vaut bien 9 grâce aux parenthèses ; l'`enum` sert d'indice dans le tableau de noms.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "const-qualificateur",
+    "preprocesseur-compilation",
+    "c-conditions",
+    "c-variables-portee",
+    "c-types-base"
+   ],
+   "keywords": [
+    "constante",
+    "constant",
+    "define",
+    "#define",
+    "const",
+    "enum",
+    "énumération",
+    "macro",
+    "nombre magique",
+    "magic number",
+    "majuscules",
+    "lecture seule"
+   ]
+  },
+  {
+   "id": "c-operateurs",
+   "title": "Opérateurs et priorités",
+   "category": "C — bases du langage",
+   "section": null,
+   "page": null,
+   "summary": "Les opérateurs arithmétiques, d'affectation, d'incrémentation, de comparaison, logiques, ternaire et virgule, avec la table complète des priorités.",
+   "content": "**Arithmétiques** : `+ - * / %`.\n\n- Entre deux entiers, `/` est une **division entière** tronquée vers zéro : `7 / 2` vaut `3`, `-7 / 2` vaut `-3`. Pour un résultat réel, au moins un opérande doit être flottant : `7 / 2.0` ou `(double)a / b`.\n- `%` (modulo) ne s'applique qu'aux entiers ; le signe du résultat est celui du dividende : `-7 % 3` vaut `-1`. Pour un reste toujours positif : `((a % n) + n) % n`. Flottants : `fmod`.\n- Division ou modulo par zéro entier : comportement indéfini (souvent un crash « Floating point exception »).\n\n**Affectation** : `=` renvoie la valeur affectée (d'où `a = b = 0`). Affectations composées : `+= -= *= /= %= &= |= ^= <<= >>=` (`x += 3` équivaut à `x = x + 3`).\n\n**Incrémentation** : `++` et `--`.\n\n- `i++` (post) : renvoie l'ancienne valeur puis incrémente. `++i` (pré) : incrémente puis renvoie la nouvelle.\n- Seuls, `i++;` et `++i;` sont équivalents.\n- Ne modifiez jamais une variable deux fois dans la même expression : `i = i++`, `a[i] = i++`, `f(i++, i++)` sont des **comportements indéfinis**.\n\n**Comparaison** : `== != < > <= >=` renvoient `1` (vrai) ou `0` (faux). Piège : `if (x = 5)` affecte au lieu de comparer. `0 < x < 10` ne fait **pas** ce qu'on croit : écrivez `0 < x && x < 10`.\n\n**Logiques** : `&&` (et), `||` (ou), `!` (non). **Évaluation en court-circuit** : `a && b` n'évalue pas `b` si `a` est faux ; `a || b` n'évalue pas `b` si `a` est vrai. On s'en sert pour protéger un accès : `if (p != NULL && p->n > 0)`, `if (i < n && t[i] != 0)`. Ne pas confondre avec `&` et `|` (bit à bit, sans court-circuit).\n\n**Ternaire** : `cond ? a : b` vaut `a` si `cond` est vraie, sinon `b` : `max = (a > b) ? a : b;`.\n\n**Virgule** : `a, b` évalue `a` puis `b` et vaut `b`. Surtout utile dans un `for` : `for (i = 0, j = n - 1; i < j; i++, j--)`. Les virgules entre arguments d'une fonction ne sont **pas** cet opérateur.\n\n**Autres** : `sizeof`, cast `(type)`, `&` (adresse), `*` (déréférencement), `[]` indice, `.` et `->` membre, `()` appel.\n\n**Priorités** : quand on doute, **mettez des parenthèses**. Pièges connus : `x & MASQUE == 0` se lit `x & (MASQUE == 0)` ; `*p++` incrémente le pointeur, pas la valeur pointée (`(*p)++`) ; `a << 1 + 1` vaut `a << 2`. L'ordre d'évaluation des opérandes (par exemple des arguments de fonction) n'est pas fixé, sauf pour `&&`, `||`, `?:` et `,`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "columns": [
+      "Priorité",
+      "Opérateurs",
+      "Associativité"
+     ],
+     "rows": [
+      [
+       "1 (plus forte)",
+       "() [] -> .  x++ x--",
+       "gauche → droite"
+      ],
+      [
+       "2",
+       "++x --x  + - (unaires)  ! ~  (type)  * (déréf.)  & (adresse)  sizeof",
+       "droite → gauche"
+      ],
+      [
+       "3",
+       "* / %",
+       "gauche → droite"
+      ],
+      [
+       "4",
+       "+ -",
+       "gauche → droite"
+      ],
+      [
+       "5",
+       "<< >>",
+       "gauche → droite"
+      ],
+      [
+       "6",
+       "< <= > >=",
+       "gauche → droite"
+      ],
+      [
+       "7",
+       "== !=",
+       "gauche → droite"
+      ],
+      [
+       "8",
+       "& (bit à bit)",
+       "gauche → droite"
+      ],
+      [
+       "9",
+       "^",
+       "gauche → droite"
+      ],
+      [
+       "10",
+       "|",
+       "gauche → droite"
+      ],
+      [
+       "11",
+       "&&",
+       "gauche → droite"
+      ],
+      [
+       "12",
+       "||",
+       "gauche → droite"
+      ],
+      [
+       "13",
+       "?:",
+       "droite → gauche"
+      ],
+      [
+       "14",
+       "= += -= *= /= %= <<= >>= &= ^= |=",
+       "droite → gauche"
+      ],
+      [
+       "15 (plus faible)",
+       ", (virgule)",
+       "gauche → droite"
+      ]
+     ],
+     "title": "Priorité des opérateurs C (du plus prioritaire au moins prioritaire)"
+    }
+   ],
+   "examples": [
+    {
+     "title": "Division, modulo, incrément et court-circuit",
+     "code": "#include <stdio.h>\n\nint main(void)\n{\n    int a = 7, b = 2;\n\n    printf(\"7 / 2 = %d, 7 %% 2 = %d\\n\", a / b, a % b);       /* 3 et 1 */\n    printf(\"7 / 2.0 = %.1f\\n\", a / 2.0);                      /* 3.5 */\n    printf(\"(double)7 / 2 = %.1f\\n\", (double)a / b);          /* 3.5 */\n    printf(\"-7 / 2 = %d, -7 %% 3 = %d\\n\", -7 / 2, -7 % 3);    /* -3 et -1 */\n\n    int i = 5;\n    int x = i++;            /* x = 5, puis i = 6 */\n    int y = ++i;            /* i = 7, puis y = 7 */\n    printf(\"x = %d, y = %d, i = %d\\n\", x, y, i);\n\n    int t[3] = { 4, 0, 9 };\n    int n = 3;\n    for (int k = 0; k <= n; k++) {\n        /* court-circuit : t[k] n'est pas lu quand k == n */\n        if (k < n && t[k] != 0)\n            printf(\"t[%d] = %d non nul\\n\", k, t[k]);\n    }\n\n    int max = (a > b) ? a : b;\n    printf(\"max = %d\\n\", max);\n    return 0;\n}\n",
+     "explanation": "Pour afficher un `%` littéral dans `printf` on écrit `%%`. La condition `k < n` placée en premier empêche la lecture hors du tableau.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-operateurs-bits",
+    "c-conversions-casts",
+    "c-conditions",
+    "c-comportements-indefinis",
+    "c-types-base",
+    "c-boucles"
+   ],
+   "keywords": [
+    "opérateur",
+    "operator",
+    "priorité",
+    "precedence",
+    "modulo",
+    "division entière",
+    "incrémentation",
+    "++",
+    "court-circuit",
+    "short-circuit",
+    "ternaire",
+    "ternary",
+    "&&",
+    "||",
+    "virgule"
+   ]
+  },
+  {
+   "id": "c-operateurs-bits",
+   "title": "Opérateurs bit à bit, masques et drapeaux",
+   "category": "C — bases du langage",
+   "section": null,
+   "page": null,
+   "summary": "Manipuler les bits d'un entier avec &, |, ^, ~, << et >> : masques, drapeaux, mise à 1, à 0, inversion et test d'un bit.",
+   "content": "Les opérateurs bit à bit agissent sur chaque bit de la représentation binaire d'un **entier** (jamais sur un flottant).\n\n- `a & b` (ET) : bit à 1 si les deux bits sont à 1. Sert à **tester** ou **effacer** des bits.\n- `a | b` (OU) : bit à 1 si au moins un des deux est à 1. Sert à **mettre à 1**.\n- `a ^ b` (OU exclusif) : bit à 1 si les bits diffèrent. Sert à **inverser**. `x ^ x == 0`.\n- `~a` (NON) : inverse tous les bits.\n- `a << n` : décale de `n` bits vers la gauche (multiplie par 2^n). Les bits sortants sont perdus, des 0 entrent à droite.\n- `a >> n` : décale vers la droite (divise par 2^n). Pour un non signé, des 0 entrent à gauche ; pour un signé négatif, le résultat dépend de l'implémentation.\n\n**Utilisez des types non signés** (`unsigned`, `uint8_t`, `uint32_t`…) : décaler un nombre négatif, ou décaler un `1` dans le bit de signe (`1 << 31` sur un int), est indéfini ou dépend de l'implémentation. Écrivez `1u << n`. Décaler d'un nombre de bits **supérieur ou égal** à la largeur du type (`x << 32` pour un 32 bits) est un comportement indéfini.\n\n**Les quatre opérations sur un bit** (bit `n`, numéroté depuis 0 à droite) :\n\n```\nx |=  (1u << n);          /* mettre à 1 (set)     */\nx &= ~(1u << n);          /* mettre à 0 (clear)   */\nx ^=  (1u << n);          /* inverser (toggle)    */\nif (x & (1u << n)) ...    /* tester (test)        */\n(x >> n) & 1u             /* extraire : 0 ou 1    */\n```\n\n**Masques** : un masque sélectionne un groupe de bits. `x & 0xFF` garde l'octet de poids faible ; `(x >> 8) & 0xFF` extrait le deuxième octet ; `x & 0x0F` le quartet bas. En hexadécimal chaque chiffre vaut 4 bits, ce qui rend les masques lisibles.\n\n**Drapeaux (flags)** : on associe chaque option à un bit, puis on les combine avec `|`. C'est le principe de `open(chemin, O_WRONLY | O_CREAT | O_TRUNC, 0644)` ou des permissions `S_IRUSR | S_IWUSR`.\n\n```\nenum { OPT_VERBEUX = 1u << 0, OPT_COULEUR = 1u << 1, OPT_FORCE = 1u << 2 };\nunsigned opts = OPT_VERBEUX | OPT_FORCE;\nif (opts & OPT_COULEUR) ...\n```\n\n**Pièges**\n\n- Confondre `&` / `|` avec `&&` / `||` : `if (a & b)` teste les bits communs, pas « a et b vrais » (`1 & 2` vaut 0).\n- Priorité : `&`, `^`, `|` sont **moins prioritaires** que `==`. Écrivez `if ((x & MASQUE) == 0)`.\n- Promotion : `~` sur un `uint8_t` donne un `int` sur 32 bits ; recastez si besoin : `(uint8_t)~b`.\n\n**Astuces** : `x & 1` teste la parité ; `x & (x - 1)` efface le bit 1 le plus bas (vaut 0 si `x` est une puissance de 2) ; `__builtin_popcount(x)` (GCC) compte les bits à 1.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "columns": [
+      "Opération",
+      "Expression",
+      "Exemple (x = 0b1010)"
+     ],
+     "rows": [
+      [
+       "Mettre le bit n à 1",
+       "x | (1u << n)",
+       "n=0 → 0b1011"
+      ],
+      [
+       "Mettre le bit n à 0",
+       "x & ~(1u << n)",
+       "n=1 → 0b1000"
+      ],
+      [
+       "Inverser le bit n",
+       "x ^ (1u << n)",
+       "n=3 → 0b0010"
+      ],
+      [
+       "Tester le bit n",
+       "(x >> n) & 1u",
+       "n=1 → 1"
+      ],
+      [
+       "Garder les 4 bits bas",
+       "x & 0xFu",
+       "0b1010"
+      ],
+      [
+       "Multiplier par 2^n",
+       "x << n",
+       "x << 1 → 0b10100"
+      ],
+      [
+       "Diviser par 2^n (non signé)",
+       "x >> n",
+       "x >> 1 → 0b0101"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Afficher en binaire et gérer des drapeaux",
+     "code": "#include <stdio.h>\n#include <stdint.h>\n\nenum {\n    DROIT_LIRE    = 1u << 0,\n    DROIT_ECRIRE  = 1u << 1,\n    DROIT_EXECUTE = 1u << 2\n};\n\n/* Affiche les 8 bits d'un octet, du poids fort au poids faible. */\nstatic void afficher_binaire(uint8_t v)\n{\n    for (int i = 7; i >= 0; i--)\n        putchar((v >> i) & 1u ? '1' : '0');\n    putchar('\\n');\n}\n\nint main(void)\n{\n    uint8_t x = 0x0A;                     /* 0000 1010 */\n    afficher_binaire(x);\n\n    x |= (uint8_t)(1u << 0);              /* set bit 0    -> 0000 1011 */\n    afficher_binaire(x);\n    x &= (uint8_t)~(1u << 3);             /* clear bit 3  -> 0000 0011 */\n    afficher_binaire(x);\n    x ^= (uint8_t)(1u << 7);              /* toggle bit 7 -> 1000 0011 */\n    afficher_binaire(x);\n    printf(\"bit 1 = %u\\n\", (x >> 1) & 1u);\n\n    unsigned droits = DROIT_LIRE | DROIT_ECRIRE;\n    if (droits & DROIT_ECRIRE)\n        printf(\"écriture autorisée\\n\");\n    if (!(droits & DROIT_EXECUTE))\n        printf(\"exécution interdite\\n\");\n    droits &= ~DROIT_ECRIRE;              /* retire le droit d'écriture */\n    printf(\"droits = %u\\n\", droits);\n    return 0;\n}\n",
+     "explanation": "Les casts en `uint8_t` évitent les avertissements de conversion dus à la promotion en `int`.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-operateurs",
+    "c-types-base",
+    "c-conversions-casts",
+    "droits-umask",
+    "adresses-ordre-octets",
+    "open"
+   ],
+   "keywords": [
+    "bit",
+    "bit à bit",
+    "bitwise",
+    "masque",
+    "mask",
+    "drapeau",
+    "flag",
+    "décalage",
+    "shift",
+    "xor",
+    "et binaire",
+    "set bit",
+    "clear bit",
+    "toggle",
+    "hexadécimal"
+   ]
+  },
+  {
+   "id": "c-conversions-casts",
+   "title": "Conversions implicites, casts et débordements",
+   "category": "C — bases du langage",
+   "section": null,
+   "page": null,
+   "summary": "Comment le C convertit automatiquement les types dans les expressions, les pièges signed/unsigned et int/double, le cast explicite et ce qui se passe en cas de débordement.",
+   "content": "**Promotions entières** : dans une expression, les types plus petits que `int` (`char`, `short`, `bool`, `uint8_t`…) sont d'abord convertis en `int`. Ainsi `'a' + 1` est un `int`.\n\n**Conversions arithmétiques usuelles** : quand deux opérandes de types différents se rencontrent, le « plus petit » est converti vers le « plus grand » selon `int → unsigned → long → unsigned long → long long → … → float → double → long double`. Le calcul se fait dans ce type **commun**, puis le résultat est converti vers le type de la variable de destination.\n\n**Piège 1 : division entière avant conversion**\n\n```\nint a = 1, b = 2;\ndouble r = a / b;              /* 0.0 ! la division est entière */\ndouble ok = (double)a / b;     /* 0.5 */\ndouble moy = somme / 3.0;      /* littéral flottant */\n```\n\nLa conversion vers `double` a lieu **après** le calcul `a / b`. Pareil pour `int * int` qui déborde avant d'être stocké dans un `long` : écrivez `(long)a * b`.\n\n**Piège 2 : signé contre non signé**\n\nSi un `int` rencontre un `unsigned int` (ou un `size_t`), l'`int` est converti en non signé : `-1` devient `4294967295`.\n\n```\nint i = -1;\nunsigned u = 1;\nif (i < u) ...                 /* FAUX ! -1 devient 4294967295 */\nfor (size_t k = n - 1; k >= 0; k--)   /* boucle infinie : k >= 0 toujours vrai */\n```\n\n`-Wextra` (via `-Wsign-compare`) signale ces comparaisons. Évitez de mélanger signés et non signés ; comparez `strlen(s)` avec un `size_t`.\n\n**Cast explicite** : `(type) expression` force la conversion : `(double)n`, `(int)3.9`, `(unsigned char)c`. Un cast fait taire le compilateur : n'en mettez que lorsque vous savez pourquoi. Les fonctions de `<ctype.h>` exigent `isdigit((unsigned char)c)`.\n\n**Flottant vers entier** : la partie fractionnaire est **tronquée vers zéro** : `(int)3.99` vaut `3`, `(int)-3.99` vaut `-3`. Pour arrondir : `lround(x)` ou `(int)floor(x + 0.5)` (`<math.h>`, lier avec `-lm`). Si la valeur ne tient pas dans l'entier cible, c'est un comportement indéfini.\n\n**Entier vers plus petit entier** : vers un **non signé**, on garde les bits de poids faible (modulo 2^n) : `(uint8_t)300` vaut `44`. Vers un **signé** trop petit, le résultat dépend de l'implémentation (en pratique la même troncature).\n\n**Débordement (overflow)**\n\n- **Non signé** : bien défini, le calcul reboucle modulo 2^n (`UINT_MAX + 1u == 0`).\n- **Signé** : `INT_MAX + 1` est un **comportement indéfini**. Le compilateur peut supposer qu'il n'arrive jamais et produire un code surprenant. Vérifiez **avant** de calculer : `if (a > INT_MAX - b)`, ou utilisez `__builtin_add_overflow(a, b, &res)` (GCC/Clang). `-fsanitize=undefined` le détecte à l'exécution.\n\n**Caractère et chiffre** : `c - '0'` convertit le caractère `'7'` en l'entier 7 ; `n + '0'` fait l'inverse (pour 0 ≤ n ≤ 9). Pour convertir une **chaîne** en nombre, utilisez `strtol` / `strtod`, pas un cast.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "columns": [
+      "Expression",
+      "Résultat",
+      "Pourquoi"
+     ],
+     "rows": [
+      [
+       "7 / 2",
+       "3",
+       "division entière"
+      ],
+      [
+       "7 / 2.0",
+       "3.5",
+       "2.0 est un double"
+      ],
+      [
+       "(double)(7 / 2)",
+       "3.0",
+       "cast après la division"
+      ],
+      [
+       "(int)3.99 / (int)-3.99",
+       "3 / -3",
+       "troncature vers zéro"
+      ],
+      [
+       "-1 < 1u",
+       "0 (faux)",
+       "-1 converti en UINT_MAX"
+      ],
+      [
+       "(uint8_t)300",
+       "44",
+       "300 mod 256"
+      ],
+      [
+       "UINT_MAX + 1u",
+       "0",
+       "rebouclage non signé défini"
+      ],
+      [
+       "INT_MAX + 1",
+       "indéfini",
+       "débordement signé = UB"
+      ],
+      [
+       "'7' - '0'",
+       "7",
+       "codes ASCII consécutifs"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Pièges de conversion et addition sûre",
+     "code": "#include <stdio.h>\n#include <limits.h>\n#include <stdbool.h>\n#include <string.h>\n\n/* Additionne sans débordement : renvoie false si le résultat ne tient pas. */\nstatic bool addition_sure(int a, int b, int *res)\n{\n    if ((b > 0 && a > INT_MAX - b) || (b < 0 && a < INT_MIN - b))\n        return false;\n    *res = a + b;\n    return true;\n}\n\nint main(void)\n{\n    int somme = 7, n = 2;\n    printf(\"mauvais : %f\\n\", (double)(somme / n));   /* 3.000000 */\n    printf(\"correct : %f\\n\", (double)somme / n);     /* 3.500000 */\n\n    printf(\"(int)3.99 = %d, (int)-3.99 = %d\\n\", (int)3.99, (int)-3.99);\n    printf(\"(unsigned char)300 = %d\\n\", (unsigned char)300);\n\n    const char *mot = \"abc\";\n    int k = -1;\n    /* sans le test k >= 0, -1 serait converti en un énorme size_t */\n    if (k >= 0 && (size_t)k < strlen(mot))\n        printf(\"mot[%d] = %c\\n\", k, mot[k]);\n    else\n        printf(\"indice %d refusé\\n\", k);\n\n    int r;\n    if (addition_sure(INT_MAX, 1, &r))\n        printf(\"résultat %d\\n\", r);\n    else\n        fprintf(stderr, \"débordement évité\\n\");\n\n    char c = '7';\n    printf(\"chiffre %c -> valeur %d\\n\", c, c - '0');\n    return 0;\n}\n",
+     "explanation": "La fonction `addition_sure` teste le débordement **avant** de l'effectuer, seule façon correcte de le faire en C standard.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-types-base",
+    "c-operateurs",
+    "c-comportements-indefinis",
+    "conversions-numeriques",
+    "strtol",
+    "c-operateurs-bits"
+   ],
+   "keywords": [
+    "conversion",
+    "cast",
+    "transtypage",
+    "promotion",
+    "implicite",
+    "signed",
+    "unsigned",
+    "débordement",
+    "overflow",
+    "troncature",
+    "arrondi",
+    "division entière",
+    "type casting",
+    "wraparound"
+   ]
+  },
+  {
+   "id": "c-conditions",
+   "title": "Conditions : if, else if, else, switch",
+   "category": "C — bases du langage",
+   "section": null,
+   "page": null,
+   "summary": "Exécuter du code selon une condition avec if/else ou choisir parmi plusieurs valeurs entières avec switch, et éviter leurs pièges classiques.",
+   "content": "**if / else if / else**\n\n```\nif (note >= 16) {\n    puts(\"très bien\");\n} else if (note >= 10) {\n    puts(\"admis\");\n} else {\n    puts(\"ajourné\");\n}\n```\n\n- La condition est entre parenthèses. Elle est **vraie si non nulle** : `if (n)` ≡ `if (n != 0)`, `if (!p)` ≡ `if (p == NULL)`.\n- Les branches sont testées dans l'ordre, la première vraie est exécutée, les autres ignorées.\n- **Mettez toujours les accolades**, même pour une seule instruction. Sans elles, seule la première instruction dépend du `if` :\n\n```\nif (erreur)\n    printf(\"erreur\\n\");\n    return 1;          /* exécuté TOUJOURS, malgré l'indentation */\n```\n\n- Un `else` se rattache au `if` le plus proche sans `else` (« dangling else ») : les accolades lèvent l'ambiguïté.\n- Pas de `;` juste après la condition : `if (x > 0);` crée une instruction vide et le bloc suivant s'exécute toujours.\n\n**Piège `=` contre `==`** : `if (x = 0)` **affecte** 0 à `x` et la condition est toujours fausse. `-Wall` avertit (« suggest parentheses around assignment »). Quand l'affectation est voulue, doublez les parenthèses : `while ((c = getchar()) != EOF)`.\n\nAutres pièges : `if (0 < x < 10)` est toujours vrai (écrivez `0 < x && x < 10`) ; on ne compare pas des chaînes avec `==` mais avec `strcmp(a, b) == 0` ; on ne compare pas des flottants avec `==`.\n\n**switch**\n\n```\nswitch (choix) {\ncase 1:\n    lancer();\n    break;\ncase 2:\ncase 3:                /* 2 ou 3 : même traitement */\n    arreter();\n    break;\ndefault:\n    fprintf(stderr, \"choix invalide\\n\");\n    break;\n}\n```\n\n- L'expression doit être **entière** (`int`, `char`, `enum`…), jamais une chaîne ni un flottant.\n- Les étiquettes `case` sont des **constantes entières** (littéraux, `enum`, `#define`), toutes différentes. Pas d'intervalles en C standard (GCC accepte `case 'a' ... 'z':`).\n- **`break`** quitte le `switch`. Sans lui, l'exécution **continue dans le case suivant** (fallthrough). C'est utile pour regrouper des cas, sinon c'est un bug ; `-Wimplicit-fallthrough` (inclus dans `-Wextra`) le signale. Pour un fallthrough voulu, commentez `/* fall through */` ou mettez `__attribute__((fallthrough));`.\n- `default` traite toutes les autres valeurs ; mettez-le toujours, même pour signaler une erreur.\n- Déclarer une variable juste après un `case` impose un bloc : `case 1: { int t = 0; ... break; }`.\n- `switch` sur un `enum` sans `default` : `-Wall` avertit si une valeur de l'énumération n'est pas traitée.\n- Un `break` dans un `switch` placé dans une boucle ne sort que du `switch`, pas de la boucle.\n\n**Choisir** : `switch` pour comparer une même variable entière à plusieurs constantes (menus, commandes à une lettre, états) ; `if` pour des intervalles, des chaînes, des conditions composées.",
+   "pdf_text": null,
+   "tables": [],
+   "examples": [
+    {
+     "title": "Menu avec switch sur un caractère",
+     "code": "#include <stdio.h>\n#include <ctype.h>\n\nint main(void)\n{\n    char ligne[64];\n    double a = 12.0, b = 4.0;\n\n    printf(\"Opération (+ - * /) : \");\n    if (fgets(ligne, sizeof ligne, stdin) == NULL) {\n        fprintf(stderr, \"aucune saisie\\n\");\n        return 1;\n    }\n\n    char op = ligne[0];\n    switch (op) {\n    case '+':\n        printf(\"%.2f\\n\", a + b);\n        break;\n    case '-':\n        printf(\"%.2f\\n\", a - b);\n        break;\n    case '*':\n    case 'x':                       /* deux symboles acceptés */\n        printf(\"%.2f\\n\", a * b);\n        break;\n    case '/':\n        if (b == 0.0) {\n            fprintf(stderr, \"division par zéro\\n\");\n            return 1;\n        }\n        printf(\"%.2f\\n\", a / b);\n        break;\n    default:\n        if (isspace((unsigned char)op))\n            fprintf(stderr, \"saisie vide\\n\");\n        else\n            fprintf(stderr, \"opération inconnue : %c\\n\", op);\n        return 1;\n    }\n    return 0;\n}\n",
+     "explanation": "Chaque `case` se termine par `break` ; `'*'` et `'x'` partagent le même code par un fallthrough volontaire sur un case vide.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Classer une note avec if / else if",
+     "code": "#include <stdio.h>\n\nint main(void)\n{\n    double note;\n\n    printf(\"Note sur 20 : \");\n    if (scanf(\"%lf\", &note) != 1) {\n        fprintf(stderr, \"ce n'est pas un nombre\\n\");\n        return 1;\n    }\n\n    if (note < 0.0 || note > 20.0) {\n        fprintf(stderr, \"note hors limites\\n\");\n        return 1;\n    } else if (note >= 16.0) {\n        puts(\"Très bien\");\n    } else if (note >= 10.0) {\n        puts(\"Admis\");\n    } else {\n        puts(\"Ajourné\");\n    }\n    return 0;\n}\n",
+     "explanation": "Les tests sont ordonnés : la première condition vraie l'emporte. La validation de la saisie vient en premier.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-boucles",
+    "c-operateurs",
+    "c-constantes",
+    "c-entrees-sorties-console",
+    "strcmp"
+   ],
+   "keywords": [
+    "condition",
+    "if",
+    "else",
+    "else if",
+    "switch",
+    "case",
+    "default",
+    "break",
+    "fallthrough",
+    "branchement",
+    "test",
+    "égalité",
+    "== vs =",
+    "choix",
+    "menu"
+   ]
+  },
+  {
+   "id": "c-boucles",
+   "title": "Boucles : for, while, do…while, break, continue",
+   "category": "C — bases du langage",
+   "section": null,
+   "page": null,
+   "summary": "Répéter des instructions avec for, while ou do…while, contrôler la boucle avec break et continue, et éviter les erreurs d'une unité et les boucles infinies.",
+   "content": "**for** : quand on connaît le nombre de tours.\n\n```\nfor (int i = 0; i < n; i++) {     /* initialisation ; condition ; pas */\n    printf(\"%d\\n\", t[i]);\n}\n```\n\nL'initialisation est exécutée une fois, la condition est testée **avant** chaque tour, le pas après chaque tour. Les trois parties sont facultatives : `for (;;)` est une boucle infinie.\n\n**while** : tant qu'une condition est vraie, nombre de tours inconnu à l'avance (lecture jusqu'à la fin, recherche).\n\n```\nint c;\nwhile ((c = getchar()) != EOF) {\n    putchar(c);\n}\n```\n\n**do … while** : le corps s'exécute **au moins une fois**, la condition est testée à la fin. Idéal pour redemander une saisie. Attention au `;` final : `} while (cond);`.\n\n**break** sort immédiatement de la boucle la plus interne (ou du `switch`). **continue** passe directement au tour suivant (dans un `for`, le pas `i++` est quand même exécuté).\n\n**Boucles imbriquées** : `break` ne quitte qu'un niveau. Pour sortir de deux boucles : une variable drapeau (`bool trouve`), mettre les boucles dans une fonction et faire `return`, ou un `goto`.\n\n**Boucle infinie volontaire** : `while (1)` ou `for (;;)` avec un `break` ou `return` à l'intérieur (serveur, menu, lecture). Involontaire : variable de boucle jamais modifiée, condition toujours vraie (`size_t i; i >= 0`), `;` après le `while (cond);`. On l'interrompt avec `Ctrl+C`.\n\n**Erreur d'une unité (off-by-one)** : un tableau de `n` éléments a les indices `0` à `n - 1`.\n\n- Correct : `for (i = 0; i < n; i++)`.\n- Faux : `for (i = 0; i <= n; i++)` lit `t[n]`, hors du tableau (comportement indéfini).\n- Pour compter à rebours avec un indice non signé : `for (size_t i = n; i-- > 0; )`.\n- Compter de 1 à 10 inclus : `for (i = 1; i <= 10; i++)`.\n\n**Bonnes pratiques**\n\n- Déclarez le compteur dans le `for` (`int i`) pour limiter sa portée.\n- Ne modifiez pas le compteur à l'intérieur d'un `for`.\n- Ne comparez pas un flottant à une valeur exacte pour arrêter une boucle (`x != 1.0`) : utilisez un compteur entier.\n- Calculez la taille d'un tableau une fois : `size_t n = sizeof t / sizeof t[0];` (uniquement sur un vrai tableau, pas sur un pointeur reçu en paramètre).\n\n**goto pour le nettoyage** : `goto` est à éviter pour structurer un algorithme, mais c'est un idiome accepté en C (noyau Linux) pour sortir de boucles imbriquées ou centraliser la libération des ressources en cas d'erreur :\n\n```\nFILE *f = fopen(chemin, \"r\");\nif (!f) goto erreur;\nchar *buf = malloc(1024);\nif (!buf) goto fermer;\n...\nfree(buf);\nfermer:\n    fclose(f);\nerreur:\n    return -1;\n```\n\nOn ne saute que **vers l'avant** et vers la fin de la fonction.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "columns": [
+      "Boucle",
+      "Condition testée",
+      "Nombre minimal de tours",
+      "Usage typique"
+     ],
+     "rows": [
+      [
+       "for",
+       "avant chaque tour",
+       "0",
+       "compteur, parcours de tableau"
+      ],
+      [
+       "while",
+       "avant chaque tour",
+       "0",
+       "lecture jusqu'à EOF, attente d'un état"
+      ],
+      [
+       "do … while",
+       "après chaque tour",
+       "1",
+       "menu, saisie à valider"
+      ],
+      [
+       "for (;;) / while (1)",
+       "jamais (break)",
+       "infini",
+       "boucle principale, serveur"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Saisie validée avec do…while, break et continue",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void)\n{\n    char ligne[64];\n    long n = 0;\n    char *fin;\n\n    /* redemande tant que la saisie n'est pas un entier entre 1 et 10 */\n    do {\n        printf(\"Combien de nombres (1-10) ? \");\n        if (fgets(ligne, sizeof ligne, stdin) == NULL)\n            return EXIT_FAILURE;                     /* fin de l'entrée */\n        n = strtol(ligne, &fin, 10);\n        if (fin == ligne)\n            n = 0;                                   /* pas un nombre */\n    } while (n < 1 || n > 10);\n\n    /* affiche les entiers de 1 à 20, saute les pairs, s'arrête après n impairs */\n    int affiches = 0;\n    for (int i = 1; i <= 20; i++) {\n        if (i % 2 == 0)\n            continue;                                /* tour suivant */\n        printf(\"%d \", i);\n        if (++affiches == n)\n            break;                                   /* sortie anticipée */\n    }\n    putchar('\\n');\n\n    /* table de multiplication : boucles imbriquées */\n    for (int l = 1; l <= 3; l++) {\n        for (int c = 1; c <= 5; c++)\n            printf(\"%4d\", l * c);\n        putchar('\\n');\n    }\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "`do…while` garantit au moins une demande ; `continue` saute les pairs ; `break` arrête dès qu'on a affiché `n` valeurs.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Sortie de boucles imbriquées et nettoyage avec goto",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\n#define L 3\n#define C 4\n\nint main(void)\n{\n    int grille[L][C] = { { 1, 2, 3, 4 }, { 5, 6, 42, 8 }, { 9, 10, 11, 12 } };\n    int *copie = malloc(sizeof grille);\n    if (copie == NULL) {\n        perror(\"malloc\");\n        return EXIT_FAILURE;\n    }\n\n    int ret = EXIT_FAILURE;\n    for (int i = 0; i < L; i++) {\n        for (int j = 0; j < C; j++) {\n            copie[i * C + j] = grille[i][j];\n            if (grille[i][j] == 42) {\n                printf(\"42 trouvé en (%d, %d)\\n\", i, j);\n                ret = EXIT_SUCCESS;\n                goto fin;                  /* quitte les deux boucles */\n            }\n        }\n    }\n    fprintf(stderr, \"42 introuvable\\n\");\n\nfin:\n    free(copie);                           /* nettoyage unique */\n    return ret;\n}\n",
+     "explanation": "Un seul `goto` vers l'avant sort des deux boucles et passe par un point de libération unique.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-conditions",
+    "c-operateurs",
+    "c-comportements-indefinis",
+    "c-entrees-sorties-console",
+    "c-fonctions",
+    "setjmp-longjmp"
+   ],
+   "keywords": [
+    "boucle",
+    "loop",
+    "for",
+    "while",
+    "do while",
+    "break",
+    "continue",
+    "itérer",
+    "itération",
+    "répéter",
+    "boucle infinie",
+    "infinite loop",
+    "off-by-one",
+    "goto",
+    "imbriquée"
+   ]
+  },
+  {
+   "id": "c-fonctions",
+   "title": "Fonctions : définition, prototype, paramètres, récursivité",
+   "category": "C — bases du langage",
+   "section": null,
+   "page": null,
+   "summary": "Découper un programme en fonctions : définition, prototype, passage des arguments par valeur, résultats multiples via pointeurs, void, récursivité et fonctions static.",
+   "content": "**Définition**\n\n```\n/* type_retour nom(paramètres) { corps } */\ndouble moyenne(const int t[], size_t n)\n{\n    long somme = 0;\n    for (size_t i = 0; i < n; i++)\n        somme += t[i];\n    return n ? (double)somme / n : 0.0;\n}\n```\n\n- `return expr;` renvoie la valeur et quitte la fonction. Toute fonction non `void` doit renvoyer une valeur sur **tous** les chemins (`-Wall` : « control reaches end of non-void function »).\n- `void` comme type de retour : pas de valeur (`return;` facultatif). `void` dans les paramètres, `int f(void)`, signifie « aucun paramètre » ; en C17 `int f()` veut dire « paramètres non précisés », à éviter.\n\n**Prototype (déclaration)** : le compilateur doit connaître une fonction **avant** son appel. Soit on la définit plus haut dans le fichier, soit on écrit son prototype en tête (ou dans un `.h`) :\n\n```\nint carre(int x);          /* prototype : se termine par ; */\nint main(void) { return carre(3); }\nint carre(int x) { return x * x; }\n```\n\nSans prototype : erreur « implicit declaration of function ». Les fonctions de la bibliothèque sont déclarées par leur en-tête (`#include <string.h>` pour `strlen`).\n\n**Passage par valeur** : les arguments sont **copiés**. Modifier un paramètre ne change pas la variable de l'appelant. Pour qu'une fonction modifie une variable, on lui passe son **adresse** :\n\n```\nvoid echanger(int *a, int *b) { int t = *a; *a = *b; *b = t; }\nechanger(&x, &y);\n```\n\n**Plusieurs résultats** : `return` ne renvoie qu'une valeur. Idiome C : renvoyer un **code d'état** (0 / -1, `bool`) et écrire les résultats via des **paramètres pointeurs** (`int division(int a, int b, int *quotient, int *reste)`). Autre option : renvoyer une `struct`.\n\n**Tableaux en paramètre** : un tableau est passé comme un **pointeur** sur son premier élément ; la fonction ne connaît pas sa taille, il faut la passer en paramètre. `sizeof` sur ce paramètre donne la taille d'un pointeur. La fonction peut modifier le contenu du tableau (sauf s'il est `const`).\n\n**Récursivité** : une fonction peut s'appeler elle-même. Il faut un **cas de base** qui arrête la récursion, sinon débordement de pile (segfault). Chaque appel consomme de la pile : pour de grandes profondeurs, préférez une boucle. Le Fibonacci récursif naïf est exponentiel : version itérative en pratique.\n\n**Fonctions `static`** : une fonction `static` n'est visible que dans son fichier `.c`. Rendez `static` tout ce qui n'est pas appelé depuis un autre fichier ; les fonctions publiques ont leur prototype dans un `.h`.\n\n**Bonnes pratiques** : une fonction = une tâche, nom verbal (`lire_entier`, `calculer_moyenne`) ; paramètres pointeurs en lecture seule marqués `const` ; vérifiez et propagez les erreurs (valeur de retour) au lieu d'appeler `exit` partout ; documentez ce que renvoie la fonction en cas d'échec.",
+   "pdf_text": null,
+   "tables": [],
+   "examples": [
+    {
+     "title": "Prototypes, pointeurs de sortie et récursivité",
+     "code": "#include <stdio.h>\n#include <stdbool.h>\n\n/* prototypes : les fonctions sont définies après main */\nstatic bool division(int a, int b, int *quotient, int *reste);\nstatic unsigned long long factorielle(unsigned n);\nstatic unsigned long long fibonacci(unsigned n);\nstatic void echanger(int *a, int *b);\n\nint main(void)\n{\n    int q, r;\n    if (division(17, 5, &q, &r))\n        printf(\"17 = 5 * %d + %d\\n\", q, r);\n    if (!division(1, 0, &q, &r))\n        fprintf(stderr, \"division par zéro refusée\\n\");\n\n    printf(\"10! = %llu\\n\", factorielle(10));\n    printf(\"fib(50) = %llu\\n\", fibonacci(50));\n\n    int x = 1, y = 2;\n    echanger(&x, &y);                       /* on passe les adresses */\n    printf(\"x = %d, y = %d\\n\", x, y);\n    return 0;\n}\n\n/* Renvoie false si b vaut 0 ; sinon écrit quotient et reste via les pointeurs. */\nstatic bool division(int a, int b, int *quotient, int *reste)\n{\n    if (b == 0)\n        return false;\n    *quotient = a / b;\n    *reste = a % b;\n    return true;\n}\n\n/* Version récursive : cas de base n <= 1. */\nstatic unsigned long long factorielle(unsigned n)\n{\n    if (n <= 1)\n        return 1;\n    return n * factorielle(n - 1);\n}\n\n/* Version itérative : linéaire, contrairement au fib récursif naïf. */\nstatic unsigned long long fibonacci(unsigned n)\n{\n    unsigned long long a = 0, b = 1;\n    for (unsigned i = 0; i < n; i++) {\n        unsigned long long t = a + b;\n        a = b;\n        b = t;\n    }\n    return a;\n}\n\nstatic void echanger(int *a, int *b)\n{\n    int t = *a;\n    *a = *b;\n    *b = t;\n}\n",
+     "explanation": "`division` renvoie un booléen de succès et deux résultats par pointeurs ; `factorielle` est récursive, `fibonacci` itérative.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-structure-programme",
+    "c-variables-portee",
+    "c-boucles",
+    "pointeurs-de-fonction",
+    "fonctions-variadiques",
+    "structures-unions",
+    "const-qualificateur",
+    "c-erreurs-compilation"
+   ],
+   "keywords": [
+    "fonction",
+    "function",
+    "prototype",
+    "déclaration",
+    "paramètre",
+    "argument",
+    "return",
+    "valeur de retour",
+    "passage par valeur",
+    "pointeur",
+    "récursivité",
+    "recursion",
+    "factorielle",
+    "fibonacci",
+    "static"
+   ]
+  },
+  {
+   "id": "c-entrees-sorties-console",
+   "title": "Entrées/sorties console : printf, scanf, fgets, getchar",
+   "category": "C — bases du langage",
+   "section": null,
+   "page": null,
+   "summary": "Afficher avec printf/puts, lire au clavier avec scanf ou, mieux, fgets + sscanf/strtol, et séparer sortie normale (stdout) et erreurs (stderr).",
+   "content": "**Afficher**\n\n- `printf(\"format\", valeurs...)` : chaque `%` du format est remplacé par une valeur ; le **type doit correspondre** exactement (`-Wall` vérifie). Voir le tableau des formats.\n- Largeur et précision : `%5d` (largeur 5, aligné à droite), `%-10s` (à gauche), `%05d` (complété par des 0), `%.2f` (2 décimales), `%8.3f`, `%.*f` (précision passée en argument), `%%` pour un `%`.\n- `puts(s)` affiche une chaîne **et** un saut de ligne ; `putchar(c)` un caractère.\n- `stdout` est mis en tampon par ligne vers un terminal : sans `\\n`, un texte peut ne pas apparaître tout de suite. `fflush(stdout)` force l'affichage.\n\n**stdout et stderr** : les messages d'erreur vont sur `stderr` avec `fprintf(stderr, \"erreur : %s\\n\", msg)` ou `perror(\"fopen\")` (ajoute le texte de `errno`). `stderr` n'est pas mis en tampon, et `./prog > sortie.txt` ne redirige que `stdout` : les erreurs restent visibles.\n\n**Lire avec scanf**\n\n```\nint age;\nif (scanf(\"%d\", &age) != 1) { /* saisie invalide */ }\n```\n\n- Il faut passer l'**adresse** de la variable (`&age`), sauf pour un tableau de `char` (`%s` avec `nom`).\n- `scanf` renvoie le **nombre de valeurs lues** (ou `EOF`) : **testez-le toujours**.\n- `%lf` pour lire un `double` (alors que `printf` utilise `%f`).\n- `%s` lit un mot (s'arrête au premier espace) et **déborde** sans limite : écrivez `%49s` pour un tableau de 50.\n- Le saut de ligne tapé reste dans le **tampon** d'entrée : un `scanf(\"%c\")` ou `fgets` suivant le lit immédiatement. Une espace dans le format (`\" %c\"`) saute les blancs.\n- En cas d'entrée invalide (`abc` pour `%d`), les caractères restent dans le tampon et une boucle de `scanf` tourne à l'infini. Il faut vider la ligne : `while ((c = getchar()) != '\\n' && c != EOF);`. `fflush(stdin)` est indéfini.\n\n**Méthode robuste : lire une ligne, puis l'analyser**\n\n```\nchar ligne[128];\nif (fgets(ligne, sizeof ligne, stdin) == NULL) { /* EOF ou erreur */ }\nligne[strcspn(ligne, \"\\n\")] = '\\0';           /* retire le \\n final */\n```\n\n`fgets` lit au plus `taille - 1` caractères, garde le `\\n` et ajoute `\\0` : aucun débordement. On analyse ensuite la ligne avec `sscanf(ligne, \"%d %d\", &a, &b)` ou mieux `strtol` / `strtod`, qui détectent les erreurs (`fin == ligne` : aucun chiffre ; `*fin` différent de `'\\0'` et `'\\n'` : caractères en trop ; `errno == ERANGE` : hors limites). `atoi` ne signale aucune erreur : à éviter.\n\n**Caractère par caractère** : `int c = getchar();` renvoie un **int** (pour distinguer `EOF`, qui vaut -1, de tout caractère). Stocker le résultat dans un `char` est une erreur classique. Fin d'entrée au clavier : `Ctrl+D` (Linux).\n\n`gets` a été retirée du langage (débordement garanti) : ne l'utilisez jamais.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "columns": [
+      "Format",
+      "Type",
+      "Exemple"
+     ],
+     "rows": [
+      [
+       "%d / %i",
+       "int",
+       "printf(\"%d\", 42)"
+      ],
+      [
+       "%u",
+       "unsigned int",
+       "4000000000"
+      ],
+      [
+       "%ld / %lu",
+       "long / unsigned long",
+       "%ld pour un long"
+      ],
+      [
+       "%lld / %llu",
+       "long long",
+       "%lld"
+      ],
+      [
+       "%zu",
+       "size_t (sizeof, strlen)",
+       "printf(\"%zu\", strlen(s))"
+      ],
+      [
+       "%f / %.2f",
+       "double (float promu)",
+       "3.14"
+      ],
+      [
+       "%lf",
+       "double dans scanf",
+       "scanf(\"%lf\", &x)"
+      ],
+      [
+       "%e / %g",
+       "double, notation scientifique / compacte",
+       "1.5e+03"
+      ],
+      [
+       "%c",
+       "char (int)",
+       "'A'"
+      ],
+      [
+       "%s",
+       "chaîne char *",
+       "\"Bonjour\""
+      ],
+      [
+       "%p",
+       "pointeur (void *)",
+       "printf(\"%p\", (void *)p)"
+      ],
+      [
+       "%x / %X / %o",
+       "unsigned en hexa / octal",
+       "ff / FF / 377"
+      ],
+      [
+       "%%",
+       "le caractère %",
+       "100%"
+      ]
+     ],
+     "title": "Formats essentiels de printf / scanf"
+    }
+   ],
+   "examples": [
+    {
+     "title": "Lecture robuste d'entiers avec fgets et strtol",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <errno.h>\n#include <stdbool.h>\n\n/* Lit une ligne et la convertit en long ; renvoie false sur EOF.\n * Redemande tant que la saisie n'est pas un entier valide. */\nstatic bool lire_long(const char *invite, long *res)\n{\n    char ligne[128];\n    for (;;) {\n        printf(\"%s\", invite);\n        fflush(stdout);                         /* invite sans \\n : on force */\n        if (fgets(ligne, sizeof ligne, stdin) == NULL)\n            return false;\n        ligne[strcspn(ligne, \"\\n\")] = '\\0';\n\n        char *fin;\n        errno = 0;\n        long v = strtol(ligne, &fin, 10);\n        if (fin == ligne || *fin != '\\0')\n            fprintf(stderr, \"« %s » n'est pas un entier\\n\", ligne);\n        else if (errno == ERANGE)\n            fprintf(stderr, \"nombre trop grand\\n\");\n        else {\n            *res = v;\n            return true;\n        }\n    }\n}\n\nint main(void)\n{\n    long a, b;\n    if (!lire_long(\"Premier entier : \", &a) || !lire_long(\"Second entier : \", &b)) {\n        fprintf(stderr, \"entrée terminée\\n\");\n        return EXIT_FAILURE;\n    }\n    printf(\"%-8s|%10ld\\n\", \"somme\", a + b);\n    printf(\"%-8s|%10.3f\\n\", \"moyenne\", (a + b) / 2.0);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Chaque ligne est lue entièrement : une saisie invalide ne reste jamais dans le tampon. Les erreurs partent sur `stderr`.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Compter caractères et lignes avec getchar",
+     "code": "#include <stdio.h>\n\n/* Usage : ./compte < fichier.txt   (ou taper du texte puis Ctrl+D) */\nint main(void)\n{\n    int c;                       /* int et pas char : pour reconnaître EOF */\n    long nb_car = 0, nb_lignes = 0;\n\n    while ((c = getchar()) != EOF) {\n        nb_car++;\n        if (c == '\\n')\n            nb_lignes++;\n    }\n    if (ferror(stdin)) {\n        perror(\"lecture\");\n        return 1;\n    }\n    printf(\"%ld caractères, %ld lignes\\n\", nb_car, nb_lignes);\n    return 0;\n}\n",
+     "explanation": "Modèle de filtre classique : lecture jusqu'à `EOF` puis vérification d'une éventuelle erreur de lecture.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "formats-printf-scanf",
+    "flux-file-tampons",
+    "conversions-numeriques",
+    "printf",
+    "scanf",
+    "fgets",
+    "strtol",
+    "getchar",
+    "perror",
+    "chaines-c-debordements"
+   ],
+   "keywords": [
+    "printf",
+    "scanf",
+    "fgets",
+    "getchar",
+    "puts",
+    "saisie",
+    "input",
+    "affichage",
+    "output",
+    "clavier",
+    "stdin",
+    "stdout",
+    "stderr",
+    "format",
+    "lire une ligne"
+   ]
+  },
+  {
+   "id": "c-comportements-indefinis",
+   "title": "Comportements indéfinis (UB) et comment les détecter",
+   "category": "C — bases du langage",
+   "section": null,
+   "page": null,
+   "summary": "Les erreurs que le C ne vérifie pas (accès hors tableau, variable non initialisée, débordement signé, pointeur invalide…) et les outils pour les attraper : -Wall, sanitizers, valgrind.",
+   "content": "Un **comportement indéfini** (undefined behavior, UB) est une situation pour laquelle la norme C n'impose **rien** : le programme peut sembler marcher, afficher n'importe quoi, planter (« Segmentation fault ») plus tard ailleurs, ou se comporter différemment avec `-O2`. Le compilateur optimise en supposant qu'aucun UB n'arrive. Un programme qui « marche chez moi » peut donc être faux.\n\n**UB classiques**\n\n- **Lire une variable locale non initialisée** : `int s; s += 1;`. Initialisez tout.\n- **Accès hors d'un tableau** : `t[n]` pour un tableau de `n` éléments, indice négatif, boucle `i <= n`. Écrire hors limites écrase d'autres variables (buffer overflow).\n- **Chaîne sans `'\\0'`** ou trop longue pour son tableau (`strcpy`, `scanf(\"%s\")`, `strcat`).\n- **Déréférencer `NULL`** ou un pointeur non initialisé : vérifiez les retours de `malloc`, `fopen`, `strchr`…\n- **Débordement d'un entier signé** : `INT_MAX + 1`. (Le non signé reboucle, lui, normalement.)\n- **Division ou modulo par zéro** entier ; `INT_MIN / -1`.\n- **Décalage** d'au moins la largeur du type (`1 << 32`) ou d'une valeur négative.\n- **Modifier deux fois une variable sans point de séquence** : `i = i++`, `t[i] = i++`, `printf(\"%d %d\", i++, i)`.\n- **Renvoyer l'adresse d'une variable locale** : la mémoire disparaît au retour de la fonction.\n- **Utiliser la mémoire après `free`** (use after free), **double `free`**, `free` d'un pointeur non issu de `malloc`.\n- **Modifier un littéral chaîne** : `char *s = \"abc\"; s[0] = 'X';` (utilisez `char s[] = \"abc\";`).\n- **Mauvais format `printf`/`scanf`** : `%d` pour un `double`, oublier `&` dans `scanf`.\n- Fonction non `void` qui se termine sans `return` alors que l'appelant utilise la valeur.\n- Conversion d'un flottant hors de la plage de l'entier cible.\n\n**Détecter**\n\n1. **Avertissements** : `gcc -Wall -Wextra` (et `-Wshadow -Wconversion` en complément). `-O2` améliore la détection des variables non initialisées. Ne laissez aucun avertissement.\n2. **Sanitizers** (à la compilation, puis exécution normale) :\n\n```\ngcc -Wall -Wextra -g -fsanitize=address,undefined -o prog prog.c\n./prog\n```\n\nAddressSanitizer signale débordements de tableau (pile et tas), use after free, double free, fuites ; UBSan signale débordements signés, décalages invalides, divisions par zéro, déréférencements de NULL, avec fichier et ligne.\n\n3. **Valgrind** (sans recompiler, mais avec `-g` pour avoir les lignes) :\n\n```\nvalgrind --leak-check=full --track-origins=yes ./prog\n```\n\nIl rapporte « Invalid read/write of size N », « Conditional jump depends on uninitialised value(s) », « Invalid free() » et les fuites mémoire. Ne pas combiner valgrind et `-fsanitize=address`.\n\n4. **gdb** pour un plantage : `gdb ./prog`, `run`, puis `bt` (backtrace) indique la ligne fautive.\n\n**Prévenir** : initialisez les variables, passez toujours la taille des tableaux, utilisez `fgets`/`snprintf`, vérifiez chaque retour de fonction, mettez les pointeurs à `NULL` après `free`, et testez régulièrement avec les sanitizers.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "columns": [
+      "Symptôme / message",
+      "Cause probable",
+      "Outil qui la localise"
+     ],
+     "rows": [
+      [
+       "Segmentation fault (core dumped)",
+       "NULL, pointeur invalide, hors tableau, récursion infinie",
+       "gdb (bt), ASan, valgrind"
+      ],
+      [
+       "Valeurs aléatoires qui changent",
+       "Variable non initialisée",
+       "-Wall -O2, valgrind --track-origins=yes"
+      ],
+      [
+       "free(): double free detected",
+       "Double free",
+       "ASan, valgrind"
+      ],
+      [
+       "stack smashing detected",
+       "Écriture hors d'un tableau local",
+       "ASan"
+      ],
+      [
+       "Floating point exception",
+       "Division entière par zéro",
+       "UBSan, gdb"
+      ],
+      [
+       "runtime error: signed integer overflow",
+       "Débordement signé",
+       "UBSan"
+      ],
+      [
+       "heap-buffer-overflow / heap-use-after-free",
+       "Accès hors bloc malloc / après free",
+       "ASan"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Programme volontairement fautif à analyser avec les sanitizers",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <limits.h>\n\n/* Compiler : gcc -Wall -Wextra -g -fsanitize=address,undefined -o ub ub.c\n * Lancer   : ./ub 1   (débordement de tableau)\n *            ./ub 2   (débordement signé)\n *            ./ub 3   (utilisation après free)\n * Les sanitizers affichent la nature de l'erreur et la ligne fautive. */\nint main(int argc, char *argv[])\n{\n    if (argc != 2) {\n        fprintf(stderr, \"usage : %s 1|2|3\\n\", argv[0]);\n        return EXIT_FAILURE;\n    }\n    int cas = atoi(argv[1]);\n    int t[4] = { 1, 2, 3, 4 };\n    int n = 4;\n\n    if (cas == 1) {\n        int somme = 0;\n        for (int i = 0; i <= n; i++)       /* BUG : <= lit t[4] */\n            somme += t[i];\n        printf(\"somme = %d\\n\", somme);\n    } else if (cas == 2) {\n        int x = INT_MAX - argc + 2;        /* vaut INT_MAX à l'exécution */\n        x = x + 1;                         /* BUG : débordement signé */\n        printf(\"x = %d\\n\", x);\n    } else if (cas == 3) {\n        int *p = malloc(sizeof *p);\n        if (p == NULL)\n            return EXIT_FAILURE;\n        *p = 42;\n        free(p);\n        printf(\"*p = %d\\n\", *p);           /* BUG : use after free */\n    }\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Compilé normalement, ce programme semble souvent fonctionner ; avec `-fsanitize=address,undefined` chaque cas est signalé précisément. Avec `-O2`, gcc avertit même dès la compilation pour le cas 3 (`-Wuse-after-free`).",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-erreurs-compilation",
+    "c-conversions-casts",
+    "allocation-dynamique",
+    "chaines-c-debordements",
+    "c-variables-portee",
+    "c-boucles",
+    "c-operateurs"
+   ],
+   "keywords": [
+    "comportement indéfini",
+    "undefined behavior",
+    "UB",
+    "segfault",
+    "segmentation fault",
+    "sanitizer",
+    "fsanitize",
+    "AddressSanitizer",
+    "valgrind",
+    "gdb",
+    "débordement",
+    "buffer overflow",
+    "use after free",
+    "double free",
+    "non initialisée"
+   ]
+  },
+  {
+   "id": "c-erreurs-compilation",
+   "title": "Messages d'erreur de gcc et ld : causes et corrections",
+   "category": "C — bases du langage",
+   "section": null,
+   "page": null,
+   "summary": "Les erreurs et avertissements les plus fréquents du compilateur et de l'éditeur de liens, ce qu'ils signifient et comment les corriger.",
+   "content": "**Comprendre un message**\n\n```\nprog.c:12:5: error: expected ';' before 'return'\n   12 |     return 0;\n      |     ^~~~~~\n```\n\n`fichier:ligne:colonne`, puis le niveau (`error`, `warning`, `note`) et le message. Le `^` pointe l'endroit où gcc s'est aperçu du problème, qui est souvent **juste après** la vraie faute (le `;` manque à la fin de la ligne 11). Les `note:` complètent l'erreur précédente (par exemple l'emplacement du prototype en conflit).\n\n**Méthode**\n\n- Corrigez la **première** erreur, recompilez : une seule faute (accolade, `;`, guillemet manquant) génère des dizaines d'erreurs en cascade.\n- Lisez les avertissements : `-Wall -Wextra` détecte des bugs réels (format `printf` faux, `=` au lieu de `==`, variable non initialisée, comparaison signé/non signé, `return` manquant).\n- Le nom entre `[-W…]` à la fin d'un avertissement indique l'option qui l'a déclenché, pratique pour chercher dans `man gcc`.\n\n**Trois familles d'erreurs**\n\n1. **Préprocesseur / compilation** (`error:` avec un fichier `.c`) : syntaxe, types, identifiants inconnus.\n2. **Édition de liens** (messages de `ld` ou `collect2: error: ld returned 1 exit status`) : le code compile, mais une fonction ou variable utilisée n'est **définie nulle part** dans les fichiers et bibliothèques donnés, ou l'est deux fois. Le plus souvent : fichier `.c` oublié sur la ligne de commande, bibliothèque oubliée (`-lm`, `-lpthread`), faute de frappe dans un nom, `main` absent.\n3. **Exécution** : le programme compile mais plante (`Segmentation fault`, `Floating point exception`, `Aborted`). Voir les comportements indéfinis ; utilisez `-g -fsanitize=address,undefined` ou `gdb`.\n\n**Lien avec les bibliothèques** : l'ordre compte, les `-l` se placent **après** les fichiers sources : `gcc prog.c -o prog -lm`.\n\n**Avertissements à ne jamais ignorer** : `implicit declaration` (en C99+ la fonction est inconnue, le résultat est supposé `int` : pointeurs tronqués, plantage), `format '%d' expects argument of type 'int'`, `incompatible pointer type`, `makes pointer from integer without a cast`, `returns address of local variable`, `may be used uninitialized`, `control reaches end of non-void function`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "columns": [
+      "Message (gcc / ld)",
+      "Cause habituelle",
+      "Correction"
+     ],
+     "rows": [
+      [
+       "expected ';' before …",
+       "Point-virgule oublié à la fin de la ligne précédente",
+       "Ajouter le ; sur la ligne d'avant"
+      ],
+      [
+       "expected declaration or statement at end of input",
+       "Accolade } manquante",
+       "Vérifier l'appariement des { }"
+      ],
+      [
+       "implicit declaration of function 'f'",
+       "En-tête non inclus, prototype absent ou faute de frappe",
+       "#include <…> adéquat ou prototype avant l'appel"
+      ],
+      [
+       "'x' undeclared (first use in this function)",
+       "Variable non déclarée, faute de frappe, hors de portée",
+       "Déclarer la variable / corriger le nom"
+      ],
+      [
+       "undefined reference to 'f'",
+       "Fonction déclarée mais jamais définie / .c ou -l oublié",
+       "Ajouter le fichier source ou la bibliothèque (-lm)"
+      ],
+      [
+       "undefined reference to 'main'",
+       "Pas de fonction main (ou mal écrite)",
+       "Écrire int main(void)"
+      ],
+      [
+       "multiple definition of 'x'",
+       "Variable globale définie dans un .h inclus plusieurs fois",
+       "extern dans le .h, définition dans un seul .c"
+      ],
+      [
+       "incompatible pointer type",
+       "Pointeur de mauvais type passé ou affecté",
+       "Corriger le type ou l'argument (& en trop/manquant)"
+      ],
+      [
+       "makes pointer from integer without a cast",
+       "Entier donné là où un pointeur est attendu (souvent & oublié ou en-tête manquant)",
+       "Passer l'adresse, inclure l'en-tête"
+      ],
+      [
+       "format '%d' expects argument of type 'int', but argument 2 has type 'double'",
+       "Spécificateur printf/scanf ne correspondant pas au type",
+       "Utiliser %f, %ld, %zu… selon le type"
+      ],
+      [
+       "conflicting types for 'f'",
+       "Prototype et définition différents, ou appel avant déclaration",
+       "Aligner prototype et définition"
+      ],
+      [
+       "too few / too many arguments to function",
+       "Nombre d'arguments ≠ prototype",
+       "Corriger l'appel"
+      ],
+      [
+       "assignment to expression with array type",
+       "Affectation d'une chaîne à un tableau : t = \"abc\"",
+       "strcpy / snprintf ou initialisation"
+      ],
+      [
+       "lvalue required as left operand of assignment",
+       "Affectation vers une expression non modifiable (if (a + b = c))",
+       "Corriger l'expression (== ?)"
+      ],
+      [
+       "suggest parentheses around assignment used as truth value",
+       "if (x = 0) au lieu de ==",
+       "Écrire == (ou doubler les parenthèses si voulu)"
+      ],
+      [
+       "control reaches end of non-void function",
+       "Un chemin sans return",
+       "Ajouter le return manquant"
+      ],
+      [
+       "unused variable 'x'",
+       "Variable déclarée jamais utilisée",
+       "La supprimer ou l'utiliser"
+      ],
+      [
+       "comparison of integer expressions of different signedness",
+       "int comparé à size_t/unsigned",
+       "Utiliser le même type (size_t)"
+      ],
+      [
+       "function returns address of local variable",
+       "Retour d'un pointeur sur une variable locale",
+       "static, malloc ou tampon fourni par l'appelant"
+      ],
+      [
+       "Segmentation fault (core dumped) [exécution]",
+       "Accès mémoire invalide (NULL, hors tableau, scanf sans &)",
+       "gdb + bt, -fsanitize=address, valgrind"
+      ]
+     ],
+     "title": "Erreurs fréquentes"
+    }
+   ],
+   "examples": [
+    {
+     "title": "Programme correct, avec les fautes classiques en commentaire",
+     "code": "#include <stdio.h>\n#include <string.h>          /* sans lui : implicit declaration of function 'strlen' */\n#include <math.h>            /* sqrt : compiler avec -lm, sinon undefined reference */\n\nstatic double norme(double x, double y);   /* sans prototype : implicit declaration */\n\nint main(void)\n{\n    char nom[32];\n    int age = 0;             /* non initialisé + -O2 : may be used uninitialized */\n\n    strcpy(nom, \"Ada\");      /* nom = \"Ada\"; : assignment to expression with array type */\n    printf(\"%s a %zu lettres\\n\", nom, strlen(nom));   /* %d ici : format warning */\n\n    if (age == 0)            /* age = 0 : suggest parentheses around assignment */\n        printf(\"âge inconnu\\n\");\n\n    printf(\"norme = %.3f\\n\", norme(3.0, 4.0));\n    return 0;                /* ; oublié à la ligne au-dessus : expected ';' before 'return' */\n}\n\nstatic double norme(double x, double y)\n{\n    return sqrt(x * x + y * y);   /* sans return : control reaches end of non-void function */\n}\n",
+     "explanation": "Chaque commentaire indique le message que gcc produirait si l'on introduisait la faute correspondante ; à compiler avec `gcc -Wall -Wextra -o prog prog.c -lm`.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-structure-programme",
+    "c-comportements-indefinis",
+    "c-fonctions",
+    "preprocesseur-compilation",
+    "formats-printf-scanf",
+    "c-variables-portee"
+   ],
+   "keywords": [
+    "erreur",
+    "error",
+    "warning",
+    "avertissement",
+    "gcc",
+    "compilation",
+    "ld",
+    "undefined reference",
+    "implicit declaration",
+    "expected",
+    "segmentation fault",
+    "édition de liens",
+    "linker",
+    "message",
+    "diagnostic"
+   ]
+  }
+ ]
+}

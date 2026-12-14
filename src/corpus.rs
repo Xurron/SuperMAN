@@ -73,7 +73,7 @@ impl Doc {
             Doc::Notion(n) => &n.examples,
         }
     }
-    /// Étiquette courte : sys, lib, thr ou notion.
+    /// Étiquette courte : sys, lib, thr, C (notion de langage C), sh (bash) ou not (autre notion).
     pub fn tag(&self) -> &'static str {
         match self {
             Doc::Entry(e) => match e.kind.as_ref() {
@@ -82,6 +82,8 @@ impl Doc {
                 "pthread" => "thr",
                 _ => "?",
             },
+            Doc::Notion(n) if n.category == "Bash" => "sh",
+            Doc::Notion(n) if n.category == "Langage C" || n.category.starts_with("C —") => "C",
             Doc::Notion(_) => "not",
         }
     }
@@ -90,6 +92,8 @@ impl Doc {
             "sys" => Kind::Syscall,
             "lib" => Kind::Libc,
             "thr" => Kind::Pthread,
+            "C" => Kind::CLang,
+            "sh" => Kind::Bash,
             _ => Kind::Notion,
         }
     }
@@ -100,7 +104,19 @@ pub enum Kind {
     Syscall,
     Libc,
     Pthread,
+    /// Notions du langage C (bases, pointeurs, programmes pratiques).
+    CLang,
+    /// Notions de scripts bash.
+    Bash,
+    /// Autres notions (système).
     Notion,
+}
+
+impl Kind {
+    /// Les notions C et bash sont aussi des notions (filtre « notions »).
+    pub fn is_notion(self) -> bool {
+        matches!(self, Kind::CLang | Kind::Bash | Kind::Notion)
+    }
 }
 
 /// Toutes les fiches, dans l'ordre du document puis les notions.
