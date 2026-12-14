@@ -1,0 +1,42 @@
+{
+  "entries": [
+    {
+      "id": "access",
+      "names": ["access"],
+      "kind": "syscall",
+      "summary": "détermine l’accessibilité d’un fichier",
+      "section": "1.4",
+      "page": 12,
+      "headers": ["unistd.h"],
+      "prototypes": [
+        {
+          "name": "access",
+          "declaration": "int access(const char *chemin, int motif);",
+          "params": [
+            { "name": "chemin", "type": "const char *", "description": "chemin d’accès du fichier à tester" },
+            { "name": "motif", "type": "int", "description": "motif binaire : combinaison (|) de R_OK, W_OK, X_OK, ou F_OK seul" }
+          ],
+          "returns": { "type": "int", "success": "0 si l’accès est permis", "error": "-1 en cas d’erreur (errno positionné)", "description": null }
+        }
+      ],
+      "description": "La primitive `access` vérifie l’accessibilité du fichier en comparant le motif binaire avec les protections du fichier. La comparaison est réalisée avec les identificateurs d’utilisateur et de groupe **réels** et non avec les identificateurs effectifs.\n\nLe motif binaire est construit à partir des bits du tableau ci-dessous.\n\nPar exemple, `access(\"toto\",R_OK|W_OK)` teste à la fois l’accessibilité en lecture et en écriture au fichier de nom toto.\n\nCette primitive renvoie 0 si l’accès est permis ou -1 en cas d’erreur.",
+      "tables": [
+        { "title": "Bits du motif", "columns": ["Constante", "Valeur", "Signification"],
+          "rows": [["R_OK", "04", "lecture"], ["W_OK", "02", "écriture"], ["X_OK", "01", "exécution"], ["F_OK", "00", "vérifier que le fichier existe"]] }
+      ],
+      "structs": [],
+      "errors": [],
+      "notes": ["Utilise les identifiants réels (uid/gid) et non effectifs : utile dans un programme set-uid."],
+      "see_also": ["stat", "chmod", "open"],
+      "examples": [
+        {
+          "title": "Tester lecture et écriture sur un fichier",
+          "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    const char *chemin = argc > 1 ? argv[1] : \"toto\";\n\n    if (access(chemin, F_OK) == -1) {\n        perror(chemin);\n        return 1;\n    }\n    if (access(chemin, R_OK | W_OK) == 0)\n        printf(\"%s : lecture et écriture autorisées\\n\", chemin);\n    else\n        printf(\"%s : accès refusé\\n\", chemin);\n    return 0;\n}\n",
+          "explanation": "On vérifie d’abord l’existence (F_OK), puis les deux droits en une fois grâce au OU binaire.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": ["accès", "droits", "permission", "permissions", "existe", "exists", "readable", "lisible", "R_OK", "W_OK", "X_OK", "F_OK"]
+    }
+  ]
+}

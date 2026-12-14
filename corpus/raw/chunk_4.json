@@ -1,0 +1,588 @@
+[
+ {
+  "kind": "libc",
+  "names": [
+   "vprintf",
+   "vdprintf",
+   "vfprintf",
+   "vsprintf",
+   "vsnprintf"
+  ],
+  "summary": "écriture formatée avec un nombre variable d’ar-",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 53,
+  "raw": "guments\n  #include <stdarg.h>\n  #include <stdio.h>\n  int   vprintf ( const char * format , va_list ap )\n  int   vdprintf ( int desc , const char * format , va_list ap )\n  int   vfprintf ( FILE * flux , const char * format , va_list ap )\n  int   vsprintf ( char * str , const char * format , va_list ap )\n  int   vsnprintf ( char * str , size_t taille , const char * format , va_list ap )\nCes fonctions sont analogues aux fonctions de type printf, mais sont appelées avec une liste d’arguments,\npermettant d’être utilisées à l’intérieur de fonctions prenant un nombre variable d’arguments (avec stdarg.h),\ncomme par exemple :\n      # include < stdarg .h >\n\n      void erreur ( const char * fn , const char * fmt , ...)                 / / « ... » est la syntaxe C\n      {\n          va_list ap ;                                                        / / pointeur dans la liste d’arguments\n\n           fprintf ( stderr , \" Erreur dans la fonction % s \\ n \" , fn ) ;\n           va_start ( ap , fmt ) ;                                 / / ap pointe sur l’argument après fmt\n           vfprintf ( stderr , fmt , ap ) ;\n           va_end ( ap ) ;                                         / / fin d’utilisation de ap\n           exit (1) ;\n      }\n\n      int main ( int argc , char * argv [])\n      {\n          if ( argc > 2)\n               erreur ( __FUNCTION__ , \" usage : % s [ n ]\\ n \" , argv [0]) ;\n          if ( atoi ( argv [1]) == 0)\n               erreur ( __FUNCTION__ , \" l ’ argument ne peut etre nul \\ n \" ) ;\n          ...\n      }\n\nAttention : comme pour sprintf, la fonction vsprintf peut être dangereuse car elle ne vérifie pas le déborde-\nment de la chaîne fournie en paramètre. Il vaut mieux en général utiliser vsnprintf, sauf s’il est certain que la\nplace dans str est suffisante.",
+  "id": "vprintf"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "putc",
+   "putchar",
+   "fputc"
+  ],
+  "summary": "écrire un caractère sur le flux",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 54,
+  "raw": "  #include <stdio.h>\n  int putc ( int c , FILE * flux )\n  int putchar ( int c )\n  int fputc ( int c , FILE * flux )\nLa fonction putc écrit le caractère c sur le flux flux, et incrémente l’offset dans le flux.\nLa fonction putchar(c) est équivalente à putc(c,stdout).\nLa fonction fputc est identique à putc, mais est une fonction et non une macro. Moins rapide, mais plus\néconomique en place occupée.\nCes fonctions renvoient EOF en cas d’erreur sur le flux, sinon le caractère écrit.",
+  "id": "putc"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "puts",
+   "fputs"
+  ],
+  "summary": "écrire une chaîne sur le flux",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 54,
+  "raw": "  #include <stdio.h>\n  int puts ( const char * str )\n  int fputs ( const char * str , FILE * flux )\nLa fonction fputs écrit la chaîne de caractères str (sans le caractère de terminaison ’\\0’) sur le flux flux.\nLa fonction puts(s) est équivalente à fputs(s,stdout) à la seule différence qu’elle ajoute un caractère de saut\nde ligne.\nCes fonctions renvoient EOF en cas d’erreur sur le flux.",
+  "id": "puts"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "scanf",
+   "fscanf",
+   "sscanf"
+  ],
+  "summary": "lecture formatée",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 54,
+  "raw": "  #include <stdio.h>\n  int scanf ( const char * format , ...)\n  int fscanf ( FILE * flux , const char * format , ...)\n  int sscanf ( char * str , const char * format , ...)\nLa fonction scanf lit ses données dans l’entrée standard (stdin), la fonction fscanf lit ses données dans le flux\nflux, et la fonction sscanf lit ses données dans la chaîne de caractères str.\nCes trois fonctions lisent les caractères et les interprètent en fonction du format représenté par la chaîne de\ncaractères format. Chacun des arguments suivants doit être un pointeur sur la zone mémoire où sera rangée\nl’objet lu.\nLa chaîne de format peut contenir :\n   — des espaces ou des caractères \\n pour spécifier un nombre quelconque de blancs,\n   — des caractères ordinaires (pas %), qui doivent correspondre au caractère lu,\n   — et des spécifications de conversion commençant par le caractère %. Ces spécifications décrivent une\n     conversion qui doit être effectuée et le résultat doit être rangé dans l’argument suivant, à moins que le\n     caractère * soit présent, auquel cas la valeur lue est ignorée.\nLes spécifications de conversion sont :\n   — % : le caractère % est attendu, aucune conversion n’est effectuée,\n   — d, o, x ou u : un nombre en décimal, octal, hexadécimal ou décimal non signé est attendu, et l’argument\n     correspondant doit être un pointeur sur un entier,\n   — e, f ou g : un nombre flottant est attendu, et l’argument doit être un pointeur sur un flottant,\n   — s : une chaîne de caractères non nulle est attendue, l’argument doit être un pointeur sur un tableau de\n     caractères assez grand. Une chaîne vide ne peut être lue par %s,\n   — c : un caractère est attendu, et l’argument doit être un pointeur sur un caractère,\n   — [ : indique une chaîne dont on spécifie les caractères. Par exemple, %[A-H] spécifie une chaîne ne conte-\n     nant que des caractères entre A et H.\nLes spécifications d, o, u et x peuvent être précédées de la lettre l pour indiquer une valeur longue. De même,\nles spécifications e, f et g précédées de la lettre l indiquent que l’argument est un pointeur sur un double.\nCes fonctions renvoient EOF si la fin du fichier a été détectée, ou le nombre d’arguments reconnus.",
+  "id": "scanf"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "ungetc"
+  ],
+  "summary": "replace le caractère dans le flux d’entrée",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 55,
+  "raw": "  #include <stdio.h>\n  int ungetc ( int c , FILE * flux )\nLa fonction ungetc insère le caractère c dans le flux flux de telle sorte qu’il soit accessible par les prochaines\ninstructions de lecture.\nIl ne peut y avoir retour que d’un seul caractère, qui doit par ailleurs être identique à celui qui existait.\nLa fonction renvoie le caractère replacé, ou EOF s’il y a eu erreur.",
+  "id": "ungetc"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "setvbuf",
+   "setbuf"
+  ],
+  "summary": "modifie le tampon associé à un flux",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 55,
+  "raw": "  #include <stdio.h>\n  void setbuf ( FILE * flux , char * tampon )\n  int setvbuf ( FILE * flux , char * tampon , int mode , size_t taille )\nLorsqu’un flux est ouvert, un tampon et un comportement par défaut lui sont associés automatiquement par\nla bibliothèque standard. Tant qu’aucune opération d’entrée ou de sortie n’a encore été effectuée sur le flux, le\ntampon et le comportement de bufferisation peuvent être modifiés avec ces deux fonctions.\nLa fonction setvbuf permet de modifier à la fois la zone de mémoire utilisée pour le tampon et le comporte-\nment de bufferisation. Si le paramètre tampon est NULL, le tampon actuel n’est pas modifié et cette fonction ne\nfait que modifier le comportement. Si le paramètre tampon pointe sur une zone de mémoire dont la taille est\nindiquée par le paramètre taille, alors cette zone sera utilisée comme tampon.\nLe paramètre mode est utilisé pour indiquer le comportement de bufferisation souhaité :\n\n      _IOFBF : Bufferisation intégrale (ex : en écriture, le tampon doit être plein pour être transféré vers\n               le fichier)\n      _IOLBF : Bufferisation par ligne (ex : en écriture, un caractère \\n provoque le transfert du tampon).\n               C’est le mode par défaut lorsque le flux correspond à un terminal.\n      _IONBF : Pas de bufferisation : toute écriture avec les fonctions d’entrée sortie se fait immédiate-\n               ment.\n\nLa fonction setvbuf renvoie 0 en cas de succès, ou une valeur différente de 0 en cas d’erreur.\nLa fonction setbuf est une version simplifiée de setvbuf. Un appel setbuf(flux,tampon) est équivalent à :\n   — setvbuf(flux,tampon,_IOFBF,BUFSIZ) si tampon n’est pas NULL : le tampon est modifié et la bufferisa-\n     tion est complètement activée ;\n   — setvbuf(flux,NULL,_IONBF,BUFSIZ) si tampon est NULL : aucune bufferisation n’est effectuée.",
+  "id": "setvbuf"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "free"
+  ],
+  "summary": "libère un espace mémoire",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.2",
+  "section_title": "Gestion de la mémoire",
+  "page": 56,
+  "raw": "  #include <stdlib.h>\n  void free ( void * pointeur )\nLa fonction free libère un espace précédemment alloué par malloc. L’espace libéré est à nouveau disponible\npour un malloc ultérieur.",
+  "id": "free"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "malloc",
+   "calloc"
+  ],
+  "summary": "alloue un espace mémoire",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.2",
+  "section_title": "Gestion de la mémoire",
+  "page": 56,
+  "raw": "  #include <stdlib.h>\n  void * malloc ( size_t taille )\n  void * calloc ( size_t nombre , size_t taille )\nLa fonction malloc alloue un espace mémoire de taille octets (typiquement obtenu avec l’opérateur sizeof),\net renvoie un pointeur sur l’espace alloué.\nLa fonction calloc alloue un espace pour un tableau de nombre éléments de taille taille chacun. Cet espace\nest initialisé à 0.\nCes deux fonctions renvoient un pointeur sur l’espace alloué, ou NULL s’il n’y a plus de place ou s’il y a eu\nerreur.",
+  "id": "malloc"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "realloc"
+  ],
+  "summary": "change la taille d’un espace mémoire",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.2",
+  "section_title": "Gestion de la mémoire",
+  "page": 56,
+  "raw": "  #include <stdlib.h>\n  void * realloc ( void * pointeur , size_t taille )\nLa fonction realloc change la taille de l’espace alloué à exactement taille octets. Si l’espace n’est pas exten-\nsible, realloc en cherche un autre et y copie les données. Si pointeur est nul, realloc se comporte comme\nmalloc.\nLa fonction realloc renvoie le pointeur sur l’espace mémoire, ou NULL s’il n’y a plus de place ou s’il y a eu\nerreur.",
+  "id": "realloc"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "memcpy",
+   "memmove"
+  ],
+  "summary": "copie de bloc de mémoire",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.2",
+  "section_title": "Gestion de la mémoire",
+  "page": 56,
+  "raw": "  #include <string.h>\n  void * memcpy ( void * bloc1 , const void * bloc2 , size_t n )\n  void * memmove ( void * bloc1 , const void * bloc2 , size_t n )\n\n  # include < strings .h >\n\n  void bcopy ( const char * bloc2 , char * bloc1 , int n )\nLa fonction memcpy copie n octets depuis l’adresse bloc2 jusqu’à l’adresse bloc1. Si les deux blocs ont une\nintersection commune, il faut utiliser memmove, plus lente mais plus sûre.\nLa valeur de retour de ces deux fonctions est bloc1 (il n’y a pas d’erreur possible).\nLa fonction bcopy est la version Berkeley (non normalisée par POSIX).",
+  "id": "memcpy"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "memccpy"
+  ],
+  "summary": "copie de bloc de mémoire avec délimiteur",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.2",
+  "section_title": "Gestion de la mémoire",
+  "page": 56,
+  "raw": "  #include <string.h>\n  void * memccpy ( void * bloc1 , const void * bloc2 , int c , size_t n )\nLa fonction memccpy copie la mémoire pointée par bloc2 vers la mémoire pointée par bloc1. La zone recopiée\nest délimitée soit par la première occurrence de l’octet c, soit par n octets.\nLa valeur de retour est soit l’adresse de l’octet suivant le caractère c dans la zone destination bloc1 s’il est\ntrouvé, soit un pointeur nul si c n’a pas été trouvé dans les n octets à partir de bloc2.",
+  "id": "memccpy"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "memset"
+  ],
+  "summary": "initialisation d’un bloc de mémoire",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.2",
+  "section_title": "Gestion de la mémoire",
+  "page": 56,
+  "raw": "  #include <string.h>\n  void * memset ( void * bloc , int c , size_t n )\n\n  # include < strings .h >\n\n  void bzero ( char * bloc , int n )\nLa fonction memset initialise à l’octet c les n octets à partir de l’adresse bloc.\nLa valeur de retour est bloc (il n’y a pas d’erreur possible).\nLa fonction bzero est la version Berkeley, restreinte à l’initialisation à 0. Cette fonction n’est pas normalisée par\nPOSIX.",
+  "id": "memset"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "atof",
+   "atoi",
+   "atol"
+  ],
+  "summary": "conversion en valeur numérique",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.3",
+  "section_title": "Chaînes de caractères",
+  "page": 57,
+  "raw": "  #include <stdlib.h>\n  double atof ( const char * str )\n  int atoi ( const char * str )\n  long atol ( const char * str )\nAttention : ces fonctions sont obsolètes car elles ne détectent pas les erreurs comme des nombres mal formés.\nSi on doit vérifier la syntaxe des nombres, il faut utiliser les fonctions de la famille strtol (pour les nombres\nentiers) ou strtod (pour les nombres flottants).\nLes fonctions de conversion permettent d’obtenir une valeur numérique en analysant une chaîne de caractères.\nLa fonction inverse est obtenue en utilisant snprintf.\nLa fonction atof traduit la chaîne str et en extrait une valeur double.\nLes fonctions atoi et atol analysent la chaîne str et en extraient respectivement un entier et un entier long.",
+  "id": "atof"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "strtol",
+   "strtoll"
+  ],
+  "summary": "conversion en valeur numérique entière",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.3",
+  "section_title": "Chaînes de caractères",
+  "page": 57,
+  "raw": "  #include <stdlib.h>\n  long strtol ( const char * str , char ** endp , int base )\n  long long strtoll ( const char * str , char ** endp , int base )\nCes fonctions analysent la chaîne de caractères str et retournent la valeur trouvée sous forme d’un type long\nint ou long long int.\nLe paramètre base indique la base de numération pour l’analyse, comprise entre 2 et 36. Si cet argument vaut\n0, la base est indiquée dans la chaîne par un préfixe suivant la même convention que les nombres en C (’0’\npour octal, ’0x’ pour hexadécimal).\nEn fin d’analyse, l’adresse du premier caractère non reconnu est placée dans endp. Ceci permet de détecter un\nnombre invalide (par exemple ’5toto’).\nEn cas de conversion réussie, la valeur retournée est la valeur convertie et la variable errno n’est pas modifiée.\nEn cas d’erreur, la valeur retournée est :\n   — 0 si aucune conversion n’a pu être effectuée (par exemple ’toto’), auquel cas la variable errno vaut\n       EINVAL ;\n   — LONG_MIN ou LONG_MAX en cas de dépassement des limites d’un long int (pour strtol), auquel cas la\n       variable errno vaut ERANGE. Avec strtoll, les valeurs de retour sont LLONG_MIN ou LLONG_MAX.\nPour pouvoir détecter ces valeurs, qui peuvent être des valeurs tout à fait normales, il faut remettre errno à 0\navant l’appel. Si c’est le cas, le tableau suivant récapitule les différents cas possibles :\n\n           errno           valeur de retour                    **endp                    Signification\n             0               peu importe            la suite normale de la chaîne    aucune erreur\n          EINVAL                  0                          peu importe             conversion invalide\n          ERANGE        LONG_MIN ou LONG_MAX                 peu importe             dépassement de limite\n        peu importe          peu importe                 caractère inattendu         nombre mal terminé",
+  "id": "strtol"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "strtod",
+   "strtof",
+   "strtold"
+  ],
+  "summary": "conversion en valeur numérique flottante",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.3",
+  "section_title": "Chaînes de caractères",
+  "page": 58,
+  "raw": "  #include <stdlib.h>\n  double strtod ( const char * str , char ** endp )\n  float strtof ( const char * str , char ** endp )\n  long double strtold ( const char * str , char ** endp )\nCes fonctions analysent la chaîne de caractères str et retournent la valeur trouvée sous forme d’un type flottant\n(double, float ou long double).\nEn fin d’analyse, l’adresse du premier caractère non reconnu est placée dans endp. Ceci permet de détecter un\nnombre invalide (par exemple ’5.0toto’).\nEn cas de conversion réussie, la valeur retournée est la valeur convertie et la variable errno n’est pas modifiée.\nEn cas d’erreur, la valeur retournée est :\n   — 0.0 si aucune conversion n’a pu être effectuée (par exemple ’toto’), auquel cas la variable errno vaut\n       EINVAL ;\n   — +HUGE_VAL ou -HUGE_VAL en cas de dépassement des limites d’un double (pour strtod), auquel cas la\n       variable errno vaut ERANGE. Avec strtof, ces valeurs sont +/-HUGE_VALF. Avec strtold, ces valeurs\n       sont +/-HUGE_VALL.\nPour pouvoir détecter ces valeurs, qui peuvent être des valeurs tout à fait normales, il faut remettre errno à 0\navant l’appel. Si c’est le cas, le tableau suivant récapitule les différents cas possibles :\n\n              errno           valeur de retour              **endp                   Signification\n                0               peu importe      la suite normale de la chaîne   aucune erreur\n             EINVAL                  0                    peu importe            conversion invalide\n             ERANGE            +/-HUGE_VAL                peu importe            dépassement de limite\n           peu importe          peu importe           caractère inattendu        nombre mal terminé",
+  "id": "strtod"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "isalpha",
+   "isupper",
+   "islower",
+   "isdigit",
+   "isspace",
+   "ispunct",
+   "isalnum",
+   "isprint",
+   "iscntrl",
+   "isascii"
+  ],
+  "summary": "test",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.3",
+  "section_title": "Chaînes de caractères",
+  "page": 58,
+  "raw": "sur des caractères\n  #include <ctype.h>\n  int   isalpha      ( int   c)\n  int   isupper      ( int   c)\n  int   islower      ( int   c)\n  int   isdigit      ( int   c)\n  int   isspace      ( int   c)\n  int   ispunct      ( int   c)\n  int   isalnum      ( int   c)\n  int   isprint      ( int   c)\n  int   iscntrl      ( int   c)\n  int   isascii      ( int   c)\nCes fonctions testent un caractère et renvoient une valeur vrai ou faux. Elles sont à utiliser de préférence, car\nelles sont souvent plus rapides que des tests d’intervalle et elles sont indépendantes du jeu de caractères utilisé\n(ASCII, EBCDIC...).\nLa fonction isalpha teste si le caractère est une lettre.\nLa fonction isupper teste si le caractère est une lettre majuscule.\nLa fonction islower teste si le caractère est une lettre minuscule.\nLa fonction isdigit teste si le caractère est un chiffre.\nLa fonction isspace teste si le caractère est un caractère blanc, c’est-à-dire un espace, une tabulation, un retour\nchariot, un line feed ou un form feed.\nLa fonction ispunct teste si le caractère est un signe de ponctuation, c’est-à-dire ni un caractère de contrôle, ni\nun caractère alphanumérique.\nLa fonction isalnum teste si le caractère est une lettre ou un chiffre.\nLa fonction isprint teste si le caractère est imprimable, c’est-à-dire un caractère dont le code dans l’alphabet\nASCII est compris entre 33 et 126.\nLa fonction iscntrl teste si le caractère est un code de contrôle.\nLa fonction isascii teste si le caractère a un code compris entre 0 et 127.",
+  "id": "isalpha"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "strcat",
+   "strncat"
+  ],
+  "summary": "concaténation de chaînes",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.3",
+  "section_title": "Chaînes de caractères",
+  "page": 59,
+  "raw": "  #include <string.h>\n   char * strcat ( char * dst , const char * src )\n   char * strncat ( char * dst , const char * src , size_t n )\nLa fonction strcat réalise une concaténation de la chaîne src à la fin de la chaîne dst.\nLa fonction strncat concatène au plus n caractères de src dans dst.\nAttention : ces deux fonctions peuvent être dangereuses. La fonction strcat ne vérifie pas le débordement\nde la chaîne dst et ne peut donc être utilisée que s’il est certain que dst contient suffisamment de place. La\nfonction strncat quant à elle recopie au plus n octets, donc peut ne pas recopier l’octet nul de fin de chaîne\net n’indique pas s’il y a eu troncature. À la place de ces deux fonctions, il est suggéré d’utiliser snprintf (voir\npage 52) en vérifiant la valeur retournée.\nCes deux fonctions renvoient la chaîne dst comme résultat.",
+  "id": "strcat"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "strcmp",
+   "strncmp"
+  ],
+  "summary": "comparaison de chaînes",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.3",
+  "section_title": "Chaînes de caractères",
+  "page": 59,
+  "raw": "  #include <string.h>\n  int strcmp ( const char * str1 , const char * str2 )\n  int strncmp ( const char * str1 , const char * str2 , size_t n )\nLa fonction strcmp compare les chaînes str1 et str2. La fonction strncmp compare au plus les n premiers\ncaractères des chaînes str1 et str2.\nLe résultat est un entier signifiant :\n< 0 : str1 < str2\n= 0 : str1 = str2\n> 0 : str1 > str2",
+  "id": "strcmp"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "strcpy",
+   "strncpy"
+  ],
+  "summary": "copie de chaînes",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.3",
+  "section_title": "Chaînes de caractères",
+  "page": 59,
+  "raw": "  #include <string.h>\n   char * strcpy ( char * dst , const char * src )\n   char * strncpy ( char * dst , const char * src , size_t n )\nAttention : la fonction strcpy peut être dangereuse car elle ne vérifie pas le débordement de la chaîne dst\nfournie en paramètre. Il vaut mieux en général utiliser strncpy, sauf s’il est certain que la place dans dst est\nsuffisante.\nLa fonction strcpy copie la chaîne src dans la chaîne dst (en écrasant l’ancienne valeur de dst). La fonction\nstrncpy copie au plus n caractères.\nAttention : ces deux fonctions peuvent être dangereuses. La fonction strcpy ne vérifie pas le débordement\nde la chaîne dst et ne peut donc être utilisée que s’il est certain que dst contient suffisamment de place. La\nfonction strncpy quant à elle recopie au plus n octets, donc peut ne pas recopier l’octet nul de fin de chaîne et\nn’indique pas s’il y a eu troncature. Il est donc important de savoir si la chaîne dst contient suffisamment de\nplace, ou sinon il est préférable d’utiliser la fonction snprintf (voir page 52) en vérifiant la valeur retournée.\nCes deux fonctions renvoient la chaîne dst en résultat.",
+  "id": "strcpy"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "strlen"
+  ],
+  "summary": "longueur d’une chaîne",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.3",
+  "section_title": "Chaînes de caractères",
+  "page": 59,
+  "raw": "  #include <string.h>\n   size_t strlen ( const char * str )\nLa fonction strlen renvoie la longueur de la chaîne.",
+  "id": "strlen"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "strchr",
+   "strrchr"
+  ],
+  "summary": "recherche d’un caractère dans une chaîne",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.3",
+  "section_title": "Chaînes de caractères",
+  "page": 59,
+  "raw": "  #include <string.h>\n   char * strchr ( const char * str , int c )\n   char * strrchr ( const char * str , int c )\nLa fonction strchr retourne un pointeur sur la première occurrence (la dernière pour strrchr) du caractère c\ndans la chaîne str.\nCes deux fonctions renvoient un pointeur nul si le caractère n’est pas trouvé.",
+  "id": "strchr"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "strdup",
+   "strndup"
+  ],
+  "summary": "duplique une chaîne",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.3",
+  "section_title": "Chaînes de caractères",
+  "page": 60,
+  "raw": "  #include <string.h>\n  char * strdup ( const char * str )\n  char * strndup ( const char * str , size_t n )\nLa fonction strdup alloue une zone de mémoire avec malloc (voir page 56), y duplique la chaîne fournie en ar-\ngument, et renvoie l’adresse de la zone nouvellement créée. Cette zone devra être libérée avec free lorsqu’elle\nne sera plus utilisée.\nLa fonction strndup est similaire, mais copie au plus n caractères si la chaîne est plus longue. Même dans ce\ncas, un octet nul est ajouté à la fin de la nouvelle chaîne (qui occupe donc n + 1 octets en mémoire).\nCes fonctions renvoient l’adresse de la nouvelle chaîne, ou NULL en cas d’erreur.",
+  "id": "strdup"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "ctime"
+  ],
+  "summary": "conversion simple de time_t vers une chaîne",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.4",
+  "section_title": "Gestion du temps",
+  "page": 60,
+  "raw": "  #include <time.h>\n  char * ctime ( const time_t * horloge )\nLa fonction ctime renvoie une chaîne de 26 caractères (non traduite) ayant la forme suivante :\n      Sun Sep 16 01:03:52 1973\\ n \\0\nL’argument de ctime est la valeur de l’horloge telle que renvoyée par la primitive système time. L’adresse\nrenvoyée pointe dans une variable interne (statique) de ctime.\n      time_t horloge ;\n\n      horloge = time ( NULL ) ;\n      printf ( \" la date courante est : % s \" , ctime (& horloge )) ;",
+  "id": "ctime"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "localtime",
+   "gmtime"
+  ],
+  "summary": "décomposition d’une date en éléments simples (struct tm)",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.4",
+  "section_title": "Gestion du temps",
+  "page": 60,
+  "raw": "  #include <time.h>\n  struct tm * localtime ( const time_t * horloge )\n  struct tm * gmtime ( const time_t * horloge )\nLes fonctions localtime et gmtime décomposent une date (au format time_t) en éléments simples (heure,\nminute, jour, mois, etc.) et renvoient un pointeur sur une structure tm définie dans time.h (voir ci-après). La\nfonction localtime corrige l’heure en fonction du fuseau horaire, alors que gmtime donne l’heure en « temps\nuniversel coordonné » (UTC). Les structures tm ont la forme suivante :\n      struct tm\n      {\n          int tm_sec ;               / / secondes [0..60]\n          int tm_min ;               / / minutes [0..59]\n          int tm_hour ;              / / heures [0..23]\n          int tm_mday ;              / / jour dans le mois [1..31]\n          int tm_mon ;               / / mois [0..11]\n          int tm_year ;              / / année (année - 1900)\n          int tm_wday ;              / / jour de la semaine [0..6]\n          int tm_yday ;              / / jour dans l’année [0..365]\n          int tm_isdst ;             / / 1 si heure d’été\n      } ;",
+  "id": "localtime"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "timegm",
+   "timelocal"
+  ],
+  "summary": "inverse de localtime et gmtime",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.4",
+  "section_title": "Gestion du temps",
+  "page": 60,
+  "raw": "  #include <time.h>\n  time_t timelocal ( struct tm * tm )\n  time_t timegm ( struct tm * tm )\nLes fonctions timelocal et timegm font l’inverse de localtime et gmtime : elles prennent une date décomposée\nau format struct tm (voir page 60) et la convertisssent dans le format time_t.\nEn cas d’erreur, ces fonctions renvoient la valeur -1 convertie en type time_t.",
+  "id": "timegm"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "asctime"
+  ],
+  "summary": "conversion de struct tm vers une chaîne",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.4",
+  "section_title": "Gestion du temps",
+  "page": 61,
+  "raw": "  #include <time.h>\n  char * asctime ( const struct tm * tm )\nLa fonction asctime traduit une structure tm (telle que retournée par la fonction localtime par exemple) en\nune chaîne de 26 caractères, de manière analogue à ctime.",
+  "id": "asctime"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "strftime"
+  ],
+  "summary": "conversion d’une date en une chaîne de caractères",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.4",
+  "section_title": "Gestion du temps",
+  "page": 61,
+  "raw": "  #include <time.h>\n  size_t strftime ( char *s , size_t max , const char * format , const struct tm * tm )\nCette fonction convertit une date fournie sous forme d’une structure tm (voir localtime, page 60) en une\nchaîne de caractères s (de taille max octets), suivant les conversions indiquées par format. Comme avec printf,\nle format est une chaîne de caractères qui contient deux sortes d’objets : les caractères simples, qui sont affichés\nnormalement, et les formats de conversion commençant par un caractère %, régis par la syntaxe suivante (les\néléments entre crochets sont optionnels) :\n% [0] [+] [<nombre>] [EO] conversion%\n   — le caractère 0 indique que le caractère « 0 » doit être utilisé pour atteindre le nombre de caractères\n     minimum spécifié ;\n   — le caractère + indique comme précédemment que le caractère « 0 » doit être utilisé pour atteindre le\n     nombre de caractères minimum spécifié, mais également que si le nombre converti dépasse la limite (4\n     pour une année, ou 2 pour une année dans le siècle), un « + » ou un « - » doit être ajouté suivant la\n     valeur ;\n   — vient ensuite le nombre de caractères minimum de la valeur convertie, un ajout de « 0 » ou d’espaces\n     étant effectué si la valeur ne remplit pas ce nombre de caractères ;\n   — un argument optionnel « E » ou « O » permet de requérir une représentation alternative de la valeur\n     convertie (dépendant de la localisation) ;\n   — enfin, le dernier caractère indique la conversion demandée, parmi lesquelles :\n     a : jour de la semaine (abrégé)\n     A : jour de la semaine (complet)\n     b : mois (abrégé)\n     B : mois (complet)\n     c : date et heure\n     d : jour du mois [01..31] (sur 2 chiffres)\n     H : heure [00..23] (sur 2 chiffres)\n     m : mois [01..12] (sur 2 chiffres)\n     M : minute [00..59] (sur 2 chiffres)\n     S : seconde [00..60] (sur 2 chiffres)\n     T : équivalent à %H:%M:%S\n     Y : année (sur 4 chiffres)\n     % : affichage d’un caractère %\nPar exemple, pour afficher la date et l’heure courante, on peut utiliser :\n      time_t horloge ;\n      struct tm * tm ;\n      char date [256] ;\n      size_t n ;\n\n      horloge = time ( NULL ) ;\n      tm = localtime (& horloge ) ;\n      n = strftime ( date , sizeof date , \" Aujourd ’ hui : % d /% m /% Y % T \" , tm ) ;\n      if ( n > 0)\n           printf ( \" % s \\ n \" , date ) ;\nLa valeur de retour correspond au nombre d’octets (non compris l’octet nul terminal) placés dans la chaîne\nrésultat, ou 0 si la conversion n’est pas possible (format invalide ou pas assez de place).",
+  "id": "strftime"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "strptime"
+  ],
+  "summary": "conversion d’une chaîne de caractères en une date",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.4",
+  "section_title": "Gestion du temps",
+  "page": 62,
+  "raw": "  #include <time.h>\n  char * strptime ( const char * chaine , const char * format , struct tm * tm )\nLa fonction strptime convertit une date (telle que saisie par l’utilisateur) de la chaîne de caractères chaine\nvers une date représentée par la structure tm (voir définition de la fonction localtime, page 60), suivant le\nformat indiqué (voir strftime pour les principaux formats).\nSi la conversion réussit, la fonction renvoie un pointeur vers le caractère suivant la date convertie (dans\nchaine). Sinon, elle renvoie un pointeur nul.",
+  "id": "strptime"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "getaddrinfo",
+   "gai_strerror",
+   "freeaddrinfo"
+  ],
+  "summary": "informations nécessaires pour un dialogue IPv4 ou IPv6",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.5",
+  "section_title": "Fonctions associées aux sockets Berkeley",
+  "page": 62,
+  "raw": "  #include <sys/socket.h>\n  #include <netdb.h>\n  int getaddrinfo ( const char * nom , const char * service , const struct addrinfo * indic ,\n                    struct addrinfo ** res0 )\n  const char * gai_strerror ( int code )\n  void freeaddrinfo ( struct addrinfo * ai )\nLa fonction getaddrinfo recherche les informations nécessaires (adresses IPv4 et/ou IPv6, numéro de port)\npour initier un dialogue à travers le réseau.\nDans le cas d’un client, getaddrinfo est utilisée pour identifier le service distant (nom de machine ou adresse\nIP, port TCP ou UDP). Cette fonction renvoie plusieurs résultats (une machine peut avoir plusieurs adresses\nIPv4 et/ou IPv6), via une liste dont la tête sera pointée en retour par res0, destinés à être utilisés avec les\nprimitives socket et connect (pour TCP) ou sendto (pour UDP).\nDans le cas d’un serveur, getaddrinfo est utilisée pour identifier un service (port TCP ou UDP). Le nom\nfourni doit être NULL dans ce cas. Cette fonction renvoie plusieurs résultats (par exemple un pour IPv4 et un\npour IPv6), via une liste dont la tête sera pointée en retour par res0. Ces résultats sont destinés à être utilisés\navec les primitives socket et bind (pour TCP) ou recvfrom (pour UDP). En présence de plusieurs sockets, le\nserveur devra utiliser select pour attendre les connexions (via accept) en parallèle.\nLa structure addrinfo contient les champs suivants :\n           int ai_flags ;              / / flags pour le paramètre indic\n           int ai_family ;             / / famille de protocoles pour socket()\n           int ai_socktype ;           / / type de socket (SOCK_STREAM ou SOCK_DGRAM)\n           int ai_protocol ;           / / protocole TCP, UDP, etc. trouvé\n           socklen_t ai_addrlen ;      / / taille de l’adresse trouvée\n           struct sockaddr * ai_addr ; / / adresse trouvée\n           char * ai_canonname ;       / / nom canonique trouvé\n           struct addrinfo * ai_next ; / / suivant dans la liste\n\nLe paramètre indic fournit des indications sur le type de recherche demandée :\n   — si le bit AI_PASSIVE est positionné dans ai_flags, getaddrinfo fournit des résultats pour un serveur ;\n   — le champ ai_family est utilisé pour restreindre les adresses à IPv4 (PF_INET) ou IPv6 (PF_INET6) seule-\n     ment, ou pour autoriser les deux (PF_UNSPEC) ;\n   — le champ ai_socktype est utilisé pour spécifier si la communication est basée sur une connexion fiable\n     (SOCK_STREAM, soit TCP) ou sur le mode datagramme (SOCK_DGRAM, soit UDP).\nLa fonction getaddrinfo renvoie 0 en cas de réussite. Dans le cas d’une erreur, un code est renvoyé qui peut\nêtre converti en chaîne de caractères avec la fonction gai_strerror.\nLa fonction freeaddrinfo désalloue la liste retournée par getaddrinfo (paramètre res0).",
+  "id": "getaddrinfo"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "getnameinfo"
+  ],
+  "summary": "traduit une adresse IPv4 ou IPv6 en nom",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.5",
+  "section_title": "Fonctions associées aux sockets Berkeley",
+  "page": 63,
+  "raw": "  #include <sys/socket.h>\n  #include <netdb.h>\n  int getnameinfo ( const struct sockaddr * adr , socklen_t longadr , char * nom ,\n                  size_t longnom , char * service , socklen_t longserv , int flags )\nLa fonction getnameinfo convertit une structure sockaddr (paramètre adr) en un nom de machine et un nom\nde service (s’il est trouvé dans /etc/services).\nLes bits du paramètre flags modifient la manière dont la conversion est effectuée :\n   — le bit NI_NOFQDN indique que le nom retourné ne doit pas être pleinement qualifié (i.e. sans le domaine) ;\n   — le bit NI_NUMERICHOST indique que le nom retourné doit être sous forme numérique (comme avec un\n     appel à inet_ntop) sans recherche dans le DNS ;\n   — le bit NI_NAMREQD indique que la recherche DNS doit forcément retourner un nom. Si aucun nom n’existe\n     pour l’adresse contenue dans le paramètre sa, une erreur est retournée ;\n   — le bit NI_DGRAM indique que le service doit être recherché en UDP (et non en TCP par défaut).\nLa valeur renvoyée est 0 en cas de réussite. Dans le cas contraire, un code d’erreur est renvoyé qui peut être\nconverti en chaîne de caractères avec la fonction gai_strerror.",
+  "id": "getnameinfo"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "gethostbyname",
+   "gethostbyaddr",
+   "endhostent"
+  ],
+  "summary": "obtention de l’adresse IPv4",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.5",
+  "section_title": "Fonctions associées aux sockets Berkeley",
+  "page": 63,
+  "raw": "  #include <sys/socket.h>\n  #include <netinet/in.h>\n  #include <netdb.h>\n  struct hostent * gethostbyname ( const char * nom )\n  struct hostent * gethostbyaddr ( const char * adresse , int longueur , int type )\n  int endhostent ( void )\nAttention : ces fonctions sont obsolètes car elles ne gèrent que des adresses IPv4. Il faut utiliser getaddrinfo\net getnameinfo à la place.\nLa fonction gethostbyname ouvre le fichier /etc/hosts ou accède au serveur de noms (système de nommage\nDNS), selon la configuration, et obtient la ou les adresses de la machine de nom nom. Le résultat est placé dans\nune structure :\n     struct hostent\n     {\n          char * h_name ;                       / / nom de la machine\n          char ** h_aliases ;                   / / accès aux aliases par h_aliases[i]\n          int h_addrtype ;                      / / toujours AF_INET\n          int h_length ;                        / / longueur de l’adresse en octets\n          char ** h_addr_list ;                 / / accès aux adresses par h_addr_list[i]\n     } ;\n     # define h_addr h_addr_list [0]            / / accès facile à la première adresse\n\nLes tableaux pointés par h_aliases et h_addr_list sont terminés par une case nulle pour signaler la fin. Si le\nnom requis n’existe pas, la valeur NULL est retournée.\nLa fonction gethostbyaddr ouvre le fichier /etc/hosts ou accède au serveur de noms (système de nommage\nDNS), selon la configuration, et obtient le nom de la machine d’adresse adresse (la longueur de l’adresse\nest longueur octets et le type d’adresse type est toujours AF_INET). Le résultat est placé dans une structure\nhostent. Si l’adresse requise n’est pas trouvée, la valeur NULL est retournée.\nLa fonction endhostent ferme le fichier /etc/hosts ou clôt la connexion avec le serveur de noms s’il est\nconfiguré.",
+  "id": "gethostbyname"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "getnetbyname",
+   "getnetbyaddr",
+   "endnetent"
+  ],
+  "summary": "lecture de /etc/networks",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.5",
+  "section_title": "Fonctions associées aux sockets Berkeley",
+  "page": 63,
+  "raw": "  #include <sys/socket.h>\n  #include <netdb.h>\n  struct netent * getnetbyname ( const char * nom )\n  struct netent * getnetbyaddr ( uint32_t reseau , int type )\n  int endnetent ( void )\nAttention : ces fonctions sont obsolètes car elles ne gèrent que des adresses IPv4.\nLa fonction getnetbyname ouvre le fichier /etc/networks et obtient le numéro du réseau de nom nom. Le\nrésultat est placé dans une structure :\n     struct netent\n     {\n         char * n_name ;                       / / nom officiel du réseau\n         char ** n_aliases ;                   / / accès aux aliases par n_aliases[i]\n         int n_addrtype ;                      / / toujours AF_INET\n         uint32_t long n_net ;                 / / numéro de réseau\n     } ;\n\nLa fonction getnetbyaddr ouvre le fichier /etc/networks et obtient le nom du réseau de numéro reseau\n(le type d’adresse type doit être la constante AF_INET). Le résultat est placé dans une structure netent. Si le\nnuméro de réseau demandé n’est pas trouvé, la valeur NULL est retournée.\nLa fonction endnetent ferme le fichier /etc/networks.",
+  "id": "getnetbyname"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "getprotobyname",
+   "getprotobynumber",
+   "endprotoent"
+  ],
+  "summary": "lecture de /etc/protocols",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.5",
+  "section_title": "Fonctions associées aux sockets Berkeley",
+  "page": 64,
+  "raw": "  #include <netdb.h>\n  struct protoent * getprotobyname ( const char * nom )\n  struct protoent * getprotobynumber ( int proto )\n  int endprotoent ( void )\nLa fonction getprotobyname ouvre le fichier /etc/protocols et obtient le numéro du protocole de nom nom.\nLe résultat est placé dans une structure :\n     struct protoent\n     {\n         char * p_name ;                       / / nom officiel du protocole\n         char ** p_aliases ;                   / / accès aux aliases par p_aliases[i]\n         int p_proto ;                         / / numéro de protocole\n     } ;\n\nLa fonction getprotobynumber ouvre le fichier /etc/protocols et obtient le nom du protocole de numéro\nproto. Le résultat est placé dans une structure protoent. Si le numéro demandé n’est pas trouvé, la valeur\nNULL est retournée.\nLa fonction endprotoent ferme le fichier /etc/protocols.",
+  "id": "getprotobyname"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "getservbyname",
+   "getservbyport",
+   "endservent"
+  ],
+  "summary": "lecture de /etc/services",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.5",
+  "section_title": "Fonctions associées aux sockets Berkeley",
+  "page": 64,
+  "raw": "  #include <netdb.h>\n  struct servent * getservbyname ( const char * nom , const char * proto )\n  struct servent * getservbyport ( int port , const char * proto )\n  int endservent ( void )\nLa fonction getservbyname ouvre le fichier /etc/services et obtient le numéro de port du service de nom nom\npour le protocole proto. Le résultat est placé dans une structure :\n     struct servent\n     {\n         char * s_name ;                       / / nom officiel du service\n         char ** s_aliases ;                   / / accès aux aliases par s_aliases[i]\n         int s_port ;                          / / numéro de port du service\n         char * s_proto ;                      / / protocole à utiliser\n     } ;\n\nLa fonction getservbyport ouvre le fichier /etc/services et obtient le nom du service de numéro de port\nport. Le résultat est placé dans une structure servent. Si le numéro de port demandé n’est pas trouvé, la\nvaleur NULL est retournée.\nLa fonction endservent ferme le fichier /etc/services.",
+  "id": "getservbyname"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "htonl",
+   "htons",
+   "ntohl",
+   "ntohs"
+  ],
+  "summary": "conversions",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.5",
+  "section_title": "Fonctions associées aux sockets Berkeley",
+  "page": 64,
+  "raw": "  #include <arpa/inet.h>\n  uint32_t    htonl   ( uint32_t   l)\n  uint16_t    htons   ( uint16_t   s)\n  uint32_t    ntohl   ( uint32_t   l)\n  uint16_t    ntohs   ( uint16_t   s)\nCes fonctions convertissent des nombres de 16 ou 32 bits de format host (suivant le type de processeur) en\nformat network (bit le plus significatif en premier) et réciproquement. Ces routines sont fréquemment utilisées\navec les fonctions gethost* et getserv* pour écrire des programmes portables.\nLorsque les formats host et network sont équivalents, ces fonctions (ou macros) sont toujours définies, mais elles\nrenvoient leur argument tel quel.",
+  "id": "htonl"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "inet_ntop",
+   "inet_pton"
+  ],
+  "summary": "conversion d’adresse IPv4 ou IPv6",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.5",
+  "section_title": "Fonctions associées aux sockets Berkeley",
+  "page": 65,
+  "raw": "  #include <arpa/inet.h>\n  const char * inet_ntop ( int famille , const void * src , char * dst , socklen_t max )\n  int inet_pton ( int famille , const char * src , void * dst )\nLa fonction inet_ntop convertit, dans la famille indiquée par le paramètre famille (soit AF_INET ou AF_INET6)\nune adresse du format « réseau » (indiquée par le paramètre src, typiquement l’adresse d’une structure\nin_addr ou in_addr6) vers le format « présentation », c’est-à-dire sous forme d’une chaîne de caractères.\nCelle-ci est placée à l’adresse indiquée par le paramètre dst et la taille maximum (ex : INET_ADDRSTRLEN ou\nINET6_ADDRSTRLEN) est indiquée par le paramètre max. Cette fonction renvoie le pointeur nul en cas d’erreur\n(auquel cas la variable errno indique la raison de l’erreur), ou le pointeur vers la chaîne dst en cas de réussite.\nLa fonction inet_pton convertit une adresse numérique fournie en format « présentation » (chaîne de carac-\ntères indiquée par le paramètre src) vers le format « réseau », placée à l’adresse indiquée par le paramètre\ndst (typiquement l’adresse d’une structure in_addr ou in_addr6). Le paramètre famille vaut AF_INET ou\nAF_INET6.",
+  "id": "inet_ntop"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "inet_addr",
+   "inet_network",
+   "inet_makeaddr",
+   "inet_lnaof",
+   "inet_netof"
+  ],
+  "summary": "manipulation d’adresses",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.5",
+  "section_title": "Fonctions associées aux sockets Berkeley",
+  "page": 65,
+  "raw": "IPv4\n  #include <arpa/inet.h>\n  unsigned long inet_addr ( const char * chaine )\n  unsigned long inet_network ( const char * chaine )\n  char * inet_ntoa ( struct in_addr in )\n  struct in_addr inet_makeaddr ( int net , int lna )\n  int inet_lnaof ( struct in_addr in )\n  int inet_netof ( struct in_addr in )\nAttention : ces fonctions sont obsolètes car elles ne gèrent que des adresses IPv4. Il faut utiliser inet_ntop et\ninet_pton à la place.\nLes fonctions inet_addr et inet_network prennent en entrée une spécification d’adresse ou de réseau IPv4\nsous la forme de nombres séparés par des points (par exemple : 127.0.0.1), et renvoient des nombres utilisables\ndans des structures in_addr. Par exemple :\n       struct in_addr a ;\n       a . s_addr = inet_addr ( \" 127.0.0.1 \" ) ;\n\nLa fonction inet_ntoa fait la conversion inverse.\nLa fonction inet_makeaddr construit, à partir du numéro de réseau net et du numéro de machine dans le\nréseau lna, l’adresse IPv4 de la machine correspondante. Cette adresse est retournée dans le format network.\nLes fonctions inet_lnaof et inet_netof décomposent respectivement, à partir d’une adresse IPv4 in, l’adresse\nen partie « numéro de machine dans le réseau » et en partie « numéro de réseau ».",
+  "id": "inet_addr"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "openlog",
+   "syslog",
+   "closelog",
+   "setlogmask"
+  ],
+  "summary": "messages système",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.5",
+  "section_title": "Fonctions associées aux sockets Berkeley",
+  "page": 65,
+  "raw": "  #include <syslog.h>\n  int   openlog ( const char * nom , int options , int categorie )\n  int   syslog ( int prio , const char * format , ...)\n  int   closelog ( void )\n  int   setlogmask ( int masque )\nCes fonctions permettent de simplifier l’écriture des messages des démons (pas forcément liés aux sockets)\nvia le démon syslogd. Chaque démon choisit une catégorie et, pour chaque message, une priorité. Le fichier\nopenlog.h contient la liste des catégories et priorités utilisables.\nLa fonction openlog initialise l’accès à syslogd. Le nom est une chaîne de caractères qui sert à identifier le\nprogramme émetteur des messages dans le log. C’est habituellement le nom du programme. Les options per-\nmettent notamment d’inscrire avec chaque message le numéro du processus émetteur (option LOG_PID), ou\nalors d’inscrire les messages sur la console du système si syslogd ne fonctionne pas (option LOG_CONS). La\ncatégorie correspond à la catégorie par défaut de tous les messages émis avec syslog.\nLa fonction syslog fonctionne de manière similaire à printf. Elle écrit le format avec tous ses arguments. Les\ncaractères %m sont remplacés par le texte correspondant à errno s’il y en a un. Le paramètre priorité est la\npriorité du message.\nLa fonction closelog clôt l’accès à syslogd.\nLa fonction setlogmask permet de spécifier les priorités qui doivent être prises en compte par syslog. Il est\nainsi possible de rejeter automatiquement un ou plusieurs niveaux de priorité.",
+  "id": "openlog"
+ }
+]

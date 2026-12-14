@@ -1,0 +1,850 @@
+[
+ {
+  "kind": "libc",
+  "names": [
+   "ftok"
+  ],
+  "summary": "création d’une clef pour les IPC System V",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 66,
+  "raw": "  #include <sys/ipc.h>\n  key_t ftok ( const char * fichier , int id )\nLa fonction ftok construit une clef adaptée aux primitives (msgget, semget et shmget) à partir d’un nom de\nfichier et d’un numéro id.\nSi le fichier n’est pas accessible, la valeur -1 (ou plus exactement ((key_t)-1)) est retournée.",
+  "id": "ftok"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "getcwd"
+  ],
+  "summary": "répertoire courant",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 66,
+  "raw": "  #include <unistd.h>\n  char * getcwd ( char * buffer , size_t taille )\nLa fonction getcwd calcule le chemin du répertoire courant et le place dans le tableau de caractères (déclaré\npar l’appelant). La fonction getcwd n’essayera pas de placer plus de taille caractères dans ce tableau.\nLa valeur retournée est l’adresse du premier caractère du tableau, ou NULL s’il n’est pas assez grand ou s’il y a\neu une erreur.",
+  "id": "getcwd"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "getenv"
+  ],
+  "summary": "valeur d’une variable shell",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 66,
+  "raw": "  #include <stdlib.h>\n  char * getenv ( const char * var )\nLa fonction getenv permet de récupérer la valeur d’une variable du shell. Le résultat est un pointeur dans\nl’environnement courant sur le contenu de la variable, ou 0 si la variable var n’existe pas.",
+  "id": "getenv"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "getlogin"
+  ],
+  "summary": "nom de l’utilisateur réel",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 66,
+  "raw": "  #include <unistd.h>\n  char * getlogin ( void )\nLa fonction getlogin renvoie le nom de l’utilisateur connecté sur le terminal de contrôle du processus. Cette\nidentité peut être différente de l’identité de l’utilisateur effectif (voir les primitives getuid et geteuid, page 23).\nCette fonction renvoie l’adresse d’un tableau alloué statiquement, ou le pointeur nul si l’information demandée\nne peut être déterminée.",
+  "id": "getlogin"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "getopt"
+  ],
+  "summary": "analyser les options de la ligne de commande",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 66,
+  "raw": "  #include <unistd.h>\n  int getopt ( int argc , char * const argv [] , const char * optstring )\n\n  extern char * optarg ;\n  extern int optind , opterr ;\nLa fonction getopt facilite l’analyse des arguments de la ligne de commande de manière compatible avec les\noutils standards :\n   — options dans n’importe quel ordre ou accolées (par exemple : -a -b ou -ab ou -ba, etc.)\n   — options avec un argument séparé ou collé (par exemple : -o toto ou -ototo)\n   — dès qu’un argument ne commence pas par -, le traitement des options est terminé\n   — la fin des options peut être indiquée explicitement avec --\nLa chaîne optstring décrit les options valides : une lettre seule décrit une option sans argument, une lettre\nsuivie du caractère « : » est une option qui admet un argument (séparé ou non par des espaces) La variable\noptarg pointe alors sur le texte de l’argument.\nNote : la fonction getopt d’origine GNU (sur les systèmes Linux en particulier) n’est pas compatible avec\nPOSIX. Pour la rendre compatible, il faut que le paramètre optstring commence par le caractère « + ».\nLa fonction getopt renvoie l’option trouvée et place dans la variable optind l’indice dans argv du prochain\nargument à traiter. Quand toutes les options sont traitées, getopt renvoie -1.\nExemple :\n     int main ( int argc , char * argv [])\n     {\n         int c , errflg = 0 ;\n         extern char * optarg ;\n         extern int optind ;\n\n            ...\n            while (( c = getopt ( argc , argv , \" abf : o : \" )) != -1)\n                 switch ( c )\n                 {\n                     case ’a ’ :                        / / option sans argument\n                          aflag ++ ;\n                          break ;\n                     case ’b ’ :\n                          bflag ++ ;\n                          break ;\n                     case ’f ’ :                        / / option avec argument\n                          input = optarg ;\n                          break ;\n                     case ’o ’ :\n                          output = optarg ;\n                          break ;\n                     default :                          / / option non reconnue ou argument manquant\n                          errflg ++ ;\n                          break ;\n                 }\n            if ( errflg )                               / / erreur détectée : afficher un message utile\n            {\n                 fprintf ( stderr , \" usage : % s .... \" , argv [0]) ;\n                 exit (1) ;\n            }\n            for ( ; optind < argc ; optind ++)          / / traitement des arguments (par exemple)\n            {\n                 fp = fopen ( argv [ optind ] , \" r \" ) ;\n                 ...\n            }\n     }",
+  "id": "getopt"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "isatty",
+   "ttyname"
+  ],
+  "summary": "nom du terminal",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 67,
+  "raw": "  #include <unistd.h>\n  int isatty ( int descripteur )\n  char * ttyname ( int descripteur )\nLa fonction isatty renvoie 1 si descripteur correspond à un terminal, 0 sinon.\nLa fonction ttyname renvoie un pointeur sur une chaîne contenant le nom du terminal associé au descripteur,\nou NULL si le descripteur ne correspond à aucune entrée dans /dev. La chaîne retournée est placée dans une\nzone statique, réutilisée à chaque appel.",
+  "id": "isatty"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "mkfifo"
+  ],
+  "summary": "crée un tube nommé",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 67,
+  "raw": "  #include <sys/stat.h>\n  int mkfifo ( const char * chemin , mode_t mode )\nLa fonction mkfifo crée un tube nommé (fifo). Les permissions sont initialisées avec la valeur de mode (voir\nchmod).\nCette fonction renvoie 0 en cas de création réussie ou -1 en cas d’erreur.",
+  "id": "mkfifo"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "mktemp"
+  ],
+  "summary": "nom de fichier unique",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 68,
+  "raw": "  #include <stdlib.h>\n  char * mktemp ( char * modele )\nCette fonction est obsolète. Il vaut mieux utiliser tmpfile (voir page 68), mkstemp ou mkdtemp (voir page 68).\nLa fonction mktemp remplace le contenu de la chaîne de caractères modele par un nom de fichier unique, et\nrenvoie l’adresse de la chaîne.\nLe modèle doit être un nom de fichier suivi de 6 caractères X. La fonction remplace ces 6 X par une lettre et un\nnuméro de telle sorte que le fichier n’ait pas un nom identique à celui d’un fichier existant.\nSi mktemp ne peut renvoyer de nom de fichier unique, il renvoie la chaîne vide, c’est-à-dire la chaîne dont le\npremier caractère est \\0.",
+  "id": "mktemp"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "tmpfile"
+  ],
+  "summary": "ouvre un fichier unique",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 68,
+  "raw": "  #include <stdio.h>\n  FILE * tmpfile ( void )\nLa fonction tmpfile crée un fichier unique, l’ouvre et renvoie son descripteur. Le fichier est automatiquement\ndétruit à la fin de l’exécution du processus.",
+  "id": "tmpfile"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "tmpnam",
+   "tempnam"
+  ],
+  "summary": "nom de fichier unique",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 68,
+  "raw": "  #include <stdio.h>\n  char * tmpnam ( char * adresse )\n  char * tempnam ( const char * repertoire , const char * prefixe )\nCes fonctions sont obsolètes. Il vaut mieux utiliser tmpfile (voir page 68), mkstemp ou mkdtemp (voir page 68).\nLa fonction tmpnam génère un nom de fichier unique. Ce nom est renvoyé en retour. Si le paramètre adresse\nn’est pas nul, il s’agit d’un tableau d’au moins L_tmpnam octets, et le nom est également placé dans ce tableau.\nSi le paramètre adresse vaut NULL, le nom est mis dans une chaîne statique réutilisée par chaque nouvel appel.\nLa fonction tempnam est plus complète : le paramètre repertoire indique un répertoire où doit être placé le\nfichier temporaire, et le paramètre prefixe est un préfixe d’au plus 5 caractères utilisés comme début du nom\nunique. Le nom est placé dans un espace alloué avec malloc par tempnam. Il faut donc libérer cet espace avec\nfree après usage.\nSi tempnam ne peut allouer de la place, la valeur NULL est renvoyée.",
+  "id": "tmpnam"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "mkstemp",
+   "mkdtemp"
+  ],
+  "summary": "crée un fichier ou un répertoire temporaire unique",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 68,
+  "raw": "  #include <stdlib.h>\n  int mkstemp ( char * modele )\n  char * mkdtemp ( char * modele )\nLa fonction mkstemp remplace le contenu de la chaîne de caractères modele par un nom de fichier unique, crée\net ouvre le fichier, et renvoie finalement le descripteur du fichier obtenu.\nLe modèle doit être un chemin terminé par 6 caractères X. La fonction remplace ces 6 X par une combinaison\nde caractères de telle sorte que le fichier n’ait pas un nom identique à celui d’un fichier existant. Attention,\nce remplacement implique que les caractères pointés par le paramètre modele doivent être modifiables par la\nfonction : il ne faut donc pas lui passer une chaîne de caractères constante.\nLe fichier est créé par open (voir page 16) avec le flag O_EXCL et les permissions 0600. L’utilisation du flag\nO_EXCL permet de garantir que le nom de fichier généré à partir du modèle n’existait pas au moment de sa\ncréation, et qu’il est donc bien unique.\nSi la fonction mkstemp réussit à créer un fichier unique et à l’ouvrir, elle renvoie son descripteur. Sinon, elle\nrenvoie la valeur -1. Le paramètre modele est réécrit\nLa fonction mkdtemp construit de manière analogue un nom de répertoire unique et le crée avec mkdir. Si elle\nréussit, elle renvoie l’adresse du paramètre modele, ou le pointeur NULL en cas d’échec.",
+  "id": "mkstemp"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "perror",
+   "strerror"
+  ],
+  "summary": "messages d’erreur du système",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 69,
+  "raw": "  #include <stdio.h>\n  #include <string.h>\n  #include <errno.h>\n  void perror ( const char * str )\n  char * strerror ( int numero )\n\n  extern int errno ;\nLorsqu’une erreur survient dans une primitive système (les primitives système peuvent être utilisées par les\nfonctions de la bibliothèque), la variable externe errno est initialisée avec le numéro de l’erreur.\nLa fonction perror affiche sur la sortie d’erreur standard le message correspondant, précédé de la chaîne str\n(qui est typiquement le nom du programme courant).\nLa fonction strerror retourne un pointeur sur une chaîne de caractères contenant le message correspondant\nà l’erreur de numéro numero. Cette chaîne ne doit pas être modifiée.",
+  "id": "perror"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "psignal",
+   "strsignal"
+  ],
+  "summary": "messages d’erreur du système",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 69,
+  "raw": "  #include <signal.h>\n  #include <string.h>\n  void psignal ( int numsig , const char * str )\n  char * strsignal ( int numsig )\nLa fonction psignal affiche sur la sortie d’erreur standard une description du signal numéro signum précédée\nde la chaîne str.\nLa fonction strsignal retourne un pointeur sur une chaîne de caractères contenant une description du signal\nnuméro signum. Cette chaîne ne doit pas être modifiée.",
+  "id": "psignal"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "rand",
+   "srand"
+  ],
+  "summary": "génération de nombres pseudo-aléatoires",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 69,
+  "raw": "  #include <stdlib.h>\n  int rand ( void )\n  void srand ( unsigned int semence )\nLa fonction rand retourne une valeur pseudo-aléatoire comprise entre 0 et RAND_MAX inclus. La valeur de\nRAND_MAX peut différer suivant les implémentations, mais elle est au minimum de 215 − 1.\nLa fonction srand initialise la semence de l’algorithme de génération afin de changer la séquence de génération\ndes valeurs. Par défaut, la valeur initiale de semence est 1.",
+  "id": "rand"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "setjmp",
+   "longjmp"
+  ],
+  "summary": "saut externe à une fonction",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 69,
+  "raw": "  #include <setjmp.h>\n  int setjmp ( jmp_buf env )\n  void longjmp ( jmp_buf env , int discriminant )\nLa fonction setjmp est assimilable à une étiquette, et longjmp à un goto. L’avantage de ces routines est que les\nsauts peuvent intervenir même à l’extérieur d’une procédure ou d’une fonction. La seule condition est qu’un\nbranchement ne peut se faire qu’à un endroit où il y a déjà eu exécution.\nsetjmp sauve l’endroit (pointeur programme et pointeur dans la pile d’exécution) dans le buffer env, et renvoie\n0.\nOn peut alors exécuter longjmp avec une valeur discriminant. L’exécution reprend alors juste après le setjmp\ncorrespondant, et la pseudo-valeur de retour de setjmp est la valeur discriminant.",
+  "id": "setjmp"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "sigemptyset",
+   "sigfillset",
+   "sigaddset",
+   "sigdelset",
+   "sigismember"
+  ],
+  "summary": "manipulation des masques de si-",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 69,
+  "raw": "gnaux\n  #include <signal.h>\n  int   sigemptyset ( sigset_t * masque ) ;\n  int   sigfillset ( sigset_t * masque ) ;\n  int   sigaddset ( sigset_t * masque , int sig ) ;\n  int   sigdelset ( sigset_t * masque , int sig ) ;\n  int sigismember ( const sigset_t * masque , int sig ) ;\nCes fonctions manipulent des ensembles (masques) de signaux. Le type sigset_t est un type opaque : sa défi-\nnition n’est pas connue, mais il y a des fonctions pour le manipuler.\nLa fonction sigemptyset initialise l’ensemble de telle façon qu’aucun signal n’est inclus.\nLa fonction sigfillset initialise l’ensemble de telle façon que tous les signaux soient inclus.\nLes fonctions sigaddset (resp. sigdelset) ajoutent (resp. suppriment) un signal de l’ensemble.\nCes fonctions renvoient 0 si l’opération est réussie, -1 sinon.\nLa fonction sigismember teste si le signal sig est dans l’ensemble. La valeur renvoyée est 1 si le signal est dans\nl’ensemble ou 0 sinon.",
+  "id": "sigemptyset"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "sigwait"
+  ],
+  "summary": "attend un signal",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 70,
+  "raw": "  #include <signal.h>\n  int sigwait ( const sigset_t * ensemble , int * recu )\nCette fonction suspend le processus (ou le thread) courant en attendant l’un des signaux spécifiés par ensemble.\nLe numéro du signal reçu est placé en retour dans l’entier pointé par recu.\nLa valeur de retour est soit 0 en cas d’attente réussie, soit une valeur strictement supérieure à 0 pour indiquer\nle numéro d’erreur.",
+  "id": "sigwait"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "sleep"
+  ],
+  "summary": "attend un nombre de secondes",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 70,
+  "raw": "  #include <unistd.h>\n  unsigned int sleep ( unsigned int secondes )\nLa fonction sleep met le processus en attente pendant un temps spécifié par le paramètre secondes.\nLa valeur retournée est 0 si sleep s’est terminée normalement sans être interrompue par un signal, ou le temps\n(en secondes) restant si elle s’est terminée à cause d’un signal.",
+  "id": "sleep"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "usleep"
+  ],
+  "summary": "attend un nombre de microsecondes",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 70,
+  "raw": "  #include <unistd.h>\n  int usleep ( useconds_t usec )\nLa fonction usleep met le processus en attente pendant un temps spécifié par le paramètre usec exprimé en\nnombre de microsecondes.\nLa valeur retournée est 0 si usleep s’est terminée normalement sans être interrompue par un signal ou -1 en\ncas d’erreur (incluant le cas d’interruption par un signal).\nCette fonction était normalisée dans les premières versions de POSIX, mais ne l’est actuellement plus. La norme\nrecommande d’utiliser dorénavant nanosleep à la place.",
+  "id": "usleep"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "nanosleep"
+  ],
+  "summary": "attend un nombre de nanosecondes",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 70,
+  "raw": "  #include <time.h>\n  int nanosleep ( const struct timespec * duree , struct timespec * reste )\nLa fonction nanosleep met le processus en attente pendant un temps spécifié par le paramètre duree. Pour la\ndéfinition de la structure timespec, voir les fonctions clock_* (page 29).\nLa structure pointée par le paramètre reste contient, si nanosleep est interrompue par un signal, le temps\nrestant à attendre.\nLa valeur retournée est 0 si nanosleep s’est terminée normalement sans être interrompue par un signal. Dans\nle cas contraire, la valeur de retour est -1 et la structure pointée par le paramètre reste, s’il est non nul, est\nmise à jour.",
+  "id": "nanosleep"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "system"
+  ],
+  "summary": "appeler une commande shell",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 70,
+  "raw": "  #include <stdlib.h>\n  int system ( const char * commande )\nLa fonction system appelle le shell, et lui passe la commande commande comme si elle avait été tapée au termi-\nnal. L’exécution est suspendue jusqu’à ce que la commande soit finie.\nSi system ne peut lancer la commande, une valeur négative est renvoyée.",
+  "id": "system"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "posix_spawn",
+   "posix_spawnp"
+  ],
+  "summary": "version réduite de fork/exec",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.6",
+  "section_title": "Fonctions système",
+  "page": 71,
+  "raw": "  #include <spawn.h>\n  int posix_spawn ( pid_t * pid , const char * chemin ,\n                  const p o s i x _ s p a w n _ f i l e _ a c t i o n s _ t * actions ,\n                  const posix_spawnattr_t * attrp ,\n                  char * const argv [] , char * const envp [])\n  int posix_spawnp ( pid_t * pid , const char * fichier ,\n                  const p o s i x _ s p a w n _ f i l e _ a c t i o n s _ t * actions ,\n                  const posix_spawnattr_t * attrp ,\n                  char * const argv [] , char * const envp [])\nCes deux fonctions sont une version réduite du couple fork/exec conçues par POSIX pour les systèmes où\nl’implémentation de ces deux primitives se révèle difficile. Elles créent un nouveau processus et lancent l’exé-\ncution du fichier spécifié.\nLes paramètres sont :\n   — pid : en retour, contient l’identificateur du nouveau processus créé ;\n   — chemin ou fichier : fichier à exécuter dans le contexte du processus fils, spécifié par son chemin complet\n     (pour posix_spawn) ou par son nom (pour posix_spawnp, avec une recherche à l’aide de PATH comme\n     pour execvp) ;\n   — actions : actions à effectuer sur les ouvertures de fichiers avant de lancer l’exécutable (entre la création\n     du processus et l’appel à exec), voir ci-dessous ;\n   — attrp : attributs à positionner pour le nouveau processus créé, voir ci-dessous ;\n   — argv : tableau des arguments, terminé par un pointeur nul (voir execv, page 21) ;\n   — envp : environnement, terminé par un pointeur nul (voir execve, page 21).\nIl est possible de spécifier des actions pour le nouveau processus dès sa création avec l’argument attrp, ma-\nnipulé avec les fonctions posix_spawnattr_* (non décrites ici) : modification du masque des signaux, des\nparamètres d’ordonnancement, etc.\nIl est également possible de spécifier des opérations sur les ouvertures de fichiers grâce à l’argument actions,\nmanipulé avec les fonctions posix_spawn_file_actions_* (non décrites ici : posix_spawn_file_actions_addopen,\nposix_spawn_file_actions_addclose et posix_spawn_file_actions_adddup2).\nLa valeur de retour est soit 0 si tout s’est bien passé ou un numéro d’erreur > 0 en cas d’erreur (attention : le\nnuméro d’erreur est renvoyé, et n’est pas placé dans la variable errno).",
+  "id": "posix_spawn"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_create"
+  ],
+  "summary": "crée un thread",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.1",
+  "section_title": "Création, terminaison et gestion des threads",
+  "page": 73,
+  "raw": "  #include <pthread.h>\n  int pthread_create ( pthread_t * thread , const pthread_attr_t * attr ,\n                       void *(* fonction )( void *) , void * arg )\nCette fonction crée un nouveau thread pour exécuter la fonction citée en argument. Cette fonction admet elle-\nmême un seul paramètre de type void *, dont la valeur est passée lors de l’appel à pthread_create.\nL’identification du nouveau thread est placée dans la variable pointée par le paramètre thread. Si attr vaut\nNULL, les attributs du nouveau thread sont les attributs par défaut, sinon attr doit pointer sur une variable\ncontenant les attributs initiaux du nouveau thread (qui ne sont plus modifiables a posteriori).\nLe thread existe jusqu’à ce que l’une des conditions suivantes se réalise :\n   — la fonction spécifiée en paramètre se termine\n   — le thread appelle la fonction pthread_exit\n   — un autre thread appelle la fonction pthread_cancel",
+  "id": "pthread_create"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_exit"
+  ],
+  "summary": "termine le thread courant",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.1",
+  "section_title": "Création, terminaison et gestion des threads",
+  "page": 73,
+  "raw": "  #include <pthread.h>\n  void pthread_exit ( void * valretour )\nCette fonction termine le thread courant et rend la valeur valretour disponible pour le thread qui va utiliser\npthread_join.",
+  "id": "pthread_exit"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_join"
+  ],
+  "summary": "attend la terminaison d’un thread donné",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.1",
+  "section_title": "Création, terminaison et gestion des threads",
+  "page": 73,
+  "raw": "  #include <pthread.h>\n  int pthread_join ( pthread_t thread , void ** valretour )\nCette fonction attend la terminaison du thread indiqué par l’argument thread. Le thread désigné n’est pas\nforcément un fils du thread courant. La valeur de retour indiquée lors de la terminaison (avec pthread_exit)\nest retournée via l’argument valretour.",
+  "id": "pthread_join"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_self"
+  ],
+  "summary": "retourne l’identité du thread courant",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.1",
+  "section_title": "Création, terminaison et gestion des threads",
+  "page": 74,
+  "raw": "  #include <pthread.h>\n  pthread_t pthread_self ( void )\nCette fonction renvoie l’identité du thread courant, c’est-à-dire la valeur pointée par pthread à l’issue de la\ncréation par la fonction pthread_create.",
+  "id": "pthread_self"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_equal"
+  ],
+  "summary": "compare deux identités de threads",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.1",
+  "section_title": "Création, terminaison et gestion des threads",
+  "page": 74,
+  "raw": "  #include <pthread.h>\n  int pthread_equal ( pthread_t t1 , pthread_t t2 )\nCette fonction renvoie une valeur différente de 0 si les deux identités de threads sont identiques, ou 0 si elles\nsont différentes.",
+  "id": "pthread_equal"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_detach"
+  ],
+  "summary": "détache un thread",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.1",
+  "section_title": "Création, terminaison et gestion des threads",
+  "page": 74,
+  "raw": "  #include <pthread.h>\n  int pthread_detach ( pthread_t thread )\nDétache le thread spécifié : ceci signifie que lorsque le thread se terminera, ses ressources seront automatique-\nment libérées sans attendre un appel à pthread_join. Un thread détaché ne peut être la cible d’un appel à\npthread_join.",
+  "id": "pthread_detach"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_atfork"
+  ],
+  "summary": "actions à exécuter lors d’un fork",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.1",
+  "section_title": "Création, terminaison et gestion des threads",
+  "page": 74,
+  "raw": "  #include <pthread.h>\n  int pthread_atfork ( void (* prep )( void ) , void (* papa )( void ) , void (* fiston )( void ))\nLorsqu’un thread d’un processus appelle fork, le processus fils ne comprend qu’un seul thread, celui qui a\nappelé fork. Les mécanismes de synchronisation (mutex, barrières, etc.) sont dupliqués dans l’état avant le\nfork. La fonction pthread_atfork permet d’enregistrer des fonctions à exécuter lors du fork, utilisées par\nexemple pour mettre les mécanismes de synchronisation dans un état connu.\nLes fonctions sont indiquées par leur adresse, ou NULL pour indiquer l’absence de fonction.\n\n       Fonction    Appelée...\n       prep        avant le fork\n       papa        au retour de fork dans le processus père\n       fiston      au retour de fork dans le processus fils\n\nLes appels à pthread_atfork sont cumulatifs : si plusieurs fonctions sont enregistrées par plusieurs appels à\npthread_atfork, les multiples fonctions papa et fiston sont appelées dans l’ordre où elles ont été enregistrées,\net les multiples fonctions prep sont appelées dans l’ordre inverse où elles ont été enregistrées.",
+  "id": "pthread_atfork"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_attr_init",
+   "pthread_attr_destroy"
+  ],
+  "summary": "initialise ou détruit les attributs",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.2",
+  "section_title": "Attributs de création de threads",
+  "page": 74,
+  "raw": "  #include <pthread.h>\n  int pthr ead_attr_init ( pthread_attr_t * attr )\n  int p t h r e a d_attr_destroy ( pthread_attr_t * attr )\nLa fonction pthread_attr_init initialise un objet de type pthread_attr_t avec les attributs par défaut. Dès\nlors, les attributs peuvent être modifiés avec les autres fonctions de cette section.\nLa fonction pthread_attr_destroy sert à détruire l’objet de type pthread_attr_t lorsqu’il n’est plus utilisé\n(i.e. lorsque le ou les threads ont été créés avec pthread_create).",
+  "id": "pthread_attr_init"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_attr_getstacksize",
+   "pthread_attr_setstacksize"
+  ],
+  "summary": "taille de la pile",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.2",
+  "section_title": "Attributs de création de threads",
+  "page": 75,
+  "raw": "  #include <pthread.h>\n  int p t h r e a d _ a t t r _ g e ts t a c k s i z e ( const pthread_attr_t * attr , size_t * val )\n  int p t h r e a d _ a t t r _ s e ts t a c k s i z e ( pthread_attr_t * attr , size_t val )\nChaque thread dispose d’une pile d’exécution dotée d’une taille finie. Ces fonctions récupèrent ou modifient\nla taille de la pile du thread qui sera créé par pthread_create.",
+  "id": "pthread_attr_getstacksize"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_attr_getdetachstate",
+   "pthread_attr_setdetachstate"
+  ],
+  "summary": "attribut « détaché »",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.2",
+  "section_title": "Attributs de création de threads",
+  "page": 75,
+  "raw": "  #include <pthread.h>\n  int p t h r e a d _ a t t r _ g e t d e t a c h s t a t e ( const pthread_attr_t * attr , int * val )\n  int p t h r e a d _ a t t r _ s e t d e t a c h s t a t e ( pthread_attr_t * attr , int val )\nCes fonctions récupèrent ou modifient l’attribut « détaché » qui sera positionné lors de la création du nouveau\nthread. Le paramètre val peut prendre les valeurs suivantes :\n   — PTHREAD_CREATE_DETACHED : le nouveau thread sera créé dans l’état « détaché », comme s’il y avait eu\n     un appel à pthread_detach ;\n   — PTHREAD_CREATE_JOINABLE : le nouveau thread sera créé dans l’état par défaut, qui autorise ce thread à\n     être la cible d’un appel à pthread_join.",
+  "id": "pthread_attr_getdetachstate"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_kill"
+  ],
+  "summary": "envoie un signal à un thread donné",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.3",
+  "section_title": "Gestion des signaux",
+  "page": 75,
+  "raw": "  #include <signal.h>\n  int pthread_kill ( pthread_t thread , int signal )\nCette fonction envoie le signal signal au thread indiqué par le paramètre thread. Si signal vaut 0, aucun\nsignal n’est envoyé au thread, cette fonction sert alors à tester l’existence du thread.",
+  "id": "pthread_kill"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_sigmask"
+  ],
+  "summary": "manipulation du masque de signaux",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.3",
+  "section_title": "Gestion des signaux",
+  "page": 75,
+  "raw": "  #include <signal.h>\n  int pthread_sigmask ( int comment , const sigset_t * nouveau , sigset_t * ancien )\nL’utilisation de cette fonction est similaire à celle de la primitive sigprocmask (voir page 26), mais ne modifie\nque le masque du thread courant dans un contexte multithreadé.",
+  "id": "pthread_sigmask"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_mutex_init",
+   "pthread_mutex_destroy"
+  ],
+  "summary": "initialise ou détruit un mutex",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.4",
+  "section_title": "Verrous exclusifs (mutex)",
+  "page": 75,
+  "raw": "  #include <pthread.h>\n  int p th re ad_mutex_init ( pthread_mutex_t * mutex , const pthread_mutexattr_t * attr )\n  int p t h r e a d_ mutex_ destr oy ( pthread_mutex_t * mutex )\nLa fonction pthread_mutex_init initialise le verrou exclusif (mutex) indiqué par le paramètre mutex, et le\nplace dans l’état « non verrouillé ». Le paramètre attr indique les attributs éventuels du mutex, ou vaut NULL\nsi les attributs par défaut doivent être utilisés.\nLa fonction pthread_mutex_destroy détruit le mutex spécifié.",
+  "id": "pthread_mutex_init"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_mutex_lock",
+   "pthread_mutex_timedlock",
+   "pthread_mutex_trylock"
+  ],
+  "summary": "verrouille un mu-",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.4",
+  "section_title": "Verrous exclusifs (mutex)",
+  "page": 76,
+  "raw": "tex\n  #include <pthread.h>\n  int p th re ad_mutex_lock ( pthread_mutex_t * mutex )\n  int p t h r e a d_ mutex_ trylo ck ( pthread_mutex_t * mutex )\n\n  # include < time .h >\n\n  int p t h r e a d _m ut ex _ ti me d lo ck ( pthread_mutex_t * mutex , const struct timespec * habs )\nLa fonction pthread_mutex_lock attend, si besoin est, que le verrou indiqué par le paramètre devienne libre,\net le verrouille. Si le verrou est déjà verrouillé par ce thread, le comportement (erreur, récursif ou non défini)\nest fonction du type du verrou (voir pthread_mutex_settype, page 76).\nLa fonction pthread_mutex_timedlock fonctionne de même, mais attend au plus jusqu’à l’heure spécifiée par\nhabs, qui doit être une heure absolue (et non une durée relative à l’heure courante). Voir les fonctions clock_*\n(page 29) pour la définition de la structure timespec.\nLa fonction pthread_mutex_trylock tente de verrouiller le mutex indiqué par le paramètre sans attendre. Si\nl’opération n’est pas possible, cette fonction retourne une erreur.\nSi pthread_mutex_timedlock se termine à l’expiration du délai sans obtenir le verrou, l’erreur retournée est\nETIMEDOUT. De même, si pthread_mutex_trylock ne peut obtenir le verrou, l’erreur retournée est EBUSY.",
+  "id": "pthread_mutex_lock"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_mutex_unlock"
+  ],
+  "summary": "déverrouille un mutex",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.4",
+  "section_title": "Verrous exclusifs (mutex)",
+  "page": 76,
+  "raw": "  #include <pthread.h>\n  int p t h r e a d_mutex_unlock ( pthread_mutex_t * mutex )\nCette fonction déverrouille le verrou passé en paramètre. S’il n’avait pas été verrouillé par le même thread, le\ncomportement (erreur ou non défini) est fonction du type du verrou (voir pthread_mutex_settype, page 76).",
+  "id": "pthread_mutex_unlock"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_mutexattr_init",
+   "pthread_mutexattr_destroy"
+  ],
+  "summary": "initialise ou détruit des attributs de mutex",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.5",
+  "section_title": "Attributs de création de mutex",
+  "page": 76,
+  "raw": "  #include <pthread.h>\n  int p t h r e a d_m ut exa tt r_i nit ( pthread_mutexattr_t * attr )\n  int p t h r e a d _ m u t e x a t tr _ d e s t r o y ( pthread_mutexattr_t * attr )\nLa fonction pthread_mutexattr_init initialise un objet de type pthread_mutexattr_t avec les attributs par\ndéfaut. Dès lors, les attributs peuvent être modifiés avec les autres fonctions de cette section.\nLa fonction pthread_mutexattr_destroy sert à détruire l’objet de type pthread_mutexattr_t lorsqu’il n’est\nplus utilisé (i.e. lorsque les verrous ont été initialisés avec pthread_mutex_init).",
+  "id": "pthread_mutexattr_init"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_mutexattr_gettype",
+   "pthread_mutexattr_settype"
+  ],
+  "summary": "type de mutex ).",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.5",
+  "section_title": "Attributs de création de mutex",
+  "page": 76,
+  "raw": "  #include <pthread.h>\n  int p t h r e a d _ m u t e x a t tr _ g e t t y p e ( pthread_mutexattr_t * attr , int * val )\n  int p t h r e a d _ m u t e x a t tr _ s e t t y p e ( pthread_mutexattr_t * attr , int val )\nLe type de mutex précise la manière dont la bibliothèque réagit face à une tentative de verrouillage d’un mutex\ndéjà verrouillé, suivant la valeur val :\n      — PTHREAD_MUTEX_NORMAL : rien n’empêche un thread de tenter de verrouiller le mutex si ce même thread\n        l’a déjà verrouillé, entraînant ainsi un interblocage du thread ;\n      — PTHREAD_MUTEX_ERRORCHECK : une erreur est détectée si le thread essaye de verrouiller à nouveau le\n        mutex sans le déverrouiller au préalable, ou si le thread tente de déverrouiller le mutex alors qu’il avait\n     été verrouillé par un autre thread ;\n   — PTHREAD_MUTEX_RECURSIVE : le mutex peut être verrouillé plusieurs fois par le même thread (sans pro-\n     voquer d’attente), un nombre équivalent de déverrouillages est alors nécessaire pour réveiller les autres\n     threads attendant ce mutex. Le déverrouillage par un autre thread que celui qui a verrouillé résulte en\n     une erreur.\n   — PTHREAD_MUTEX_DEFAULT : selon les systèmes, ce type correspond à l’une des trois valeurs ci-dessus. Il\n     est donc déconseillé de l’utiliser si on cherche un comportement spécifique.",
+  "id": "pthread_mutexattr_gettype"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_spin_init",
+   "pthread_spin_destroy"
+  ],
+  "summary": "initialise ou détruit un verrou actif",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.6",
+  "section_title": "Verrous actifs (spin locks)",
+  "page": 77,
+  "raw": "  #include <pthread.h>\n  int pthr ead_spin_init ( pthread_spinlock_t * verrou , int partage )\n  int p t h r e a d_spin_destroy ( pthread_spinlock_t * verrou )\nLa fonction pthread_spin_init initialise le verrou actif indiqué par le paramètre spin, et le place dans l’état\n« non verrouillé ». Le paramètre partage peut prendre les valeurs suivantes :\n   — PTHREAD_PROCESS_SHARED : le verrou est partagé entre les threads de plusieurs processus (si la zone de\n     mémoire correspondant au verrou se situe par exemple dans un segment de mémoire partagée) ;\n   — PTHREAD_PROCESS_PRIVATE : le verrou n’est accessible qu’aux threads du processus courant.\nLa fonction pthread_spin_destroy détruit le verrou spécifié.",
+  "id": "pthread_spin_init"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_spin_lock",
+   "pthread_spin_trylock"
+  ],
+  "summary": "verrouille un verrou actif",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.6",
+  "section_title": "Verrous actifs (spin locks)",
+  "page": 77,
+  "raw": "  #include <pthread.h>\n  int pthr ead_spin_lock ( pthread_spinlock_t * spin )\n  int p t h r e a d_spin_trylock ( pthread_spinlock_t * spin )\nLa fonction pthread_spin_lock attend de manière active, si besoin est, que le verrou indiqué par le paramètre\ndevienne libre, et le verrouille.\nLa fonction pthread_spin_trylock tente de verrouiller le verrou indiqué par le paramètre sans attendre. Si\nl’opération n’est pas possible, cette fonction retourne une erreur.",
+  "id": "pthread_spin_lock"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_spin_unlock"
+  ],
+  "summary": "déverrouille un verrou actif",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.6",
+  "section_title": "Verrous actifs (spin locks)",
+  "page": 77,
+  "raw": "  #include <pthread.h>\n  int pt h re a d_spin_unlock ( pthread_spinlock_t * spin )\nCette fonction déverrouille le spin passé en paramètre.",
+  "id": "pthread_spin_unlock"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_cond_init",
+   "pthread_cond_destroy"
+  ],
+  "summary": "initialise ou détruit une condition",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.7",
+  "section_title": "Conditions",
+  "page": 77,
+  "raw": "  #include <pthread.h>\n  int pthr ead_cond_init ( pthread_cond_t * cond , const pthread_condattr_t * attr )\n  int p t h r e a d_cond_destroy ( pthread_cond_t * cond )\nLa fonction pthread_cond_init initialise la condition indiquée par le paramètre cond. Le paramètre attr\nindique les attributs éventuels de la condition, ou vaut NULL si les attributs par défaut doivent être utilisés.\nLa fonction pthread_cond_destroy détruit la condition spécifiée.",
+  "id": "pthread_cond_init"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_cond_wait",
+   "pthread_cond_timedwait"
+  ],
+  "summary": "attend une condition",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.7",
+  "section_title": "Conditions",
+  "page": 78,
+  "raw": "  #include <pthread.h>\n  int pthr ead_cond_wait ( pthread_cond_t * cond , pthread_mutex_t * mutex )\n  int p t h r e a d_c on d_t im edw ait ( pthread_cond_t * cond , pthread_mutex_t * mutex ,\n                                          const struct timespec * habs )\nLa fonction pthread_cond_wait réalise, en une opération atomique (à l’échelle des threads), le déverrouillage\ndu mutex et la mise en attente du thread courant. De manière symétrique, lorsque le thread sera remis sur le\nprocesseur, le mutex sera automatiquement verrouillé. Ceci permet d’implémenter des tests élaborés comme :\n      pthread_cond_t cond ;                                / / initialisation non décrite ici\n      pthread_mutex_t mtx ;                                / / initialisation non décrite ici\n\n      pt hr ea d_mutex_lock (& mtx ) ;                     / / début de section critique\n      while ( travail_a_faire == 0)\n            pthread_cond_wait (& cond , & mtx ) ;          / / attendre en libérant le verrou\n      / / faire le travail\n      travail_a_faire = 0 ;\n      p t h r e a d _ mutex_unlock (& mtx ) ;              / / fin de section critique\n\nLa boucle while est nécessaire car il peut arriver que pthread_cond_wait se termine sans que la raison ayant\nprovoqué l’attente soit satisfaite (spurious wakeup).\nLa fonction pthread_cond_timedwait fonctionne de manière similaire à pthread_cond_wait, mais attend au\nplus jusqu’à l’heure spécifiée par habs, qui doit être une heure absolue (et non une durée relative à l’heure\ncourante) comme avec pthread_mutex_timedlock (voir page 76).\nSi pthread_cond_timedwait se termine à l’expiration du délai sans que la condition soit réalisée, l’erreur re-\ntournée est ETIMEDOUT.",
+  "id": "pthread_cond_wait"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_cond_signal",
+   "pthread_cond_broadcast"
+  ],
+  "summary": "débloque un ou plusieurs threads",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.7",
+  "section_title": "Conditions",
+  "page": 78,
+  "raw": "  #include <pthread.h>\n  int pt h re a d_cond_signal ( pthread_cond_t * cond )\n  int p t h r e a d_c on d_b ro adc ast ( pthread_cond_t * cond )\nLa fonction pthread_cond_signal débloque (au moins) un des threads attendant la condition passée en para-\nmètre. L’ordre dans lequel les threads sont débloqués n’est pas déterministe (et ne correspond sans doute pas\nà l’ordre dans lequel les threads se sont mis en attente). Par exemple :\n      pthread_cond_t cond ;                                / / initialisation non décrite ici\n      pthread_mutex_t mtx ;                                / / initialisation non décrite ici\n\n      / / spécifier le travail à faire\n      travail_a_faire = 1 ;\n      p th r ea d _ cond_signal (& cond ) ;                / / réveiller le thread travailleur\n\nNote : si l’appel à pthread_cond_signal est effectué antérieurement à l’appel à pthread_cond_wait corres-\npondant (c’est-à-dire si aucun thread n’est réveillé), c’est qu’il y a vraisemblablement un problème dans le\nprogramme.\nLa fonction pthread_cond_broadcast débloque tous les threads attendant la condition passée en paramètre.",
+  "id": "pthread_cond_signal"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_condattr_init",
+   "pthread_condattr_destroy"
+  ],
+  "summary": "initialise ou détruit des attributs de condition",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.8",
+  "section_title": "Attributs de conditions",
+  "page": 78,
+  "raw": "  #include <pthread.h>\n  int p t h r e a d_ condat tr_in it ( pthread_condattr_t * attr )\n  int p t h r e a d _ co n d at t r _ de s t ro y ( pthread_condattr_t * attr )\nLa fonction pthread_condattr_init initialise un objet de type pthread_condattr_t avec les attributs par\ndéfaut. Dès lors, les attributs peuvent être modifiés avec les autres fonctions de cette section.\nLa fonction pthread_condattr_destroy sert à détruire l’objet de type pthread_condattr_t lorsqu’il n’est plus\nutilisé (i.e. lorsque les conditions ont été initialisées avec pthread_cond_init).",
+  "id": "pthread_condattr_init"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_rwlock_init",
+   "pthread_rwlock_destroy"
+  ],
+  "summary": "initialise ou détruit un verrou lecteurs/écrivains",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.9",
+  "section_title": "Verrous lecteurs/écrivains",
+  "page": 79,
+  "raw": "  #include <pthread.h>\n  int pt h re a d_rwlock_init ( pthread_rwlock_t * lock , const pthread_rwlockattr_t * attr )\n  int p t h r e a d_r wl ock _d est roy ( pthread_rwlock_t * lock )\nLa fonction pthread_rwlock_init initialise le verrou lecteurs/écrivains par le paramètre lock. Le paramètre\nattr indique les attributs éventuels du verrou, ou vaut NULL si les attributs par défaut doivent être utilisés.\nLa fonction pthread_rwlock_destroy détruit le verrou spécifié.",
+  "id": "pthread_rwlock_init"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_rwlock_rdlock",
+   "pthread_rwlock_tryrdlock"
+  ],
+  "summary": "accès pour un lecteur",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.9",
+  "section_title": "Verrous lecteurs/écrivains",
+  "page": 79,
+  "raw": "  #include <pthread.h>\n  int p t h r e a d_ rwlock _rdlo ck ( pthread_rwlock_t * lock )\n  int p t h r e a d _ rw l o ck _ t r yr d l oc k ( pthread_rwlock_t * lock )\nLa fonction pthread_rwlock_rdlock permet l’accès à une zone partagée entre de multiples lecteurs et écri-\nvains. Plus précisément, le thread est autorisé à accéder à la zone si aucun écrivain n’a demandé l’accès à la\nzone (c’est-à-dire y accède actuellement ou est bloqué en attendant que les lecteurs aient libéré la zone).\nLa fonction pthread_rwlock_tryrdlock tente de réaliser cet accès sans attendre. Si l’opération n’est pas pos-\nsible, cette fonction retourne une erreur EBUSY.",
+  "id": "pthread_rwlock_rdlock"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_rwlock_wrlock",
+   "pthread_rwlock_trywrlock"
+  ],
+  "summary": "accès pour un écrivain",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.9",
+  "section_title": "Verrous lecteurs/écrivains",
+  "page": 79,
+  "raw": "  #include <pthread.h>\n  int p t h r e a d_ rwlock _wrlo ck ( pthread_rwlock_t * lock )\n  int p t h r e a d _ rw l o ck _ t r yw r l oc k ( pthread_rwlock_t * lock )\nLa fonction pthread_rwlock_wrlock permet l’accès à une zone partagée entre de multiples lecteurs et écri-\nvains. Plus précisément, le thread est autorisé à accéder à la zone si aucun autre thread (lecteur ou écrivain)\nn’a demandé l’accès à la zone.\nLa fonction pthread_rwlock_trywrlock tente de réaliser cet accès sans attendre. Si l’opération n’est pas pos-\nsible, cette fonction retourne une erreur EBUSY.",
+  "id": "pthread_rwlock_wrlock"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_rwlock_unlock"
+  ],
+  "summary": "libère l’accès à un verrou lecteurs/écrivains",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.9",
+  "section_title": "Verrous lecteurs/écrivains",
+  "page": 79,
+  "raw": "  #include <pthread.h>\n  int p t h r e a d_ rwlock _unlo ck ( pthread_rwlock_t * lock )\nCette fonction libère le verrou lecteurs/écrivains, c’est-à-dire libère l’accès à la zone de mémoire partagée entre\nde multiples lecteurs et écrivains.",
+  "id": "pthread_rwlock_unlock"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_rwlockattr_init",
+   "pthread_rwlockattr_destroy"
+  ],
+  "summary": "initialise ou détruit un attribut de verrou",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.10",
+  "section_title": "Attributs de verrous lecteurs/écrivains",
+  "page": 80,
+  "raw": "lecteurs/écrivains\n  #include <pthread.h>\n  int p t h r e a d _r wl oc k at tr _ in it ( pthread_rwlockattr_t * attr )\n  int p t h r e a d _ r w l o c k a t t r _ d e s t r o y ( pthread_rwlockattr_t * attr )\nLa fonction pthread_rwlockattr_init initialise un objet de type pthread_rwlockattr_t avec les attributs par\ndéfaut. Dès lors, les attributs peuvent être modifiés avec les autres fonctions de cette section.\nLa fonction pthread_rwlockattr_destroy sert à détruire l’objet de type pthread_rwlockattr_t lorsqu’il n’est\nplus utilisé (i.e. lorsque les verrous ont été initialisés avec pthread_rwlock_init).",
+  "id": "pthread_rwlockattr_init"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_rwlockattr_getpshared",
+   "pthread_rwlockattr_setpshared"
+  ],
+  "summary": "attribut de partage entre",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.10",
+  "section_title": "Attributs de verrous lecteurs/écrivains",
+  "page": 80,
+  "raw": "processus\n  #include <pthread.h>\n  int p t h r e a d _ r w l o c k a t t r _ g e t p s h a r e d ( const pthread_rwlockattr_t * attr , int * val )\n  int p t h r e a d _ r w l o c k a t t r _ s e t p s h a r e d ( pthread_rwlockattr_t * attr , int val )\nCes fonctions récupèrent ou modifient l’attribut « partage entre processus » qui sera positionné lors de la\ncréation du nouveau verrou. Le paramètre val peut prendre les valeurs suivantes :\n   — PTHREAD_PROCESS_SHARED : le verrou lecteurs/écrivains est partagé entre les threads de plusieurs pro-\n     cessus (si la zone de mémoire correspondant au verrou se situe par exemple dans un segment de mé-\n     moire partagée) ;\n   — PTHREAD_PROCESS_PRIVATE : le verrou n’est accessible qu’aux threads du processus courant.",
+  "id": "pthread_rwlockattr_getpshared"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_barrier_init",
+   "pthread_barrier_destroy"
+  ],
+  "summary": "initialise ou détruit une barrière",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.11",
+  "section_title": "Barrières",
+  "page": 80,
+  "raw": "  #include <pthread.h>\n  int p t h r e a d_barrier_init ( pthread_barrier_t * barriere ,\n                                           const p thread _barri eratt r_t * attr , unsigned int nb )\n  int p t h r e a d _b ar ri e r_ de s tr oy ( pthread_barrier_t * barriere )\nLa fonction pthread_barrier_init initialise la barrière spécifiée par le paramètre barriere. Le paramètre\nattr indique les attributs éventuels de la barrière, ou vaut NULL si les attributs par défaut doivent être utilisés.\nEnfin, le paramètre nb indique le nombre de threads à synchroniser.\nLa fonction pthread_barrier_destroy détruit la barrière spécifiée.",
+  "id": "pthread_barrier_init"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_barrier_wait"
+  ],
+  "summary": "attendre le franchissement de la barrière",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.11",
+  "section_title": "Barrières",
+  "page": 80,
+  "raw": "  #include <pthread.h>\n  int p t h r e a d_barrier_wait ( pthread_barrier_t * barriere )\nLa fonction pthread_barrier_wait met le thread en attente. Lorsque les n (nombre indiqué lors de la création\nde la barrière) threads ont tous appelé cette fonction, elle cesse l’attente, et les n threads peuvent alors reprendre\nleur exécution. La barrière est alors réinitialisée et peut servir à nouveau.\nLorsque tout se passe bien, la valeur de retour est PTHREAD_BARRIER_SERIAL_THREAD pour l’un des threads et 0\npour les n − 1 autres (ce qui permet à un des threads de jouer un rôle particulier comme celui de coordinateur\npar exemple). Sinon, un code d’erreur est renvoyé.",
+  "id": "pthread_barrier_wait"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_barrierattr_init",
+   "pthread_barrierattr_destroy"
+  ],
+  "summary": "initialise ou détruit un attribut de barrière",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.12",
+  "section_title": "Attributs de barrière",
+  "page": 81,
+  "raw": "  #include <pthread.h>\n  int p t h r e a d _ ba r r ie r a t tr _ i ni t ( pthre ad_ba rriera ttr_t * attr )\n  int p t h r e a d _ b a r r i e r a t t r _ d e s t r o y ( pthre ad_bar riera ttr_t * attr )\nLa fonction pthread_barrierattr_init initialise un objet de type pthread_barrierattr_t avec les attributs\npar défaut. Dès lors, les attributs peuvent être modifiés avec les autres fonctions de cette section.\nLa fonction pthread_barrierattr_destroy sert à détruire l’objet de type pthread_barrierattr_t lorsqu’il\nn’est plus utilisé (i.e. lorsque les barrières ont été initialisées avec pthread_barrier_init).",
+  "id": "pthread_barrierattr_init"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_barrierattr_getpshared",
+   "pthread_barrierattr_setpshared"
+  ],
+  "summary": "attribut de partage entre",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.12",
+  "section_title": "Attributs de barrière",
+  "page": 81,
+  "raw": "processus\n  #include <pthread.h>\n  int p t h r e a d _ b a r r i e r a t t r _ g e t p s h a r e d ( const pth read_ barrie rattr _t * attr , int * val )\n  int p t h r e a d _ b a r r i e r a t t r _ s e t p s h a r e d ( p threa d_barr ierat tr_t * attr , int val )\nCes fonctions récupèrent ou modifient l’attribut « partage entre processus » qui sera positionné lors de la\ncréation de la nouvelle barrière. Le paramètre val peut prendre les valeurs suivantes :\n   — PTHREAD_PROCESS_SHARED : la barrière est partagée entre les threads de plusieurs processus (si la zone\n     de mémoire correspondant à la barrière se situe par exemple dans un segment de mémoire partagée) ;\n   — PTHREAD_PROCESS_PRIVATE : la barrière n’est accessible qu’aux threads du processus courant.",
+  "id": "pthread_barrierattr_getpshared"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_key_create",
+   "pthread_key_delete"
+  ],
+  "summary": "crée ou supprime une clef",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.13",
+  "section_title": "Données spécifiques de threads",
+  "page": 81,
+  "raw": "  #include <pthread.h>\n  int p th re ad_key_create ( pthread_key_t * clef , void (* destructeur ) ( void *))\n  int p th re ad_key_delete ( pthread_key_t clef )\nLa fonction pthread_key_create crée une clef, la stocke à l’adresse pointée par clef, et lui associe la va-\nleur NULL pour l’ensemble des threads. La fonction destructeur est appelée lorsque le thread se termine\navec comme unique argument la valeur associée à la clef. Cette fonction n’est pas appelée si le paramètre\ndestructeur vaut NULL ou si la donnée associée à la clef vaut NULL.\nLa fonction pthread_key_delete supprime la clef, qui n’est alors plus visible dans aucun des threads. Comme\nla fonction destructeur précisée à la création n’est pas appelée, l’application doit s’assurer que toutes les zones\nde mémoire allouées dynamiquement dans les divers threads pour cette clef doivent avoir été désallouées.",
+  "id": "pthread_key_create"
+ },
+ {
+  "kind": "pthread",
+  "names": [
+   "pthread_getspecific",
+   "pthread_setspecific"
+  ],
+  "summary": "donnée du thread associée à une clef",
+  "chapter": 3,
+  "chapter_title": "Threads POSIX",
+  "section": "3.13",
+  "section_title": "Données spécifiques de threads",
+  "page": 81,
+  "raw": "  #include <pthread.h>\n  void * p t hr ead_getspecific ( pthread_key_t clef )\n  int pt h re a d_setspecific ( pthread_key_t clef , const void * val )\nCes fonctions récupèrent ou mémorisent la valeur associée au paramètre clef.",
+  "id": "pthread_getspecific"
+ }
+]

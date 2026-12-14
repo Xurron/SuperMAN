@@ -1,0 +1,3578 @@
+{
+ "entries": [
+  {
+   "id": "access",
+   "names": [
+    "access"
+   ],
+   "kind": "syscall",
+   "summary": "détermine l’accessibilité d’un fichier",
+   "section": "1.4",
+   "page": 12,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "access",
+     "declaration": "int access(const char *chemin, int motif);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin d’accès du fichier à tester"
+      },
+      {
+       "name": "motif",
+       "type": "int",
+       "description": "motif binaire : combinaison (|) de R_OK, W_OK, X_OK, ou F_OK seul"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 si l’accès est permis",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `access` vérifie l’accessibilité du fichier en comparant le motif binaire avec les protections du fichier. La comparaison est réalisée avec les identificateurs d’utilisateur et de groupe **réels** et non avec les identificateurs effectifs.\n\nLe motif binaire est construit à partir des bits du tableau ci-dessous.\n\nPar exemple, `access(\"toto\",R_OK|W_OK)` teste à la fois l’accessibilité en lecture et en écriture au fichier de nom toto.\n\nCette primitive renvoie 0 si l’accès est permis ou -1 en cas d’erreur.",
+   "tables": [
+    {
+     "title": "Bits du motif",
+     "columns": [
+      "Constante",
+      "Valeur",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "R_OK",
+       "04",
+       "lecture"
+      ],
+      [
+       "W_OK",
+       "02",
+       "écriture"
+      ],
+      [
+       "X_OK",
+       "01",
+       "exécution"
+      ],
+      [
+       "F_OK",
+       "00",
+       "vérifier que le fichier existe"
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Utilise les identifiants réels (uid/gid) et non effectifs : utile dans un programme set-uid."
+   ],
+   "see_also": [
+    "stat",
+    "chmod",
+    "open"
+   ],
+   "examples": [
+    {
+     "title": "Tester lecture et écriture sur un fichier",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    const char *chemin = argc > 1 ? argv[1] : \"toto\";\n\n    if (access(chemin, F_OK) == -1) {\n        perror(chemin);\n        return 1;\n    }\n    if (access(chemin, R_OK | W_OK) == 0)\n        printf(\"%s : lecture et écriture autorisées\\n\", chemin);\n    else\n        printf(\"%s : accès refusé\\n\", chemin);\n    return 0;\n}\n",
+     "explanation": "On vérifie d’abord l’existence (F_OK), puis les deux droits en une fois grâce au OU binaire.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "accès",
+    "droits",
+    "permission",
+    "permissions",
+    "existe",
+    "exists",
+    "readable",
+    "lisible",
+    "R_OK",
+    "W_OK",
+    "X_OK",
+    "F_OK"
+   ]
+  },
+  {
+   "id": "chmod",
+   "names": [
+    "chmod"
+   ],
+   "kind": "syscall",
+   "summary": "change les protections d’un fichier",
+   "section": "1.4",
+   "page": 12,
+   "headers": [
+    "sys/stat.h"
+   ],
+   "prototypes": [
+    {
+     "name": "chmod",
+     "declaration": "int chmod(const char *chemin, mode_t mode);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin d’accès du fichier"
+      },
+      {
+       "name": "mode",
+       "type": "mode_t",
+       "description": "motif binaire des droits (combinaison de S_I*, ou valeur octale)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de modification réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `chmod` change les droits d’accès d’un fichier, suivant le motif binaire contenu dans `mode` (voir le tableau ci-dessous).\n\nPar exemple, `chmod(\"toto\",S_IRUSR|S_IWUSR|S_IRGRP)` est équivalent à `chmod(\"toto\",0640)`. Toutefois, l’usage des valeurs numériques est tellement répandu que POSIX a exceptionnellement normalisé ces valeurs.\n\nSeul le propriétaire du fichier (ou le super-utilisateur) a le droit de modifier les droits d’accès d’un fichier.\n\nCette primitive renvoie 0 en cas de modification réussie ou -1 en cas d’erreur.",
+   "tables": [
+    {
+     "title": "Bits de mode",
+     "columns": [
+      "Constante",
+      "Valeur",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "S_ISUID",
+       "04000",
+       "bit set user id"
+      ],
+      [
+       "S_ISGID",
+       "02000",
+       "bit set group id"
+      ],
+      [
+       "S_ISVTX",
+       "01000",
+       "bit sticky bit"
+      ],
+      [
+       "S_IRWXU",
+       "00700",
+       "droits pour le propriétaire"
+      ],
+      [
+       "S_IRUSR",
+       "00400",
+       "lecture pour le propriétaire"
+      ],
+      [
+       "S_IWUSR",
+       "00200",
+       "écriture pour le propriétaire"
+      ],
+      [
+       "S_IXUSR",
+       "00100",
+       "exécution pour le propriétaire"
+      ],
+      [
+       "S_IRWXG",
+       "00070",
+       "lecture, écriture et exécution pour le groupe"
+      ],
+      [
+       "S_IRGRP",
+       "00040",
+       "lecture pour le groupe"
+      ],
+      [
+       "S_IWGRP",
+       "00020",
+       "écriture pour le groupe"
+      ],
+      [
+       "S_IXGRP",
+       "00010",
+       "exécution pour le groupe"
+      ],
+      [
+       "S_IRWXO",
+       "00007",
+       "lecture, écriture et exécution pour les autres"
+      ],
+      [
+       "S_IROTH",
+       "00004",
+       "lecture pour les autres"
+      ],
+      [
+       "S_IWOTH",
+       "00002",
+       "écriture pour les autres"
+      ],
+      [
+       "S_IXOTH",
+       "00001",
+       "exécution pour les autres"
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "access",
+    "stat",
+    "mkdir",
+    "open",
+    "chown"
+   ],
+   "examples": [
+    {
+     "title": "Rendre un fichier lisible/écrivable par son propriétaire seulement",
+     "code": "#include <stdio.h>\n#include <sys/stat.h>\n\nint main(int argc, char *argv[])\n{\n    const char *chemin = argc > 1 ? argv[1] : \"toto\";\n\n    /* équivalent à 0640 */\n    if (chmod(chemin, S_IRUSR | S_IWUSR | S_IRGRP) == -1) {\n        perror(chemin);\n        return 1;\n    }\n    printf(\"%s : droits fixés à 0640\\n\", chemin);\n    return 0;\n}\n",
+     "explanation": "Les constantes symboliques sont combinées par OU binaire ; 0640 donne le même résultat.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "chmod",
+    "droits",
+    "permissions",
+    "protection",
+    "mode",
+    "octal",
+    "setuid",
+    "sticky",
+    "S_IRUSR",
+    "change mode",
+    "rwx"
+   ]
+  },
+  {
+   "id": "chown",
+   "names": [
+    "chown",
+    "lchown"
+   ],
+   "kind": "syscall",
+   "summary": "change le propriétaire d’un fichier",
+   "section": "1.4",
+   "page": 13,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "chown",
+     "declaration": "int chown(const char *chemin, uid_t proprietaire, gid_t groupe);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin d’accès du fichier"
+      },
+      {
+       "name": "proprietaire",
+       "type": "uid_t",
+       "description": "nouvel identifiant de propriétaire, ou -1 pour ne pas le changer"
+      },
+      {
+       "name": "groupe",
+       "type": "gid_t",
+       "description": "nouvel identifiant de groupe, ou -1 pour ne pas le changer"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de modification réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "lchown",
+     "declaration": "int lchown(const char *chemin, uid_t proprietaire, gid_t groupe);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin d’accès du fichier"
+      },
+      {
+       "name": "proprietaire",
+       "type": "uid_t",
+       "description": "nouvel identifiant de propriétaire, ou -1 pour ne pas le changer"
+      },
+      {
+       "name": "groupe",
+       "type": "gid_t",
+       "description": "nouvel identifiant de groupe, ou -1 pour ne pas le changer"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de modification réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `chown` change le propriétaire et le groupe d’un fichier. Seul le propriétaire d’un fichier (ou le super utilisateur) peut changer ces informations. Passer -1 pour le propriétaire ou pour le groupe indique de ne pas changer la valeur.\n\nLorsque le chemin passé est un lien symbolique, `chown` modifie le fichier référencé par le lien, alors que `lchown` modifie le lien lui-même.\n\nCes primitives renvoient 0 en cas de modification réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "chmod",
+    "symlink",
+    "stat"
+   ],
+   "examples": [
+    {
+     "title": "Changer le groupe d’un fichier sans toucher au propriétaire",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 3) {\n        fprintf(stderr, \"usage : %s fichier gid\\n\", argv[0]);\n        return 1;\n    }\n    /* (uid_t)-1 : propriétaire inchangé */\n    if (chown(argv[1], (uid_t)-1, (gid_t)atoi(argv[2])) == -1) {\n        perror(\"chown\");\n        return 1;\n    }\n    return 0;\n}\n",
+     "explanation": "Le propriétaire reste inchangé car on passe -1 ; seul le groupe est modifié.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "chown",
+    "lchown",
+    "propriétaire",
+    "owner",
+    "groupe",
+    "group",
+    "uid",
+    "gid",
+    "lien symbolique",
+    "symlink",
+    "changer le propriétaire"
+   ]
+  },
+  {
+   "id": "close",
+   "names": [
+    "close"
+   ],
+   "kind": "syscall",
+   "summary": "ferme un fichier",
+   "section": "1.4",
+   "page": 13,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "close",
+     "declaration": "int close(int desc);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur de fichier à fermer"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de fermeture réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `close` ferme le fichier associé au descripteur `desc`, obtenu par `open`, `creat`, `dup`, `fcntl` ou `pipe`.\n\nCette primitive renvoie 0 en cas de modification réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "open",
+    "creat",
+    "dup",
+    "fcntl",
+    "pipe"
+   ],
+   "examples": [
+    {
+     "title": "Ouvrir puis fermer un fichier",
+     "code": "#include <fcntl.h>\n#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int fd = open(\"/etc/hostname\", O_RDONLY);\n    if (fd == -1) {\n        perror(\"open\");\n        return 1;\n    }\n    if (close(fd) == -1) {\n        perror(\"close\");\n        return 1;\n    }\n    puts(\"fichier fermé\");\n    return 0;\n}\n",
+     "explanation": "On vérifie aussi le résultat de `close`, qui peut échouer (ex. erreur différée d’écriture).",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "close",
+    "fermer",
+    "fermeture",
+    "descripteur",
+    "file descriptor",
+    "fd",
+    "fichier ouvert",
+    "libérer"
+   ]
+  },
+  {
+   "id": "creat",
+   "names": [
+    "creat"
+   ],
+   "kind": "syscall",
+   "summary": "crée et ouvre un fichier",
+   "section": "1.4",
+   "page": 13,
+   "headers": [
+    "sys/stat.h",
+    "fcntl.h"
+   ],
+   "prototypes": [
+    {
+     "name": "creat",
+     "declaration": "int creat(const char *chemin, mode_t mode);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin du fichier à créer"
+      },
+      {
+       "name": "mode",
+       "type": "mode_t",
+       "description": "droits initiaux du fichier (voir chmod), modifiés par le umask"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "descripteur de fichier ouvert en écriture",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `creat` était autrefois une primitive utilisée pour créer un nouveau fichier et l’ouvrir en écriture. Elle est aujourd’hui redondante avec `open`.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Redondante avec open : préférer open avec O_WRONLY|O_CREAT|O_TRUNC."
+   ],
+   "see_also": [
+    "open",
+    "close",
+    "chmod"
+   ],
+   "examples": [
+    {
+     "title": "creat équivalent à open",
+     "code": "#include <fcntl.h>\n#include <stdio.h>\n#include <sys/stat.h>\n#include <unistd.h>\n\nint main(void)\n{\n    /* creat(chemin, mode) équivaut à : */\n    int fd = open(\"nouveau.txt\", O_WRONLY | O_CREAT | O_TRUNC, 0644);\n    if (fd == -1) {\n        perror(\"open\");\n        return 1;\n    }\n    close(fd);\n    return 0;\n}\n",
+     "explanation": "`creat` est redondant : on utilise directement `open` avec `O_WRONLY|O_CREAT|O_TRUNC`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "creat",
+    "créer un fichier",
+    "create file",
+    "nouveau fichier",
+    "O_CREAT",
+    "O_TRUNC",
+    "obsolète",
+    "open"
+   ]
+  },
+  {
+   "id": "dup",
+   "names": [
+    "dup",
+    "dup2"
+   ],
+   "kind": "syscall",
+   "summary": "duplique un descripteur de fichier",
+   "section": "1.4",
+   "page": 13,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "dup",
+     "declaration": "int dup(int ancien);",
+     "params": [
+      {
+       "name": "ancien",
+       "type": "int",
+       "description": "descripteur à dupliquer"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nouveau descripteur (non négatif), le plus petit disponible",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "dup2",
+     "declaration": "int dup2(int ancien, int nouveau);",
+     "params": [
+      {
+       "name": "ancien",
+       "type": "int",
+       "description": "descripteur à dupliquer"
+      },
+      {
+       "name": "nouveau",
+       "type": "int",
+       "description": "numéro du descripteur à affecter ; s’il référençait un fichier ouvert, celui-ci est d’abord fermé"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nouveau descripteur (non négatif)",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `dup` duplique le descripteur de fichier `ancien` (obtenu par `open`, `creat`, `dup`, `fcntl` ou `pipe`), et retourne le nouveau descripteur, partageant les caractéristiques suivantes avec l’original :\n\n- même fichier ouvert,\n- même offset dans le fichier,\n- même mode d’accès (lecture, écriture), et\n- même état de fichier (voir `fcntl`).\n\nLe nouveau descripteur retourné est le plus petit disponible, et est marqué comme préservé lors d’un `exec`.\n\nLa primitive `dup2` duplique le descripteur `ancien` et l’affecte au descripteur `nouveau`. Si le descripteur `nouveau` référençait un fichier ouvert, celui-ci est d’abord fermé.\n\nCes primitives renvoient le nouveau descripteur de fichier (non négatif) en cas de duplication réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "open",
+    "fcntl",
+    "pipe",
+    "exec",
+    "close"
+   ],
+   "examples": [
+    {
+     "title": "Rediriger la sortie standard vers un fichier",
+     "code": "#include <fcntl.h>\n#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int fd = open(\"sortie.txt\", O_WRONLY | O_CREAT | O_TRUNC, 0644);\n    if (fd == -1) {\n        perror(\"open\");\n        return 1;\n    }\n    if (dup2(fd, STDOUT_FILENO) == -1) {\n        perror(\"dup2\");\n        return 1;\n    }\n    close(fd);\n    printf(\"ceci va dans sortie.txt\\n\");\n    return 0;\n}\n",
+     "explanation": "`dup2` ferme la sortie standard puis la remplace par une copie de `fd`.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Sauvegarder un descripteur avec dup",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int copie = dup(STDOUT_FILENO);\n    if (copie == -1) {\n        perror(\"dup\");\n        return 1;\n    }\n    dprintf(copie, \"écrit via la copie du descripteur %d\\n\", copie);\n    close(copie);\n    return 0;\n}\n",
+     "explanation": "`dup` renvoie le plus petit descripteur libre, qui partage l’offset avec l’original.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "dup",
+    "dup2",
+    "dupliquer",
+    "duplicate",
+    "descripteur",
+    "file descriptor",
+    "redirection",
+    "redirect",
+    "stdout",
+    "rediriger la sortie"
+   ]
+  },
+  {
+   "id": "fcntl",
+   "names": [
+    "fcntl"
+   ],
+   "kind": "syscall",
+   "summary": "contrôle un fichier ouvert",
+   "section": "1.4",
+   "page": 14,
+   "headers": [
+    "fcntl.h"
+   ],
+   "prototypes": [
+    {
+     "name": "fcntl",
+     "declaration": "int fcntl(int desc, int cmd, ...);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur de fichier ouvert"
+      },
+      {
+       "name": "cmd",
+       "type": "int",
+       "description": "commande : F_DUPFD, F_GETFD, F_SETFD, F_GETFL, F_SETFL, F_GETLK, F_SETLK ou F_SETLKW"
+      },
+      {
+       "name": "...",
+       "type": "",
+       "description": "troisième argument selon la commande : int (F_SETFD, F_SETFL, F_DUPFD) ou pointeur sur struct flock (F_GETLK, F_SETLK, F_SETLKW)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "valeur dépendant de l’action, toujours non négative",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `fcntl` fournit un moyen d’agir sur des fichiers ouverts par l’intermédiaire de `desc` (obtenu par `open`, `creat`, `dup`, `fcntl` ou `pipe`).\n\nLes principales commandes disponibles sont :\n\n- `F_DUPFD` : renvoie un nouveau descripteur de fichier, de manière comparable à `dup`.\n- `F_GETFD` : renvoie les flags associés au descripteur. Le seul flag défini par POSIX est `FD_CLOEXEC` (voir `O_CLOEXEC` avec `open`, page 16).\n- `F_SETFD` : modifie les flags associés au descripteur à partir du troisième argument (de type int). Comme pour `F_GETFD`, le seul flag défini par POSIX est `FD_CLOEXEC`.\n- `F_GETFL` : renvoie les flags associés au fichier, voir ci-dessous.\n- `F_SETFL` : modifie les flags associés au fichier à partir du troisième argument (de type int), voir ci-dessous.\n- `F_GETLK` : lit le premier verrou qui bloque l’accès à la portion de fichier décrite par le troisième argument (de type pointeur sur `struct flock`), et retourne ses caractéristiques à la place.\n- `F_SETLK` : pose (ou annule) un verrou sur une portion du fichier, décrite par le troisième argument (de type pointeur sur `struct flock`). Si le verrou ne peut être modifié immédiatement, `fcntl` renvoie -1.\n- `F_SETLKW` : pose (ou annule) un verrou sur une portion du fichier, décrite par le troisième argument (de type pointeur sur `struct flock`). Si le verrou ne peut être modifié immédiatement, `fcntl` attend que le verrou précédent soit libéré.\n\nLes flags du fichier qui peuvent être lus avec `F_GETFL` ou modifiés avec `F_SETFL` sont ceux utilisés avec `open` (page 16), à l’exception pour la modification du sens d’ouverture et des flags utilisés pour la création (`O_CREAT`, `O_TRUNC` ou `O_EXCL`).\n\nLes verrous utilisés avec `F_GETLK`, `F_SETLK` ou `F_SETLKW` sont décrits par une structure `flock`, dont les champs sont donnés ci-dessous.\n\nLa valeur retournée par `fcntl` dépend de l’action, mais est toujours non négative en cas de réussite, ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [
+    {
+     "name": "struct flock",
+     "fields": [
+      {
+       "type": "short",
+       "name": "l_type",
+       "description": "F_RDLCK, F_WRLCK ou F_UNLCK"
+      },
+      {
+       "type": "short",
+       "name": "l_whence",
+       "description": "origine du déplacement : SEEK_SET, SEEK_CUR ou SEEK_END (voir lseek, page 15)"
+      },
+      {
+       "type": "off_t",
+       "name": "l_start",
+       "description": "déplacement relatif en octets du début de la zone verrouillée (voir lseek)"
+      },
+      {
+       "type": "off_t",
+       "name": "l_len",
+       "description": "taille de la zone verrouillée, ou tout le fichier si 0"
+      },
+      {
+       "type": "pid_t",
+       "name": "l_pid",
+       "description": "processus ayant le verrou (F_GETLK)"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "open",
+    "dup",
+    "lseek",
+    "lockf",
+    "close"
+   ],
+   "examples": [
+    {
+     "title": "Passer un descripteur en mode non bloquant",
+     "code": "#include <fcntl.h>\n#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int flags = fcntl(STDIN_FILENO, F_GETFL);\n    if (flags == -1) {\n        perror(\"fcntl F_GETFL\");\n        return 1;\n    }\n    if (fcntl(STDIN_FILENO, F_SETFL, flags | O_NONBLOCK) == -1) {\n        perror(\"fcntl F_SETFL\");\n        return 1;\n    }\n    puts(\"entrée standard en mode non bloquant\");\n    return 0;\n}\n",
+     "explanation": "On lit les flags avec `F_GETFL`, on ajoute `O_NONBLOCK`, puis on les réécrit avec `F_SETFL`.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Poser un verrou exclusif sur tout un fichier",
+     "code": "#include <fcntl.h>\n#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int fd = open(\"verrou.txt\", O_RDWR | O_CREAT, 0644);\n    if (fd == -1) {\n        perror(\"open\");\n        return 1;\n    }\n    struct flock v = { .l_type = F_WRLCK, .l_whence = SEEK_SET, .l_start = 0, .l_len = 0 };\n    if (fcntl(fd, F_SETLKW, &v) == -1) {\n        perror(\"fcntl F_SETLKW\");\n        return 1;\n    }\n    puts(\"verrou posé\");\n    v.l_type = F_UNLCK;\n    fcntl(fd, F_SETLK, &v);\n    close(fd);\n    return 0;\n}\n",
+     "explanation": "`l_len` à 0 verrouille tout le fichier ; `F_SETLKW` attend que le verrou soit libre.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "fcntl",
+    "verrou",
+    "lock",
+    "flock",
+    "FD_CLOEXEC",
+    "close-on-exec",
+    "O_NONBLOCK",
+    "non bloquant",
+    "F_SETFL",
+    "F_GETFL",
+    "F_DUPFD",
+    "F_SETLK",
+    "F_SETLKW",
+    "record locking"
+   ]
+  },
+  {
+   "id": "poll",
+   "names": [
+    "poll"
+   ],
+   "kind": "syscall",
+   "summary": "attente d’un événement sur un descripteur",
+   "section": "1.4",
+   "page": 14,
+   "headers": [
+    "poll.h"
+   ],
+   "prototypes": [
+    {
+     "name": "poll",
+     "declaration": "int poll(struct pollfd *fdtab, nfds_t nb, int delai);",
+     "params": [
+      {
+       "name": "fdtab",
+       "type": "struct pollfd *",
+       "description": "tableau des descripteurs à surveiller"
+      },
+      {
+       "name": "nb",
+       "type": "nfds_t",
+       "description": "nombre d’éléments du tableau fdtab"
+      },
+      {
+       "name": "delai",
+       "type": "int",
+       "description": "délai maximal en millisecondes ; 0 : retour immédiat ; négatif : attente non bornée"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nombre de descripteurs pour lesquels un événement a été détecté, 0 si le délai est atteint sans événement",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `poll` attend un événement sur au moins un des `nb` descripteurs indiqués par le tableau `fdtab`.\n\nUn événement correspond généralement à un descripteur devenu prêt à émettre ou recevoir une donnée. Les descripteurs concernés sont le plus souvent associés à des tubes, des périphériques ou des sockets, où les lectures ou écritures peuvent être bloquantes. Cette primitive est similaire à `select` (voir page 36).\n\nLa primitive `poll` peut se terminer parce qu’un descripteur est prêt, parce qu’un signal l’interrompt ou parce que le délai indiqué par le paramètre `delai` (exprimé en millisecondes) est atteint. Si le délai est nul, `poll` retourne immédiatement. Si le délai est négatif, l’attente n’est alors pas bornée.\n\nLa structure `pollfd` utilisée pour indiquer un descripteur à surveiller possède les champs indiqués ci-dessous.\n\nPour utiliser `poll`, il faut indiquer le descripteur avec le champ `fd` ainsi que le ou les événements à surveiller (cf. tableau ci-dessous) avec le champ `events`. La primitive `poll` indique en sortie dans le champ `revents` les événements qu’elle a détectés.\n\nLes événements (en entrée ou en sortie) sont indiqués par la combinaison des bits du tableau ci-dessous.\n\nEn cas de succès, `poll` renvoie le nombre de descripteurs pour lesquels un événement a été détecté. Si le délai est atteint sans événement, la valeur 0 est renvoyée. Enfin, la valeur -1 est renvoyée en cas d’erreur.",
+   "tables": [
+    {
+     "title": "Événements de poll",
+     "columns": [
+      "Constante",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "POLLIN",
+       "descripteur disposant de données prêtes à lire"
+      ],
+      [
+       "POLLRDNORM",
+       "descripteur disposant de données normales prêtes à lire"
+      ],
+      [
+       "POLLRDBAND",
+       "descripteur disposant de données prioritaires prêtes à lire"
+      ],
+      [
+       "POLLPRI",
+       "descripteur disposant de données hautement prioritaires prêtes à lire"
+      ],
+      [
+       "POLLOUT",
+       "descripteur prêt à recevoir des données"
+      ],
+      [
+       "POLLWRNORM",
+       "descripteur prêt à recevoir des données normales"
+      ],
+      [
+       "POLLWRBAND",
+       "descripteur prêt à recevoir des données prioritaires"
+      ],
+      [
+       "POLLERR",
+       "poll a détecté une erreur"
+      ],
+      [
+       "POLLHUP",
+       "poll a détecté que le périphérique a été déconnecté"
+      ],
+      [
+       "POLLNVAL",
+       "poll a détecté un numéro de descripteur invalide"
+      ]
+     ]
+    }
+   ],
+   "structs": [
+    {
+     "name": "struct pollfd",
+     "fields": [
+      {
+       "type": "int",
+       "name": "fd",
+       "description": "numéro du descripteur"
+      },
+      {
+       "type": "short",
+       "name": "events",
+       "description": "événements à surveiller (en entrée de poll)"
+      },
+      {
+       "type": "short",
+       "name": "revents",
+       "description": "événements détectés (en sortie de poll)"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "select",
+    "pipe",
+    "read",
+    "write"
+   ],
+   "examples": [
+    {
+     "title": "Attendre des données sur l’entrée standard avec délai",
+     "code": "#include <poll.h>\n#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    struct pollfd p = { .fd = STDIN_FILENO, .events = POLLIN };\n    int n = poll(&p, 1, 5000);\n    if (n == -1) {\n        perror(\"poll\");\n        return 1;\n    }\n    if (n == 0)\n        puts(\"délai de 5 s écoulé\");\n    else if (p.revents & POLLIN)\n        puts(\"des données sont prêtes à lire\");\n    return 0;\n}\n",
+     "explanation": "Le délai est en millisecondes ; `revents` indique ce qui s’est produit.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "poll",
+    "attente",
+    "wait",
+    "multiplexage",
+    "multiplexing",
+    "select",
+    "timeout",
+    "délai",
+    "POLLIN",
+    "POLLOUT",
+    "événement",
+    "pollfd",
+    "I/O multiplexing"
+   ]
+  },
+  {
+   "id": "getdirentries",
+   "names": [
+    "getdirentries"
+   ],
+   "kind": "syscall",
+   "summary": "lit des entrées dans un répertoire",
+   "section": "1.4",
+   "page": 15,
+   "headers": [
+    "dirent.h"
+   ],
+   "prototypes": [
+    {
+     "name": "getdirentries",
+     "declaration": "int getdirentries(int desc, struct direct *buf, int taille, off_t *offset);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur du répertoire ouvert par open"
+      },
+      {
+       "name": "buf",
+       "type": "struct direct *",
+       "description": "tableau de structures direct recevant les entrées"
+      },
+      {
+       "name": "taille",
+       "type": "int",
+       "description": "taille en octets de l’ensemble du tableau buf (au moins la taille du bloc du système de fichiers)"
+      },
+      {
+       "name": "offset",
+       "type": "off_t *",
+       "description": "reçoit en retour la position courante du bloc lu"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nombre d’octets transférés",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Attention : cette primitive n’étant pas spécifiée par POSIX, les fonctions `opendir`, `readdir` etc. de la bibliothèque doivent être utilisées de préférence (voir page 51). Cette primitive est uniquement citée ici comme exemple d’interface de bas niveau pour comprendre l’implémentation des fonctions de la famille `opendir`.\n\nCette primitive renvoie des entrées dans un répertoire dans une forme indépendante du format natif du répertoire ouvert par `open`. Les entrées sont placées dans un tableau de structures `direct`, chacune de ces structures contenant les champs décrits ci-dessous.\n\nLe nombre d’entrées dans le tableau `buf` est déduit de la taille en octets `taille` de l’ensemble du tableau `buf`. Cette taille doit être supérieure ou égale à la taille du bloc du système de fichiers.\n\nLe paramètre `offset` contient en retour la position courante du bloc lu.\n\nLa valeur de retour est le nombre d’octets transférés en cas d’opération réussie, -1 sinon.",
+   "tables": [],
+   "structs": [
+    {
+     "name": "struct direct",
+     "fields": [
+      {
+       "type": "unsigned long",
+       "name": "d_fileno",
+       "description": "numéro unique du fichier (exemple : numéro d’inode si le fichier est sur un disque local)"
+      },
+      {
+       "type": "unsigned short",
+       "name": "d_reclen",
+       "description": "longueur en octets de l’entrée dans le répertoire"
+      },
+      {
+       "type": "unsigned short",
+       "name": "d_namlen",
+       "description": "longueur en octets du nom, y compris le caractère nul terminal"
+      },
+      {
+       "type": "char",
+       "name": "d_name",
+       "description": "tableau de caractères de longueur MAXNAMELEN+1 contenant le nom, terminé par un caractère nul"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [
+    "Non spécifiée par POSIX : préférer opendir/readdir. Citée comme exemple d’interface de bas niveau."
+   ],
+   "see_also": [
+    "opendir",
+    "readdir",
+    "open"
+   ],
+   "examples": [
+    {
+     "title": "Usage historique et alternative moderne (opendir/readdir)",
+     "code": "#include <dirent.h>\n#include <stdio.h>\n\n/* getdirentries a disparu des en-têtes modernes de Linux :\n   on utilise opendir/readdir, qui reposent sur getdents. */\nint main(void)\n{\n    DIR *d = opendir(\".\");\n    if (d == NULL) {\n        perror(\"opendir\");\n        return 1;\n    }\n    struct dirent *e;\n    while ((e = readdir(d)) != NULL)\n        printf(\"%lu %s\\n\", (unsigned long)e->d_ino, e->d_name);\n    closedir(d);\n    return 0;\n}\n",
+     "explanation": "Équivalent moderne : `opendir`/`readdir`. L’appel historique serait `n = getdirentries(fd, buf, taille, &base);` (disparu des en-têtes modernes).",
+     "origin": "ajout",
+     "compiles": false
+    }
+   ],
+   "keywords": [
+    "getdirentries",
+    "répertoire",
+    "directory",
+    "entrées",
+    "readdir",
+    "opendir",
+    "getdents",
+    "bas niveau",
+    "low level",
+    "lister un répertoire",
+    "BSD"
+   ]
+  },
+  {
+   "id": "link",
+   "names": [
+    "link"
+   ],
+   "kind": "syscall",
+   "summary": "établit un nouveau lien sur un fichier",
+   "section": "1.4",
+   "page": 15,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "link",
+     "declaration": "int link(const char *chemin, const char *nouveauchemin);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin du fichier existant"
+      },
+      {
+       "name": "nouveauchemin",
+       "type": "const char *",
+       "description": "nom de la nouvelle entrée de répertoire (le nouveau lien)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de liaison réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `link` crée un nouveau lien physique (à ne pas confondre avec les liens symboliques, voir primitive `symlink` page 20) pour fichier existant de nom `chemin`. Le nouveau lien (la nouvelle entrée dans le répertoire) porte le nom `nouveauchemin`.\n\nCette primitive renvoie 0 en cas de liaison réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "symlink",
+    "unlink",
+    "rename"
+   ],
+   "examples": [
+    {
+     "title": "Créer un lien physique",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 3) {\n        fprintf(stderr, \"usage : %s existant nouveau\\n\", argv[0]);\n        return 1;\n    }\n    if (link(argv[1], argv[2]) == -1) {\n        perror(\"link\");\n        return 1;\n    }\n    return 0;\n}\n",
+     "explanation": "Les deux noms désignent ensuite le même fichier (même inode).",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "link",
+    "lien physique",
+    "hard link",
+    "lien dur",
+    "nouveau nom",
+    "inode",
+    "nlink",
+    "alias"
+   ]
+  },
+  {
+   "id": "lseek",
+   "names": [
+    "lseek"
+   ],
+   "kind": "syscall",
+   "summary": "déplace l’offset de lecture/écriture d’un fichier",
+   "section": "1.4",
+   "page": 15,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "lseek",
+     "declaration": "off_t lseek(int desc, off_t deplacement, int apartir);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur de fichier"
+      },
+      {
+       "name": "deplacement",
+       "type": "off_t",
+       "description": "déplacement en octets (peut être négatif)"
+      },
+      {
+       "name": "apartir",
+       "type": "int",
+       "description": "origine : SEEK_SET, SEEK_CUR ou SEEK_END"
+      }
+     ],
+     "returns": {
+      "type": "off_t",
+      "success": "nouvel offset",
+      "error": "-1 (plus exactement ((off_t)-1)) en cas d’erreur",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `lseek` déplace l’offset dans le fichier repéré par `desc` (obtenu par `open`, `creat`, `dup`, `fcntl` ou `pipe`). Le déplacement est régi par la valeur de `apartir` (voir le tableau ci-dessous).\n\nCette primitive renvoie le nouvel offset en cas de déplacement réussi ou -1 (plus exactement `((off_t)-1)`) en cas d’erreur.",
+   "tables": [
+    {
+     "title": "Valeurs de apartir",
+     "columns": [
+      "Constante",
+      "Valeur",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "SEEK_SET",
+       "0",
+       "à partir du début"
+      ],
+      [
+       "SEEK_CUR",
+       "1",
+       "à partir de la position courante"
+      ],
+      [
+       "SEEK_END",
+       "2",
+       "à partir de la fin"
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "open",
+    "read",
+    "write",
+    "fcntl"
+   ],
+   "examples": [
+    {
+     "title": "Obtenir la taille d’un fichier",
+     "code": "#include <fcntl.h>\n#include <stdio.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 2) {\n        fprintf(stderr, \"usage : %s fichier\\n\", argv[0]);\n        return 1;\n    }\n    int fd = open(argv[1], O_RDONLY);\n    if (fd == -1) {\n        perror(\"open\");\n        return 1;\n    }\n    off_t taille = lseek(fd, 0, SEEK_END);\n    if (taille == (off_t)-1) {\n        perror(\"lseek\");\n        return 1;\n    }\n    printf(\"%lld octets\\n\", (long long)taille);\n    close(fd);\n    return 0;\n}\n",
+     "explanation": "Se placer à la fin avec `SEEK_END` renvoie la taille en octets.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "lseek",
+    "offset",
+    "déplacement",
+    "seek",
+    "position",
+    "SEEK_SET",
+    "SEEK_CUR",
+    "SEEK_END",
+    "taille d’un fichier",
+    "file size",
+    "accès direct"
+   ]
+  },
+  {
+   "id": "mkdir",
+   "names": [
+    "mkdir"
+   ],
+   "kind": "syscall",
+   "summary": "crée un répertoire",
+   "section": "1.4",
+   "page": 16,
+   "headers": [
+    "sys/stat.h"
+   ],
+   "prototypes": [
+    {
+     "name": "mkdir",
+     "declaration": "int mkdir(const char *chemin, mode_t mode);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "nom du répertoire à créer"
+      },
+      {
+       "name": "mode",
+       "type": "mode_t",
+       "description": "protections initiales en binaire (voir chmod), modifiées par le umask"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de création réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `mkdir` crée le répertoire de nom `chemin`. Les protections initiales sont spécifiées en binaire avec l’argument `mode` (voir `chmod`).\n\nCette primitive renvoie 0 en cas de création réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "rmdir",
+    "chmod",
+    "stat"
+   ],
+   "examples": [
+    {
+     "title": "Créer un répertoire",
+     "code": "#include <stdio.h>\n#include <sys/stat.h>\n\nint main(int argc, char *argv[])\n{\n    const char *nom = argc > 1 ? argv[1] : \"nouveau_dossier\";\n\n    if (mkdir(nom, 0755) == -1) {\n        perror(nom);\n        return 1;\n    }\n    printf(\"répertoire %s créé\\n\", nom);\n    return 0;\n}\n",
+     "explanation": "Les droits 0755 sont filtrés par le umask du processus.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "mkdir",
+    "créer un répertoire",
+    "create directory",
+    "dossier",
+    "folder",
+    "répertoire",
+    "directory",
+    "mode"
+   ]
+  },
+  {
+   "id": "open",
+   "names": [
+    "open"
+   ],
+   "kind": "syscall",
+   "summary": "ouvre un fichier",
+   "section": "1.4",
+   "page": 16,
+   "headers": [
+    "sys/stat.h",
+    "fcntl.h"
+   ],
+   "prototypes": [
+    {
+     "name": "open",
+     "declaration": "int open(const char *chemin, int flags, ...);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin d’accès du fichier à ouvrir"
+      },
+      {
+       "name": "flags",
+       "type": "int",
+       "description": "un mode d’accès (O_RDONLY, O_WRONLY ou O_RDWR) combiné avec des bits O_*"
+      },
+      {
+       "name": "mode",
+       "type": "mode_t",
+       "description": "(3e argument, uniquement avec O_CREAT) protections du fichier créé (voir chmod)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "descripteur de fichier (positif ou nul)",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": "Deux formes dans le PDF : open(chemin, flags) et open(chemin, flags, mode)"
+     }
+    }
+   ],
+   "description": "La primitive `open` ouvre un fichier et renvoie son descripteur. Si le fichier doit être créé, `mode` spécifie ses protections (voir `chmod`, page 12). Elle existe sous deux formes : `open(chemin, flags)` et `open(chemin, flags, mode)`.\n\nL’état du fichier est initialisé à la valeur de `flags`, construite à partir d’un des trois types d’accès suivants :\n\n- `O_RDONLY` : ouverture en lecture seulement,\n- `O_WRONLY` : ouverture en écriture seulement,\n- `O_RDWR` : ouverture en lecture et écriture,\n\nainsi que d’une combinaison des bits suivants pour modifier le comportement des accès :\n\n- `O_CREAT` : le fichier est créé s’il n’existait pas (dans ce cas, il faut utiliser les 3 arguments et le mode est initialisé à partir du paramètre `mode`),\n- `O_TRUNC` : si le fichier existe déjà, sa taille est remise à 0,\n- `O_APPEND` : l’offset est déplacé à la fin du fichier,\n- `O_NDELAY` : affectera les lectures ou écritures (voir `read` et `write`),\n- `O_EXCL` : si `O_EXCL` et `O_CREAT` sont mis, `open` échoue si le fichier existe,\n- `O_NOCTTY` : si le fichier est un terminal, `open` n’essaiera pas de l’utiliser comme terminal de contrôle,\n- `O_NONBLOCK` : le fichier (spécial ou fifo) est ouvert en mode non bloquant,\n- `O_NOFOLLOW` : provoque une erreur si le chemin indique un lien symbolique,\n- `O_CLOEXEC` : ferme automatiquement le fichier lors d’un appel à l’une des primitives `exec*` (page 21).\n\nCette primitive renvoie le descripteur de fichier (positif ou nul) en cas d’ouverture réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Avec O_CREAT, il faut utiliser les 3 arguments."
+   ],
+   "see_also": [
+    "creat",
+    "close",
+    "read",
+    "write",
+    "chmod",
+    "fcntl",
+    "exec"
+   ],
+   "examples": [
+    {
+     "title": "Ouvrir un fichier en lecture",
+     "code": "#include <fcntl.h>\n#include <stdio.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    const char *chemin = argc > 1 ? argv[1] : \"/etc/hostname\";\n    int fd = open(chemin, O_RDONLY);\n\n    if (fd == -1) {\n        perror(chemin);\n        return 1;\n    }\n    printf(\"descripteur %d\\n\", fd);\n    close(fd);\n    return 0;\n}\n",
+     "explanation": "Un descripteur négatif signale une erreur ; `perror` en donne la cause.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Créer un fichier de manière exclusive",
+     "code": "#include <fcntl.h>\n#include <stdio.h>\n#include <sys/stat.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int fd = open(\"verrou.tmp\", O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);\n\n    if (fd == -1) {\n        perror(\"open\");\n        return 1;\n    }\n    puts(\"fichier créé (il n’existait pas)\");\n    close(fd);\n    return 0;\n}\n",
+     "explanation": "Avec `O_CREAT|O_EXCL`, l’ouverture échoue si le fichier existe déjà ; le 3e argument fixe les droits.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "open",
+    "ouvrir",
+    "ouverture",
+    "fichier",
+    "file",
+    "O_RDONLY",
+    "O_WRONLY",
+    "O_RDWR",
+    "O_CREAT",
+    "O_TRUNC",
+    "O_APPEND",
+    "O_EXCL",
+    "O_CLOEXEC",
+    "O_NONBLOCK",
+    "descripteur"
+   ]
+  },
+  {
+   "id": "read",
+   "names": [
+    "read"
+   ],
+   "kind": "syscall",
+   "summary": "lit dans un fichier",
+   "section": "1.4",
+   "page": 16,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "read",
+     "declaration": "ssize_t read(int desc, void *buf, size_t nombre);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur de fichier (retourné par open, creat, dup, fcntl ou pipe)"
+      },
+      {
+       "name": "buf",
+       "type": "void *",
+       "description": "adresse où placer les octets lus"
+      },
+      {
+       "name": "nombre",
+       "type": "size_t",
+       "description": "nombre d’octets à lire"
+      }
+     ],
+     "returns": {
+      "type": "ssize_t",
+      "success": "nombre d’octets lus (non négatif)",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `read` lit `nombre` octets dans le fichier associé au descripteur `desc` (retourné par `open`, `creat`, `dup`, `fcntl` ou `pipe`) et les place à partir de l’adresse `buf`.\n\nLa valeur renvoyée est le nombre d’octets lus et stockés dans `buf`. Cette valeur peut être inférieure à `nombre` si :\n\n- le descripteur `desc` est associé à une ligne de communication, ou\n- il ne reste pas assez d’octets dans le fichier pour satisfaire la demande.\n\nDeux cas spéciaux :\n\n1. lecture dans un tube vide : si le flag `O_NDELAY` est spécifié lors de l’ouverture ou avec `fcntl`, la lecture renverra 0, sinon la lecture sera bloquante jusqu’à ce que le tube ne soit plus vide ou qu’il n’y ait plus de processus qui y écrive.\n2. lecture d’une ligne de communications sur laquelle il n’y a pas de données : si le flag `O_NDELAY` est spécifié, la lecture renverra 0, sinon la lecture sera bloquante jusqu’à ce que des données deviennent disponibles.\n\nCette primitive renvoie le nombre d’octets lus (non négatif) en cas de lecture réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "open",
+    "write",
+    "lseek",
+    "pipe",
+    "fcntl"
+   ],
+   "examples": [
+    {
+     "title": "Copier un fichier vers la sortie standard",
+     "code": "#include <fcntl.h>\n#include <stdio.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 2) {\n        fprintf(stderr, \"usage : %s fichier\\n\", argv[0]);\n        return 1;\n    }\n    int fd = open(argv[1], O_RDONLY);\n    if (fd == -1) {\n        perror(argv[1]);\n        return 1;\n    }\n    char buf[4096];\n    ssize_t n;\n    while ((n = read(fd, buf, sizeof buf)) > 0) {\n        if (write(STDOUT_FILENO, buf, (size_t)n) != n) {\n            perror(\"write\");\n            return 1;\n        }\n    }\n    if (n == -1)\n        perror(\"read\");\n    close(fd);\n    return n == -1;\n}\n",
+     "explanation": "`read` renvoie 0 en fin de fichier ; une lecture peut être plus courte que demandé.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "read",
+    "lire",
+    "lecture",
+    "octets",
+    "bytes",
+    "descripteur",
+    "tube",
+    "pipe",
+    "bloquant",
+    "blocking",
+    "fin de fichier",
+    "EOF",
+    "O_NDELAY"
+   ]
+  },
+  {
+   "id": "rmdir",
+   "names": [
+    "rmdir"
+   ],
+   "kind": "syscall",
+   "summary": "supprime un répertoire",
+   "section": "1.4",
+   "page": 17,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "rmdir",
+     "declaration": "int rmdir(const char *chemin);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin du répertoire (qui doit être vide)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de suppression réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `rmdir` supprime le répertoire (qui doit être vide) spécifié par l’argument `chemin`.\n\nCette primitive renvoie 0 en cas de suppression réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "mkdir",
+    "unlink"
+   ],
+   "examples": [
+    {
+     "title": "Supprimer un répertoire vide",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 2) {\n        fprintf(stderr, \"usage : %s repertoire\\n\", argv[0]);\n        return 1;\n    }\n    if (rmdir(argv[1]) == -1) {\n        perror(argv[1]);\n        return 1;\n    }\n    return 0;\n}\n",
+     "explanation": "Échoue (ENOTEMPTY) si le répertoire n’est pas vide.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "rmdir",
+    "supprimer un répertoire",
+    "remove directory",
+    "répertoire vide",
+    "dossier",
+    "delete directory"
+   ]
+  },
+  {
+   "id": "stat",
+   "names": [
+    "stat",
+    "lstat",
+    "fstat"
+   ],
+   "kind": "syscall",
+   "summary": "consulte le descripteur d’un fichier",
+   "section": "1.4",
+   "page": 17,
+   "headers": [
+    "sys/stat.h"
+   ],
+   "prototypes": [
+    {
+     "name": "stat",
+     "declaration": "int stat(const char *chemin, struct stat *buf);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin d’accès du fichier (un lien symbolique est suivi)"
+      },
+      {
+       "name": "buf",
+       "type": "struct stat *",
+       "description": "structure recevant les informations de l’inode"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas d’accès réussi",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "lstat",
+     "declaration": "int lstat(const char *chemin, struct stat *buf);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin d’accès du fichier (un lien symbolique n’est pas suivi)"
+      },
+      {
+       "name": "buf",
+       "type": "struct stat *",
+       "description": "structure recevant les informations de l’inode"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas d’accès réussi",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "fstat",
+     "declaration": "int fstat(int desc, struct stat *buf);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur du fichier ouvert"
+      },
+      {
+       "name": "buf",
+       "type": "struct stat *",
+       "description": "structure recevant les informations de l’inode"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas d’accès réussi",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Les primitives `stat`, `lstat` et `fstat` lisent la partie système d’un fichier (son inode) et placent ces informations dans la structure pointée par `buf`. Le fichier peut être spécifié par son chemin (`stat` et `lstat`) ou par le descripteur de fichier qui lui est associé (`fstat`).\n\nLorsque le fichier est un lien symbolique (voir la primitive `symlink`, page 20), `stat` et `fstat` renvoient des informations sur la cible du lien alors que `lstat` renvoie des informations sur le lien lui-même.\n\nLe contenu de la structure `buf` est défini comme indiqué dans la structure ci-dessous :\n\n- `st_dev` : le périphérique contenant le fichier,\n- `st_ino` : numéro d’inode,\n- `st_mode` : type et protections du fichier\n- `st_nlink` : nombre de liens,\n- `st_uid` et `st_gid` : numéros de propriétaire et de groupe,\n- `st_rdev` : identification du périphérique dans le cas d’un fichier spécial (bloc ou caractère),\n- `st_size` : taille du fichier en octets,\n- `st_blksize` : taille optimale des entrées/sorties\n- `st_atime` : date du dernier accès (`creat`, `mknod`, `pipe`, `utime` et `read`).\n- `st_mtime` : date de la dernière modification (`creat`, `mknod`, `pipe`, `utime` et `write`).\n- `st_ctime` : date de la dernière modification de l’état du fichier (`chmod`, `chown`, `creat`, `link`, `mknod`, `pipe`, `rmdir`, `unlink`, `utime` et `write`).\n\nLe champ `st_mode` est composé de :\n\n- 12 bits de poids faible pour les droits d’accès au fichier (voir `chmod`)\n- plusieurs bits de poids fort pour le type du fichier. Ces bits peuvent être extraits avec le masque binaire `S_IFMT` (dans `stat.h`) et comparés avec les valeurs du premier tableau ci-dessous (les valeurs numériques sont fournies pour l’exemple et ne sont pas valides sur toutes les implémentations).\n\nIl est également possible de tester le type du fichier avec les macros du second tableau ci-dessous.\n\nCes primitives renvoient 0 en cas d’accès réussi ou -1 en cas d’erreur.",
+   "tables": [
+    {
+     "title": "Types de fichier (st_mode & S_IFMT)",
+     "columns": [
+      "Constante",
+      "Valeur",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "S_IFREG",
+       "0100000",
+       "fichier ordinaire"
+      ],
+      [
+       "S_IFBLK",
+       "0060000",
+       "fichier périphérique (mode bloc)"
+      ],
+      [
+       "S_IFCHR",
+       "0020000",
+       "fichier périphérique (mode caractère)"
+      ],
+      [
+       "S_IFDIR",
+       "0040000",
+       "répertoire"
+      ],
+      [
+       "S_IFIFO",
+       "0010000",
+       "tube ou tube nommé"
+      ],
+      [
+       "S_IFLNK",
+       "0120000",
+       "lien symbolique"
+      ],
+      [
+       "S_IFSOCK",
+       "0140000",
+       "socket"
+      ]
+     ]
+    },
+    {
+     "title": "Macros de test du type",
+     "columns": [
+      "Macro",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "S_ISREG(mode)",
+       "fichier ordinaire"
+      ],
+      [
+       "S_ISBLK(mode)",
+       "fichier périphérique (mode bloc)"
+      ],
+      [
+       "S_ISCHR(mode)",
+       "fichier périphérique (mode caractère)"
+      ],
+      [
+       "S_ISDIR(mode)",
+       "répertoire"
+      ],
+      [
+       "S_ISFIFO(mode)",
+       "tube ou tube nommé"
+      ],
+      [
+       "S_ISLNK(mode)",
+       "lien symbolique"
+      ],
+      [
+       "S_ISSOCK(mode)",
+       "socket"
+      ]
+     ]
+    }
+   ],
+   "structs": [
+    {
+     "name": "struct stat",
+     "fields": [
+      {
+       "type": "dev_t",
+       "name": "st_dev",
+       "description": "le périphérique contenant le fichier"
+      },
+      {
+       "type": "ino_t",
+       "name": "st_ino",
+       "description": "numéro d’inode"
+      },
+      {
+       "type": "mode_t",
+       "name": "st_mode",
+       "description": "type et protections du fichier"
+      },
+      {
+       "type": "nlink_t",
+       "name": "st_nlink",
+       "description": "nombre de liens"
+      },
+      {
+       "type": "uid_t",
+       "name": "st_uid",
+       "description": "numéro de propriétaire"
+      },
+      {
+       "type": "gid_t",
+       "name": "st_gid",
+       "description": "numéro de groupe"
+      },
+      {
+       "type": "dev_t",
+       "name": "st_rdev",
+       "description": "identification du périphérique dans le cas d’un fichier spécial (bloc ou caractère)"
+      },
+      {
+       "type": "off_t",
+       "name": "st_size",
+       "description": "taille du fichier en octets"
+      },
+      {
+       "type": "blksize_t",
+       "name": "st_blksize",
+       "description": "taille optimale des entrées/sorties (décrit dans le texte, absent de la liste de champs du PDF)"
+      },
+      {
+       "type": "time_t",
+       "name": "st_atime",
+       "description": "date du dernier accès (creat, mknod, pipe, utime et read)"
+      },
+      {
+       "type": "time_t",
+       "name": "st_mtime",
+       "description": "date de la dernière modification (creat, mknod, pipe, utime et write)"
+      },
+      {
+       "type": "time_t",
+       "name": "st_ctime",
+       "description": "date de la dernière modification de l’état du fichier (chmod, chown, creat, link, mknod, pipe, rmdir, unlink, utime et write)"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "symlink",
+    "chmod",
+    "chown",
+    "open",
+    "access",
+    "readlink"
+   ],
+   "examples": [
+    {
+     "title": "Afficher type et taille d’un fichier",
+     "code": "#include <stdio.h>\n#include <sys/stat.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 2) {\n        fprintf(stderr, \"usage : %s chemin\\n\", argv[0]);\n        return 1;\n    }\n    struct stat st;\n    if (lstat(argv[1], &st) == -1) {\n        perror(argv[1]);\n        return 1;\n    }\n    const char *type = S_ISREG(st.st_mode) ? \"fichier ordinaire\"\n                     : S_ISDIR(st.st_mode) ? \"répertoire\"\n                     : S_ISLNK(st.st_mode) ? \"lien symbolique\" : \"autre\";\n    printf(\"%s : %s, %lld octets, %o\\n\", argv[1], type,\n           (long long)st.st_size, (unsigned)(st.st_mode & 07777));\n    return 0;\n}\n",
+     "explanation": "`lstat` ne suit pas les liens ; les macros `S_IS*` testent le type extrait de `st_mode`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "stat",
+    "lstat",
+    "fstat",
+    "inode",
+    "taille",
+    "size",
+    "type de fichier",
+    "file type",
+    "S_ISDIR",
+    "S_ISREG",
+    "S_IFMT",
+    "st_mode",
+    "métadonnées",
+    "metadata",
+    "dates",
+    "mtime"
+   ]
+  },
+  {
+   "id": "truncate",
+   "names": [
+    "truncate",
+    "ftruncate"
+   ],
+   "kind": "syscall",
+   "summary": "tronque la longueur d’un fichier",
+   "section": "1.4",
+   "page": 18,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "truncate",
+     "declaration": "int truncate(const char *chemin, off_t lg);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin du fichier"
+      },
+      {
+       "name": "lg",
+       "type": "off_t",
+       "description": "nouvelle taille en octets"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "ftruncate",
+     "declaration": "int ftruncate(int desc, off_t lg);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur d’un fichier ouvert (en écriture)"
+      },
+      {
+       "name": "lg",
+       "type": "off_t",
+       "description": "nouvelle taille en octets"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Les primitives `truncate` et `ftruncate` tronquent un fichier à la taille spécifiée par le paramètre `lg`. Si l’opération a pour effet de réduire le fichier, les données tronquées sont perdues. Si l’opération a pour effet d’augmenter la taille du fichier, tout se passe comme si le fichier avait complété avec des octets nuls. Le fichier est spécifié par son chemin avec `truncate`, ou par un descripteur de fichier ouvert pour `ftruncate`.\n\nCes primitives renvoient 0 en cas de succès ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "open",
+    "lseek",
+    "stat"
+   ],
+   "examples": [
+    {
+     "title": "Fixer la taille d’un fichier",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 3) {\n        fprintf(stderr, \"usage : %s fichier taille\\n\", argv[0]);\n        return 1;\n    }\n    if (truncate(argv[1], (off_t)atoll(argv[2])) == -1) {\n        perror(\"truncate\");\n        return 1;\n    }\n    return 0;\n}\n",
+     "explanation": "Réduire perd les données au-delà de la taille ; agrandir ajoute des octets nuls.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "truncate",
+    "ftruncate",
+    "tronquer",
+    "taille",
+    "size",
+    "agrandir",
+    "réduire",
+    "resize",
+    "octets nuls",
+    "fichier creux"
+   ]
+  },
+  {
+   "id": "rename",
+   "names": [
+    "rename"
+   ],
+   "kind": "syscall",
+   "summary": "renomme un fichier ou un répertoire",
+   "section": "1.4",
+   "page": 18,
+   "headers": [
+    "stdio.h"
+   ],
+   "prototypes": [
+    {
+     "name": "rename",
+     "declaration": "int rename(const char *chemin, const char *nouveauchemin);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "nom actuel du fichier ou répertoire"
+      },
+      {
+       "name": "nouveauchemin",
+       "type": "const char *",
+       "description": "nouveau nom"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de renommage réussi",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `rename` renomme le fichier ou répertoire existant de nom `chemin`. Le nouveau nom est indiqué par `nouveauchemin`.\n\nCette primitive renvoie 0 en cas de renommage réussi ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "link",
+    "unlink"
+   ],
+   "examples": [
+    {
+     "title": "Renommer un fichier",
+     "code": "#include <stdio.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 3) {\n        fprintf(stderr, \"usage : %s ancien nouveau\\n\", argv[0]);\n        return 1;\n    }\n    if (rename(argv[1], argv[2]) == -1) {\n        perror(\"rename\");\n        return 1;\n    }\n    return 0;\n}\n",
+     "explanation": "Le renommage est atomique au sein d’un même système de fichiers.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "rename",
+    "renommer",
+    "déplacer",
+    "move",
+    "mv",
+    "nouveau nom",
+    "fichier",
+    "répertoire"
+   ]
+  },
+  {
+   "id": "unlink",
+   "names": [
+    "unlink"
+   ],
+   "kind": "syscall",
+   "summary": "supprime le fichier (enlève un lien)",
+   "section": "1.4",
+   "page": 18,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "unlink",
+     "declaration": "int unlink(const char *chemin);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin de l’entrée de répertoire à supprimer"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de suppression réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `unlink` supprime une des entrées de répertoire du fichier. Lorsque toutes les entrées sont supprimées, c’est-à-dire lorsque le nombre de liens devient nul, le fichier est physiquement effacé et l’espace occupé est ainsi libéré.\n\nCette primitive renvoie 0 en cas de suppression réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "link",
+    "rmdir",
+    "rename",
+    "symlink"
+   ],
+   "examples": [
+    {
+     "title": "Supprimer un fichier",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 2) {\n        fprintf(stderr, \"usage : %s fichier\\n\", argv[0]);\n        return 1;\n    }\n    if (unlink(argv[1]) == -1) {\n        perror(argv[1]);\n        return 1;\n    }\n    return 0;\n}\n",
+     "explanation": "Le fichier n’est réellement effacé que lorsque son nombre de liens tombe à zéro (et qu’il n’est plus ouvert).",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "unlink",
+    "supprimer",
+    "delete",
+    "remove",
+    "effacer",
+    "rm",
+    "lien",
+    "nombre de liens",
+    "link count"
+   ]
+  },
+  {
+   "id": "write",
+   "names": [
+    "write"
+   ],
+   "kind": "syscall",
+   "summary": "écrit dans un fichier",
+   "section": "1.4",
+   "page": 18,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "write",
+     "declaration": "ssize_t write(int desc, const void *buf, size_t nombre);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur de fichier (obtenu par open, creat, dup, fcntl ou pipe)"
+      },
+      {
+       "name": "buf",
+       "type": "const void *",
+       "description": "adresse des octets à écrire"
+      },
+      {
+       "name": "nombre",
+       "type": "size_t",
+       "description": "nombre d’octets à écrire"
+      }
+     ],
+     "returns": {
+      "type": "ssize_t",
+      "success": "nombre d’octets écrits (non négatif)",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `write` écrit `nombre` octets à partir de l’adresse pointée par `buf` dans le fichier associé au descripteur `desc` (obtenu par `open`, `creat`, `dup`, `fcntl` ou `pipe`).\n\nSi le flag `O_APPEND` est indiqué lors de l’ouverture, l’offset dans fichier sera positionné à la fin du fichier avant toute écriture.\n\nLe nombre renvoyé par `write` est le nombre d’octets réellement écrits dans le fichier. Ce nombre peut être inférieur à `nombre`, si la limite du fichier (voir `ulimit`) ou du volume est atteinte.\n\nSi le fichier est un tube et si le flag `O_NDELAY` est mis, alors l’écriture ne sera pas complète s’il n’y a pas assez de place dans le tube.\n\nCette primitive renvoie le nombre d’octets écrits (non négatif) en cas d’écriture réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "open",
+    "read",
+    "lseek",
+    "fcntl",
+    "ulimit"
+   ],
+   "examples": [
+    {
+     "title": "Écrire un message dans un fichier",
+     "code": "#include <fcntl.h>\n#include <stdio.h>\n#include <string.h>\n#include <unistd.h>\n\nint main(void)\n{\n    const char *msg = \"bonjour\\n\";\n    int fd = open(\"message.txt\", O_WRONLY | O_CREAT | O_APPEND, 0644);\n\n    if (fd == -1) {\n        perror(\"open\");\n        return 1;\n    }\n    ssize_t n = write(fd, msg, strlen(msg));\n    if (n == -1) {\n        perror(\"write\");\n        return 1;\n    }\n    if ((size_t)n < strlen(msg))\n        fprintf(stderr, \"écriture partielle : %zd octets\\n\", n);\n    close(fd);\n    return 0;\n}\n",
+     "explanation": "On compare la valeur renvoyée au nombre demandé : une écriture peut être partielle.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "write",
+    "écrire",
+    "écriture",
+    "octets",
+    "bytes",
+    "descripteur",
+    "O_APPEND",
+    "tube",
+    "pipe",
+    "ulimit",
+    "sortie",
+    "output"
+   ]
+  },
+  {
+   "id": "mmap",
+   "names": [
+    "mmap"
+   ],
+   "kind": "syscall",
+   "summary": "projette un fichier en mémoire",
+   "section": "1.4",
+   "page": 18,
+   "headers": [
+    "sys/mman.h"
+   ],
+   "prototypes": [
+    {
+     "name": "mmap",
+     "declaration": "void *mmap(void *adr, size_t lg, int prot, int flags, int desc, off_t offset);",
+     "params": [
+      {
+       "name": "adr",
+       "type": "void *",
+       "description": "adresse souhaitée ; NULL laisse le système choisir"
+      },
+      {
+       "name": "lg",
+       "type": "size_t",
+       "description": "longueur de la zone (étendue au multiple de page supérieur si besoin)"
+      },
+      {
+       "name": "prot",
+       "type": "int",
+       "description": "accès mémoire : combinaison de PROT_NONE, PROT_READ, PROT_WRITE, PROT_EXEC"
+      },
+      {
+       "name": "flags",
+       "type": "int",
+       "description": "MAP_SHARED ou MAP_PRIVATE obligatoirement, plus éventuellement MAP_ANONYMOUS, MAP_FIXED"
+      },
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur du fichier (ou -1 avec MAP_ANONYMOUS)"
+      },
+      {
+       "name": "offset",
+       "type": "off_t",
+       "description": "offset de début dans le fichier, multiple de la taille de page (0 avec MAP_ANONYMOUS) ; le PDF le déclare int"
+      }
+     ],
+     "returns": {
+      "type": "void *",
+      "success": "adresse de la zone de mémoire virtuelle",
+      "error": "MAP_FAILED, soit (void *)-1 (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `mmap` projette un fichier en mémoire, c’est-à-dire établit une correspondance entre un fichier ouvert et une zone de mémoire virtuelle : l’octet à l’offset i du fichier est accessible en mémoire à l’adresse indiquée par `adr+i`. Toute lecture mémoire à cette adresse provoquera la lecture dans le fichier à l’offset correspondant, et toute écriture à cette adresse provoquera une écriture dans le fichier.\n\nIl est également possible d’utiliser un objet de mémoire partagée POSIX créé avec `shm_open` (voir page 41) à la place d’un fichier.\n\nSi le paramètre `adr` vaut `NULL`, le système choisit l’adresse où placer la zone de mémoire virtuelle et renvoie cette adresse comme valeur de retour. La longueur de la zone est spécifiée par le paramètre `lg`. Le fichier est référencé par son descripteur `desc`, et l’offset de début dans le fichier est indiqué par le paramètre `offset` (qui doit être un multiple de la taille d’une page, voir le paramètre `SC_PAGE_SIZE` de `sysconf` page 45). Si le paramètre `lg` n’est pas un multiple de la taille d’une page, le système peut étendre la zone jusqu’au plus prochain multiple.\n\nLe paramètre `prot` spécifie le type d’accès mémoire souhaité, par une combinaison des bits du premier tableau ci-dessous.\n\nLe paramètre `flags` doit obligatoirement inclure l’un des deux bits suivants :\n\n- `MAP_SHARED` : les modifications sont partagées entre tous les processus ayant établi une correspondance avec le fichier ;\n- `MAP_PRIVATE` : les modifications effectuées ne sont pas propagées dans le fichier, et ne sont pas visibles par les autres processus ayant établi une correspondance avec le fichier.\n\nDe plus, le comportement de `mmap` peut être modifié par des bits supplémentaires dans le paramètre `flags`, parmi lesquels :\n\n- `MAP_ANONYMOUS` : la zone de mémoire n’est pas mise en correspondance avec un fichier (et donc les paramètres `desc` et `offset` doivent valoir respectivement -1 et 0). Ceci permet d’avoir une zone de mémoire partagée entre plusieurs processus (ce qui implique l’utilisation du bit `MAP_SHARED`) ;\n- `MAP_FIXED` : avec ce bit, `mmap` interprète une adresse (paramètre `adr`) non nulle comme une adresse impérative, et non comme une indication où placer la zone de mémoire virtuelle.\n\nL’utilisation de tout autre bit pour le paramètre `flags` est par essence non portable et doit donc être évitée (par exemple en ayant recours à d’autres primitives similaires).\n\nCette primitive renvoie l’adresse de la zone de mémoire virtuelle, ou la valeur `MAP_FAILED` (-1) en cas d’erreur.",
+   "tables": [
+    {
+     "title": "Bits de prot",
+     "columns": [
+      "Constante",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "PROT_NONE",
+       "aucun accès autorisé"
+      ],
+      [
+       "PROT_READ",
+       "accès en lecture"
+      ],
+      [
+       "PROT_WRITE",
+       "accès en écriture"
+      ],
+      [
+       "PROT_EXEC",
+       "accès en exécution"
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Le PDF déclare le paramètre offset de type int ; la déclaration moderne utilise off_t."
+   ],
+   "see_also": [
+    "munmap",
+    "shm_open",
+    "sysconf",
+    "open"
+   ],
+   "examples": [
+    {
+     "title": "Projeter un fichier en lecture et l’afficher",
+     "code": "#include <fcntl.h>\n#include <stdio.h>\n#include <sys/mman.h>\n#include <sys/stat.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 2) {\n        fprintf(stderr, \"usage : %s fichier\\n\", argv[0]);\n        return 1;\n    }\n    int fd = open(argv[1], O_RDONLY);\n    struct stat st;\n    if (fd == -1 || fstat(fd, &st) == -1 || st.st_size == 0) {\n        perror(argv[1]);\n        return 1;\n    }\n    char *p = mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);\n    if (p == MAP_FAILED) {\n        perror(\"mmap\");\n        return 1;\n    }\n    fwrite(p, 1, (size_t)st.st_size, stdout);\n    munmap(p, (size_t)st.st_size);\n    close(fd);\n    return 0;\n}\n",
+     "explanation": "Le fichier est lu comme un simple tableau d’octets en mémoire.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Zone anonyme partagée entre père et fils",
+     "code": "#include <stdio.h>\n#include <sys/mman.h>\n#include <sys/wait.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int *v = mmap(NULL, sizeof *v, PROT_READ | PROT_WRITE,\n                  MAP_SHARED | MAP_ANONYMOUS, -1, 0);\n    if (v == MAP_FAILED) {\n        perror(\"mmap\");\n        return 1;\n    }\n    *v = 0;\n    if (fork() == 0) {\n        *v = 42;\n        _exit(0);\n    }\n    wait(NULL);\n    printf(\"valeur écrite par le fils : %d\\n\", *v);\n    munmap(v, sizeof *v);\n    return 0;\n}\n",
+     "explanation": "`MAP_ANONYMOUS|MAP_SHARED` crée de la mémoire partagée héritée par le fils (desc = -1, offset = 0).",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "mmap",
+    "projection",
+    "mapping",
+    "mémoire",
+    "memory",
+    "fichier en mémoire",
+    "MAP_SHARED",
+    "MAP_PRIVATE",
+    "MAP_ANONYMOUS",
+    "PROT_READ",
+    "PROT_WRITE",
+    "mémoire partagée",
+    "shared memory",
+    "MAP_FAILED"
+   ]
+  },
+  {
+   "id": "munmap",
+   "names": [
+    "munmap"
+   ],
+   "kind": "syscall",
+   "summary": "termine la projection d’un fichier en mémoire",
+   "section": "1.4",
+   "page": 19,
+   "headers": [
+    "sys/mman.h"
+   ],
+   "prototypes": [
+    {
+     "name": "munmap",
+     "declaration": "int munmap(void *adr, size_t lg);",
+     "params": [
+      {
+       "name": "adr",
+       "type": "void *",
+       "description": "adresse de début de la zone projetée (retournée par mmap)"
+      },
+      {
+       "name": "lg",
+       "type": "size_t",
+       "description": "longueur de la zone à libérer"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de suppression réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `munmap` termine la projection d’un fichier en mémoire, c’est-à-dire supprime une correspondance entre un fichier ouvert et une zone de mémoire virtuelle établie par `mmap`.\n\nCette primitive renvoie 0 en cas de suppression réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "mmap"
+   ],
+   "examples": [
+    {
+     "title": "Projeter puis libérer une zone anonyme",
+     "code": "#include <stdio.h>\n#include <sys/mman.h>\n\nint main(void)\n{\n    size_t lg = 4096;\n    void *p = mmap(NULL, lg, PROT_READ | PROT_WRITE,\n                   MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);\n    if (p == MAP_FAILED) {\n        perror(\"mmap\");\n        return 1;\n    }\n    if (munmap(p, lg) == -1) {\n        perror(\"munmap\");\n        return 1;\n    }\n    puts(\"projection supprimée\");\n    return 0;\n}\n",
+     "explanation": "On passe à `munmap` l’adresse et la longueur utilisées pour `mmap`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "munmap",
+    "libérer la projection",
+    "unmap",
+    "mémoire",
+    "memory",
+    "mapping",
+    "fin de projection"
+   ]
+  },
+  {
+   "id": "lockf",
+   "names": [
+    "lockf"
+   ],
+   "kind": "syscall",
+   "summary": "verrouillage de tout ou partie d’un fichier",
+   "section": "1.4",
+   "page": 19,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "lockf",
+     "declaration": "int lockf(int desc, int action, off_t taille);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur du fichier (obtenu par open, creat, dup, fcntl ou pipe)"
+      },
+      {
+       "name": "action",
+       "type": "int",
+       "description": "F_LOCK, F_ULOCK, F_TEST ou F_TLOCK"
+      },
+      {
+       "name": "taille",
+       "type": "off_t",
+       "description": "nombre d’octets concernés à partir de la position courante ; 0 = jusqu’à la fin du fichier"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas d’opération réussie",
+      "error": "-1 en cas d’erreur ou de test négatif avec F_TEST ou F_TLOCK (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `lockf` demande le verrouillage de tout ou partie d’un fichier. Le verrouillage est consultatif, c’est-à-dire qu’un accès au fichier ne sera jamais refusé, mais que toute tentative de verrouillage avec `lockf` par un autre processus sera bloquée. Le fichier concerné est repéré par `desc` (obtenu par `open`, `creat`, `dup`, `fcntl` ou `pipe`). Le paramètre `action` peut prendre l’une des valeurs du tableau ci-dessous.\n\nL’action demandée concerne la partie du fichier s’étendant sur `taille` octets à partir de la position courante dans le fichier (voir `lseek`, page 15). Si le paramètre `taille` égale 0, la partie s’étend jusqu’à la fin du fichier. Pour verrouiller ou déverrouiller tout un fichier, il suffit donc simplement de l’ouvrir puis d’appeler `lockf` avec une taille nulle.\n\nSi le processus ayant verrouillé le fichier se termine, le fichier est automatiquement déverrouillé. S’il existait un processus en attente de verrouillage (avec `F_LOCK`), l’opération peut alors aboutir.\n\nCette primitive renvoie 0 en cas d’opération réussie ou -1 en cas d’erreur ou de test négatif avec `F_TEST` ou `F_TLOCK`.",
+   "tables": [
+    {
+     "title": "Valeurs de action",
+     "columns": [
+      "Constante",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "F_LOCK",
+       "verrouiller (en attendant si le fichier est actuellement verrouillé)"
+      ],
+      [
+       "F_ULOCK",
+       "déverrouiller"
+      ],
+      [
+       "F_TEST",
+       "tester si le verrouillage est actif"
+      ],
+      [
+       "F_TLOCK",
+       "tester et verrouiller si possible"
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "fcntl",
+    "lseek",
+    "open"
+   ],
+   "examples": [
+    {
+     "title": "Verrouiller tout un fichier le temps d’une section critique",
+     "code": "#include <fcntl.h>\n#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int fd = open(\"compteur.txt\", O_RDWR | O_CREAT, 0644);\n    if (fd == -1) {\n        perror(\"open\");\n        return 1;\n    }\n    if (lockf(fd, F_LOCK, 0) == -1) {\n        perror(\"lockf F_LOCK\");\n        return 1;\n    }\n    puts(\"section critique\");\n    lseek(fd, 0, SEEK_SET);\n    if (lockf(fd, F_ULOCK, 0) == -1)\n        perror(\"lockf F_ULOCK\");\n    close(fd);\n    return 0;\n}\n",
+     "explanation": "Avec une taille nulle, le verrou couvre tout le fichier depuis la position courante ; `F_LOCK` attend si besoin.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "lockf",
+    "verrou",
+    "lock",
+    "verrouillage",
+    "consultatif",
+    "advisory",
+    "F_LOCK",
+    "F_ULOCK",
+    "F_TEST",
+    "F_TLOCK",
+    "exclusion mutuelle"
+   ]
+  },
+  {
+   "id": "symlink",
+   "names": [
+    "symlink"
+   ],
+   "kind": "syscall",
+   "summary": "création d’un lien symbolique",
+   "section": "1.4",
+   "page": 20,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "symlink",
+     "declaration": "int symlink(const char *cible, const char *lien);",
+     "params": [
+      {
+       "name": "cible",
+       "type": "const char *",
+       "description": "chemin vers lequel le lien pointe (n’a pas besoin d’exister)"
+      },
+      {
+       "name": "lien",
+       "type": "const char *",
+       "description": "nom du lien symbolique à créer"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas d’opération réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `symlink` crée un lien symbolique nommé `lien` pointant vers le chemin `cible`. Les liens symboliques ne doivent pas être confondus avec les liens physiques (voir la primitive `link`, page 15).\n\nLa cible n’est pas obligée d’exister au moment où le lien est créé, cela ne constitue pas une erreur. La plupart des primitives sur les fichiers vont automatiquement suivre les liens : par exemple, lorsque la primitive `open` est appelée sur un lien, elle va automatiquement le suivre et ouvrir la cible. Ainsi, le test d’existence de la cible est effectué lors de l’utilisation du lien symbolique et non lors de la création.\n\nSi la plupart des primitives suivent de manière transparente les liens, la primitive `lstat` (voir page 17) permet de les distinguer.\n\nCette primitive renvoie 0 en cas d’opération réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "link",
+    "readlink",
+    "lstat",
+    "open"
+   ],
+   "examples": [
+    {
+     "title": "Créer un lien symbolique",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 3) {\n        fprintf(stderr, \"usage : %s cible lien\\n\", argv[0]);\n        return 1;\n    }\n    if (symlink(argv[1], argv[2]) == -1) {\n        perror(\"symlink\");\n        return 1;\n    }\n    return 0;\n}\n",
+     "explanation": "La cible peut ne pas exister : la vérification n’a lieu qu’à l’utilisation du lien.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "symlink",
+    "lien symbolique",
+    "symbolic link",
+    "soft link",
+    "raccourci",
+    "cible",
+    "target",
+    "ln -s"
+   ]
+  },
+  {
+   "id": "readlink",
+   "names": [
+    "readlink"
+   ],
+   "kind": "syscall",
+   "summary": "lecture de la cible d’un lien symbolique",
+   "section": "1.4",
+   "page": 20,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "readlink",
+     "declaration": "ssize_t readlink(const char *lien, char *cible, size_t taille);",
+     "params": [
+      {
+       "name": "lien",
+       "type": "const char *",
+       "description": "nom du lien symbolique"
+      },
+      {
+       "name": "cible",
+       "type": "char *",
+       "description": "zone mémoire recevant la cible (sans octet nul final)"
+      },
+      {
+       "name": "taille",
+       "type": "size_t",
+       "description": "taille maximale de la zone cible"
+      }
+     ],
+     "returns": {
+      "type": "ssize_t",
+      "success": "nombre d’octets effectivement recopiés",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `readlink` récupère la cible d’un lien symbolique nommé `lien`, et la place dans la zone repérée par le pointeur `cible` et de taille maximum `taille`, et retourne le nombre d’octets effectivement recopiés.\n\nLa primitive n’ajoute pas d’octet nul à la fin de la zone mémoire : dans la plupart des cas, l’application doit en ajouter un à la suite. Si la cible du lien fait plus de `taille` octets, seuls les `taille` premiers sont recopiés.\n\nLa taille d’un lien symbolique peut être obtenue avec la `struct stat` (voir page 17).\n\nCette primitive renvoie le nombre d’octets effectivement recopiés en cas d’opération réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "symlink",
+    "lstat",
+    "stat"
+   ],
+   "examples": [
+    {
+     "title": "Afficher la cible d’un lien symbolique",
+     "code": "#include <limits.h>\n#include <stdio.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 2) {\n        fprintf(stderr, \"usage : %s lien\\n\", argv[0]);\n        return 1;\n    }\n    char cible[PATH_MAX];\n    ssize_t n = readlink(argv[1], cible, sizeof cible - 1);\n    if (n == -1) {\n        perror(\"readlink\");\n        return 1;\n    }\n    cible[n] = '\\0';   /* readlink n’ajoute pas d’octet nul */\n    printf(\"%s -> %s\\n\", argv[1], cible);\n    return 0;\n}\n",
+     "explanation": "On réserve un octet pour ajouter nous-mêmes le caractère nul final.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "readlink",
+    "lien symbolique",
+    "symbolic link",
+    "cible",
+    "target",
+    "lire un lien",
+    "résoudre",
+    "resolve"
+   ]
+  },
+  {
+   "id": "chdir",
+   "names": [
+    "chdir"
+   ],
+   "kind": "syscall",
+   "summary": "change le répertoire courant",
+   "section": "1.5",
+   "page": 20,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "chdir",
+     "declaration": "int chdir(const char *chemin);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "nouveau répertoire courant"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de changement réussi",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `chdir` change le répertoire courant du processus, c’est-à-dire le point de départ des chemins relatifs.\n\nCette primitive renvoie 0 en cas de changement réussi ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "chroot",
+    "getcwd",
+    "mkdir"
+   ],
+   "examples": [
+    {
+     "title": "Changer de répertoire courant",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    if (chdir(\"/tmp\") == -1) {\n        perror(\"chdir\");\n        return 1;\n    }\n    char buf[256];\n    if (getcwd(buf, sizeof buf) != NULL)\n        printf(\"répertoire courant : %s\\n\", buf);\n    return 0;\n}\n",
+     "explanation": "Seul le processus appelant (et ses futurs fils) est affecté, pas le shell parent.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "chdir",
+    "répertoire courant",
+    "current directory",
+    "cd",
+    "working directory",
+    "chemin relatif",
+    "relative path",
+    "getcwd"
+   ]
+  },
+  {
+   "id": "chroot",
+   "names": [
+    "chroot"
+   ],
+   "kind": "syscall",
+   "summary": "change le répertoire racine",
+   "section": "1.5",
+   "page": 20,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "chroot",
+     "declaration": "int chroot(const char *chemin);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "répertoire qui devient la racine du processus"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de changement réussi",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `chroot` change le répertoire racine du processus, c’est-à-dire le point de départ des chemins absolus. Le répertoire courant n’est pas affecté par cette opération.\n\nL’utilisateur effectif doit être le super utilisateur pour pouvoir utiliser cette primitive.\n\nCette primitive renvoie 0 en cas de changement réussi ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Réservé au super-utilisateur (utilisateur effectif)."
+   ],
+   "see_also": [
+    "chdir"
+   ],
+   "examples": [
+    {
+     "title": "Changer la racine puis le répertoire courant",
+     "code": "#define _DEFAULT_SOURCE\n#include <stdio.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 2) {\n        fprintf(stderr, \"usage : %s nouvelle_racine (en root)\\n\", argv[0]);\n        return 1;\n    }\n    if (chroot(argv[1]) == -1) {\n        perror(\"chroot\");\n        return 1;\n    }\n    if (chdir(\"/\") == -1) {\n        perror(\"chdir\");\n        return 1;\n    }\n    puts(\"racine changée\");\n    return 0;\n}\n",
+     "explanation": "Le répertoire courant n’est pas modifié par `chroot` : on fait un `chdir(\"/\")` ensuite.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "chroot",
+    "racine",
+    "root directory",
+    "confinement",
+    "jail",
+    "sandbox",
+    "super-utilisateur",
+    "chemin absolu"
+   ]
+  },
+  {
+   "id": "exec",
+   "names": [
+    "exec"
+   ],
+   "kind": "syscall",
+   "summary": "exécute un fichier",
+   "section": "1.5",
+   "page": 21,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "exec",
+     "declaration": "int exec(...);   /* famille : execl, execv, execle, execve, execlp, execvp */",
+     "params": [
+      {
+       "name": "...",
+       "type": "",
+       "description": "voir les six variantes ci-dessous"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "ne retourne pas en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné) : si la primitive retourne, c’est qu’une erreur est arrivée",
+      "description": null
+     }
+    },
+    {
+     "name": "execl",
+     "declaration": "int execl(const char *chemin, const char *arg0, ... /* , NULL */);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin du fichier exécutable"
+      },
+      {
+       "name": "arg0",
+       "type": "const char *",
+       "description": "premier argument (nom du programme)"
+      },
+      {
+       "name": "...",
+       "type": "",
+       "description": "arguments suivants, terminés par NULL"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "ne retourne pas en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné) : si la primitive retourne, c’est qu’une erreur est arrivée",
+      "description": null
+     }
+    },
+    {
+     "name": "execv",
+     "declaration": "int execv(const char *chemin, char *const argv[]);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin du fichier exécutable"
+      },
+      {
+       "name": "argv",
+       "type": "char *const []",
+       "description": "tableau d’arguments terminé par NULL"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "ne retourne pas en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné) : si la primitive retourne, c’est qu’une erreur est arrivée",
+      "description": null
+     }
+    },
+    {
+     "name": "execle",
+     "declaration": "int execle(const char *chemin, const char *arg0, ... /*, NULL, char *const envp[] */);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin du fichier exécutable"
+      },
+      {
+       "name": "arg0",
+       "type": "const char *",
+       "description": "premier argument (nom du programme)"
+      },
+      {
+       "name": "...",
+       "type": "",
+       "description": "arguments suivants, terminés par NULL"
+      },
+      {
+       "name": "envp",
+       "type": "char *const []",
+       "description": "tableau de variables d’environnement terminé par NULL (passé après le NULL final)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "ne retourne pas en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné) : si la primitive retourne, c’est qu’une erreur est arrivée",
+      "description": null
+     }
+    },
+    {
+     "name": "execve",
+     "declaration": "int execve(const char *chemin, char *const argv[], char *const envp[]);",
+     "params": [
+      {
+       "name": "chemin",
+       "type": "const char *",
+       "description": "chemin du fichier exécutable"
+      },
+      {
+       "name": "argv",
+       "type": "char *const []",
+       "description": "tableau d’arguments terminé par NULL"
+      },
+      {
+       "name": "envp",
+       "type": "char *const []",
+       "description": "tableau de variables d’environnement terminé par NULL"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "ne retourne pas en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné) : si la primitive retourne, c’est qu’une erreur est arrivée",
+      "description": null
+     }
+    },
+    {
+     "name": "execlp",
+     "declaration": "int execlp(const char *fichier, const char *arg0, ... /* , NULL */);",
+     "params": [
+      {
+       "name": "fichier",
+       "type": "const char *",
+       "description": "nom du fichier, recherché dans PATH s’il ne contient pas de /"
+      },
+      {
+       "name": "arg0",
+       "type": "const char *",
+       "description": "premier argument (nom du programme)"
+      },
+      {
+       "name": "...",
+       "type": "",
+       "description": "arguments suivants, terminés par NULL"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "ne retourne pas en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné) : si la primitive retourne, c’est qu’une erreur est arrivée",
+      "description": null
+     }
+    },
+    {
+     "name": "execvp",
+     "declaration": "int execvp(const char *fichier, char *const argv[]);",
+     "params": [
+      {
+       "name": "fichier",
+       "type": "const char *",
+       "description": "nom du fichier, recherché dans PATH s’il ne contient pas de /"
+      },
+      {
+       "name": "argv",
+       "type": "char *const []",
+       "description": "tableau d’arguments terminé par NULL"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "ne retourne pas en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné) : si la primitive retourne, c’est qu’une erreur est arrivée",
+      "description": null
+     }
+    }
+   ],
+   "description": "Les primitives de la famille `exec` chargent un programme contenu dans un fichier exécutable, qu’il soit binaire ou interprétable par un shell.\n\nLorsqu’un programme C est exécuté, il est appelé comme suit :\n\n```\nextern char **environ;\n\nint main(int argc, char *argv[])\n{\n    ...\n}\n```\n\noù `argc` est le nombre d’arguments, `argv` est un tableau de pointeurs sur les arguments eux-mêmes. `environ` est une variable globale, tableau de pointeurs sur les variables de l’environnement.\n\nLes descripteurs de fichiers marqués fermeture lors d’un `exec` sont fermés automatiquement.\n\nLes signaux positionnés pour provoquer la terminaison du programme ou pour être ignorés restent inchangés. En revanche, les signaux positionnés pour être attrapés sont remis à leur valeur par défaut.\n\nSi le bit set user id du fichier exécutable est mis, l’utilisateur effectif est changé en le propriétaire du fichier. L’utilisateur réel reste inchangé. Ceci n’est pas valide pour les scripts, pour lesquels le bit set user id est ignoré.\n\nLes segments de mémoire partagés du programme appelant ne sont pas transmis.\n\nLa mesure des temps d’exécution par profil est invalidée.\n\nLe nouveau programme hérite des caractéristiques suivantes :\n\n- valeur de nice,\n- identificateur de processus,\n- identificateur de groupe de processus,\n- identificateur de groupe tty (voir `exit` et `signal`),\n- flag de trace (voir `ptrace`),\n- durée d’une minuterie (voir `alarm` et `getitimer`),\n- répertoire courant,\n- répertoire racine,\n- masque de protections (voir `umask`),\n- limites de taille de fichiers (voir `ulimit`), et\n- temps d’exécution du processus.\n\nUn script shell commence par une ligne de la forme `#!shell`, où `#!` doivent être les deux premiers caractères. Le shell doit être complètement spécifié, il n’y a pas de recherche à l’aide de `PATH`.\n\nLes diverses formes de `exec` permettent de spécifier un fichier sans se soucier de son chemin d’accès complet, de passer ou non l’environnement de manière automatique, et de choisir la méthode de passage des paramètres. Le tableau ci-dessous résume les 6 possibilités.\n\nSur la plupart des implémentations, seule l’une de ces primitives est implémentée comme une primitive, les 5 autres sont implémentées sous la forme de fonctions de bibliothèque.\n\nSi ces primitives retournent à l’appelant, une erreur est arrivée. La valeur renvoyée est donc toujours -1.",
+   "tables": [
+    {
+     "title": "Les six formes de exec",
+     "columns": [
+      "primitive",
+      "mode passage",
+      "passage environnement",
+      "recherche PATH"
+     ],
+     "rows": [
+      [
+       "execl",
+       "liste",
+       "automatique",
+       "non"
+      ],
+      [
+       "execv",
+       "vecteur",
+       "automatique",
+       "non"
+      ],
+      [
+       "execle",
+       "liste",
+       "manuel",
+       "non"
+      ],
+      [
+       "execve",
+       "vecteur",
+       "manuel",
+       "non"
+      ],
+      [
+       "execlp",
+       "liste",
+       "automatique",
+       "oui"
+      ],
+      [
+       "execvp",
+       "vecteur",
+       "automatique",
+       "oui"
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Le prototype « exec » est une entrée de famille ; les six déclarations réelles suivent. Les types du PDF (char *) sont remplacés par les types const modernes."
+   ],
+   "see_also": [
+    "fork",
+    "wait",
+    "exit",
+    "open",
+    "nice",
+    "alarm",
+    "umask"
+   ],
+   "examples": [
+    {
+     "title": "Lancer ls dans un fils avec execlp",
+     "code": "#include <stdio.h>\n#include <sys/wait.h>\n#include <unistd.h>\n\nint main(void)\n{\n    pid_t pid = fork();\n    if (pid == -1) {\n        perror(\"fork\");\n        return 1;\n    }\n    if (pid == 0) {\n        execlp(\"ls\", \"ls\", \"-l\", (char *)NULL);\n        perror(\"execlp\");   /* atteint seulement en cas d’erreur */\n        _exit(127);\n    }\n    wait(NULL);\n    return 0;\n}\n",
+     "explanation": "`exec` ne retourne qu’en cas d’erreur ; on le combine classiquement avec `fork`.",
+     "origin": "ajout"
+    },
+    {
+     "title": "execv avec un tableau d’arguments",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    char *args[] = { \"echo\", \"bonjour\", \"le\", \"monde\", NULL };\n\n    execv(\"/bin/echo\", args);\n    perror(\"execv\");\n    return 1;\n}\n",
+     "explanation": "Le vecteur d’arguments est terminé par `NULL` ; `argv[0]` est le nom du programme.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "exec",
+    "execl",
+    "execv",
+    "execle",
+    "execve",
+    "execlp",
+    "execvp",
+    "exécuter un programme",
+    "lancer",
+    "run program",
+    "PATH",
+    "environnement",
+    "environment",
+    "argv",
+    "remplacer le processus"
+   ]
+  },
+  {
+   "id": "exit",
+   "names": [
+    "exit"
+   ],
+   "kind": "syscall",
+   "summary": "termine un processus",
+   "section": "1.5",
+   "page": 22,
+   "headers": [
+    "stdlib.h"
+   ],
+   "prototypes": [
+    {
+     "name": "exit",
+     "declaration": "void exit(int etat);",
+     "params": [
+      {
+       "name": "etat",
+       "type": "int",
+       "description": "code de retour transmis au système (8 bits de poids faible), utilisable par wait"
+      }
+     ],
+     "returns": {
+      "type": "void",
+      "success": "rien (ne retourne jamais)",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `exit` termine l’exécution du processus appelant et passe l’argument `etat` au système pour inspection. Cet argument est utilisable par `wait`. Utiliser `return` dans la fonction `main` d’un programme C a le même effet que `exit`.\n\n`etat` est indéfini si `exit` n’a pas de paramètre.\n\nÀ la terminaison du processus, les actions suivantes sont effectuées :\n\n- tous les fichiers sont fermés,\n- si le processus père est dans la primitive `wait`, il est réveillé et la valeur de `etat` (les 8 bits de poids faible) est transmise,\n- si le processus père n’exécute pas `wait` et s’il n’ignore pas le signal `SIGCLD`, le processus fils devient zombie,\n- le processus 1 devient le père de tous les processus fils du processus appelant,\n- tous les segments de mémoire partagée sont détachés,\n- si un des segments du processus était verrouillé en mémoire, il est déverrouillé (voir `plock`),\n- une ligne de mesure (voir `acct`) est écrite si le système de surveillance est mis,\n- si les identificateurs de processus, de groupe de processus et de groupe de terminal sont égaux, le signal `SIGHUP` est envoyé à tous les processus partageant le même groupe de processus.\n\nCette primitive ne renvoie pas de code de retour...",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "wait",
+    "fork",
+    "exec",
+    "signal",
+    "plock",
+    "acct"
+   ],
+   "examples": [
+    {
+     "title": "Terminer avec un code de retour",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 2) {\n        fprintf(stderr, \"usage : %s fichier\\n\", argv[0]);\n        exit(EXIT_FAILURE);\n    }\n    printf(\"traitement de %s\\n\", argv[1]);\n    exit(EXIT_SUCCESS);\n}\n",
+     "explanation": "Le code est récupérable par `wait` (ou `$?` dans le shell) ; `return` dans `main` équivaut à `exit`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "exit",
+    "terminer",
+    "terminaison",
+    "quitter",
+    "fin de processus",
+    "zombie",
+    "SIGHUP",
+    "SIGCLD",
+    "code de retour",
+    "exit status",
+    "EXIT_SUCCESS",
+    "EXIT_FAILURE",
+    "orphelin"
+   ]
+  },
+  {
+   "id": "fork",
+   "names": [
+    "fork"
+   ],
+   "kind": "syscall",
+   "summary": "crée un nouveau processus",
+   "section": "1.5",
+   "page": 22,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "fork",
+     "declaration": "pid_t fork(void);",
+     "params": [],
+     "returns": {
+      "type": "pid_t",
+      "success": "0 dans le processus fils, identificateur du fils dans le père",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `fork` crée un nouveau processus (le processus fils) par duplication du processus appelant (le processus père). Le fils hérite des caractéristiques suivantes :\n\n- environnement,\n- flags de fermeture lors d’un `exec` de tous les fichiers,\n- traitement des signaux,\n- bits set user id et set group id,\n- mesure des fonctions (voir `profil`),\n- valeur de nice,\n- tous les segments de mémoire partagée,\n- identificateur de groupe de processus,\n- identificateur de groupe de terminaux (voir `exit` et `signal`),\n- flag de trace (voir `ptrace`),\n- répertoire courant,\n- répertoire racine,\n- masque de protections (voir `umask`), et\n- limites de taille de fichiers (voir `ulimit`).\n\nLe processus fils diffère du processus père par les points suivants :\n\n- le fils a un identificateur de processus unique,\n- le fils a un identificateur de processus père différent,\n- le fils a ses propres descripteurs de fichiers, mais partage les offsets dans ces fichiers,\n- tous les segments du processus sont déverrouillés, et\n- les temps d’exécution sont mis à 0.\n\nEn cas de duplication réussie, cette primitive renvoie 0 pour le processus fils, et l’identificateur du processus fils pour le père. En cas d’erreur, la valeur -1 est renvoyée.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "exec",
+    "wait",
+    "exit",
+    "getpid",
+    "getppid"
+   ],
+   "examples": [
+    {
+     "title": "Créer un fils et l’attendre",
+     "code": "#include <stdio.h>\n#include <sys/wait.h>\n#include <unistd.h>\n\nint main(void)\n{\n    pid_t pid = fork();\n\n    if (pid == -1) {\n        perror(\"fork\");\n        return 1;\n    }\n    if (pid == 0) {\n        printf(\"fils : pid %d, père %d\\n\", (int)getpid(), (int)getppid());\n        return 0;\n    }\n    printf(\"père : fils créé avec le pid %d\\n\", (int)pid);\n    wait(NULL);\n    return 0;\n}\n",
+     "explanation": "`fork` renvoie 0 dans le fils et le pid du fils dans le père : on distingue les deux cas avec cette valeur.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "fork",
+    "créer un processus",
+    "create process",
+    "processus fils",
+    "child process",
+    "processus père",
+    "parent",
+    "dupliquer",
+    "duplicate process",
+    "clone",
+    "pid"
+   ]
+  },
+  {
+   "id": "getpid",
+   "names": [
+    "getpid",
+    "getpgrp",
+    "getppid"
+   ],
+   "kind": "syscall",
+   "summary": "renvoie les process-id",
+   "section": "1.5",
+   "page": 23,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "getpid",
+     "declaration": "pid_t getpid(void);",
+     "params": [],
+     "returns": {
+      "type": "pid_t",
+      "success": "identificateur du processus appelant",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "getpgrp",
+     "declaration": "pid_t getpgrp(void);",
+     "params": [],
+     "returns": {
+      "type": "pid_t",
+      "success": "identificateur du groupe de processus",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "getppid",
+     "declaration": "pid_t getppid(void);",
+     "params": [],
+     "returns": {
+      "type": "pid_t",
+      "success": "identificateur du processus père du processus appelant",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `getpid` renvoie l’identificateur du processus appelant.\n\nLa primitive `getpgrp` renvoie l’identificateur du groupe de processus auquel appartient le processus parent.\n\nLa primitive `getppid` renvoie l’identificateur du processus père du processus appelant.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Le PDF indique que getpgrp renvoie le groupe « auquel appartient le processus parent » ; en POSIX, getpgrp() renvoie le groupe du processus appelant."
+   ],
+   "see_also": [
+    "fork",
+    "setpgrp",
+    "setsid"
+   ],
+   "examples": [
+    {
+     "title": "Afficher les identificateurs du processus",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    printf(\"pid = %d, ppid = %d, pgrp = %d\\n\",\n           (int)getpid(), (int)getppid(), (int)getpgrp());\n    return 0;\n}\n",
+     "explanation": "Ces appels ne peuvent pas échouer.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "getpid",
+    "getppid",
+    "getpgrp",
+    "pid",
+    "identificateur de processus",
+    "process id",
+    "parent pid",
+    "groupe de processus",
+    "process group"
+   ]
+  },
+  {
+   "id": "getuid",
+   "names": [
+    "getuid",
+    "geteuid",
+    "getgid",
+    "getegid"
+   ],
+   "kind": "syscall",
+   "summary": "renvoie l’identificateur de l’utilisateur/du groupe du processus",
+   "section": "1.5",
+   "page": 23,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "getuid",
+     "declaration": "uid_t getuid(void);",
+     "params": [],
+     "returns": {
+      "type": "uid_t",
+      "success": "identificateur de l’utilisateur réel",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "geteuid",
+     "declaration": "uid_t geteuid(void);",
+     "params": [],
+     "returns": {
+      "type": "uid_t",
+      "success": "identificateur de l’utilisateur effectif",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "getgid",
+     "declaration": "gid_t getgid(void);",
+     "params": [],
+     "returns": {
+      "type": "gid_t",
+      "success": "identificateur du groupe réel",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "getegid",
+     "declaration": "gid_t getegid(void);",
+     "params": [],
+     "returns": {
+      "type": "gid_t",
+      "success": "identificateur du groupe effectif",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `getuid` renvoie l’identificateur de l’utilisateur réel du processus.\n\nLa primitive `geteuid` renvoie l’identificateur de l’utilisateur effectif du processus.\n\nLa primitive `getgid` renvoie l’identificateur du groupe réel du processus.\n\nLa primitive `getegid` renvoie l’identificateur du groupe effectif du processus.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "setuid",
+    "seteuid",
+    "access",
+    "exec"
+   ],
+   "examples": [
+    {
+     "title": "Afficher les identités réelle et effective",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    printf(\"uid réel %u, effectif %u\\n\", (unsigned)getuid(), (unsigned)geteuid());\n    printf(\"gid réel %u, effectif %u\\n\", (unsigned)getgid(), (unsigned)getegid());\n    return 0;\n}\n",
+     "explanation": "Réel et effectif diffèrent par exemple pour un programme set-uid.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "getuid",
+    "geteuid",
+    "getgid",
+    "getegid",
+    "uid",
+    "gid",
+    "utilisateur réel",
+    "utilisateur effectif",
+    "real user",
+    "effective user",
+    "setuid",
+    "identité"
+   ]
+  },
+  {
+   "id": "nice",
+   "names": [
+    "nice"
+   ],
+   "kind": "syscall",
+   "summary": "change la priorité d’un processus",
+   "section": "1.5",
+   "page": 23,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "nice",
+     "declaration": "int nice(int increment);",
+     "params": [
+      {
+       "name": "increment",
+       "type": "int",
+       "description": "valeur à ajouter à la valeur de nice (négative pour augmenter la priorité, réservé au super utilisateur)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nouvelle valeur de nice moins 20",
+      "error": "-1 en cas d’erreur (errno positionné) ; attention, une valeur de nice peut aussi donner -1",
+      "description": "Une certaine valeur de nice renvoie une valeur assimilable au cas d’erreur : il faut mettre errno à 0 avant l’appel et le tester ensuite."
+     }
+    }
+   ],
+   "description": "La primitive `nice` ajoute la valeur de `increment` à la valeur de nice du processus appelant. La valeur de nice d’un processus est une valeur entière qui indique une priorité CPU d’autant plus faible que la valeur est grande.\n\nCette valeur est comprise en 0 et `2*NZERO-1` (soit la valeur 39 sur la plupart des systèmes Unix). Toute tentative de modification hors de ces valeurs ramènera la valeur à la limite correspondante.\n\nSeul le super utilisateur a le droit de diminuer la valeur de nice.\n\nCette primitive renvoie la nouvelle valeur de nice moins 20, ou -1 en cas d’erreur. Il faut noter qu’une certaine valeur de nice renvoie une valeur assimilable au cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "exec",
+    "fork"
+   ],
+   "examples": [
+    {
+     "title": "Baisser la priorité du processus",
+     "code": "#include <errno.h>\n#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    errno = 0;\n    int v = nice(10);\n    if (v == -1 && errno != 0) {\n        perror(\"nice\");\n        return 1;\n    }\n    printf(\"nouvelle valeur renvoyée : %d\\n\", v);\n    return 0;\n}\n",
+     "explanation": "-1 pouvant être une valeur légitime, on met `errno` à 0 avant l’appel puis on le teste.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "nice",
+    "priorité",
+    "priority",
+    "CPU",
+    "ordonnancement",
+    "scheduling",
+    "NZERO",
+    "politesse",
+    "renice",
+    "baisser la priorité"
+   ]
+  },
+  {
+   "id": "setpgrp",
+   "names": [
+    "setpgrp",
+    "setsid"
+   ],
+   "kind": "syscall",
+   "summary": "change l’identificateur de session",
+   "section": "1.5",
+   "page": 23,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "setpgrp",
+     "declaration": "pid_t setpgrp(void);",
+     "params": [],
+     "returns": {
+      "type": "pid_t",
+      "success": "nouvel identificateur de groupe de processus",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "setsid",
+     "declaration": "pid_t setsid(void);",
+     "params": [],
+     "returns": {
+      "type": "pid_t",
+      "success": "identificateur de groupe de processus créé",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `setpgrp` modifie l’identificateur du groupe de processus et le met à la valeur de l’identificateur du processus appelant.\n\nLa primitive `setsid` crée une nouvelle session, et retourne l’identificateur de groupe de processus créé.\n\nCes primitives renvoient la valeur du nouvel identificateur de groupe de processus ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "setpgrp : en POSIX moderne, utiliser setpgid(0, 0) (la forme sans argument est héritée de System V)."
+   ],
+   "see_also": [
+    "getpid",
+    "fork",
+    "exit"
+   ],
+   "examples": [
+    {
+     "title": "Détacher un fils dans une nouvelle session",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    pid_t pid = fork();\n    if (pid == -1) {\n        perror(\"fork\");\n        return 1;\n    }\n    if (pid > 0)\n        return 0;               /* le père se termine */\n    if (setsid() == -1) {        /* le fils devient chef de session */\n        perror(\"setsid\");\n        return 1;\n    }\n    printf(\"nouvelle session %d\\n\", (int)getpid());\n    return 0;\n}\n",
+     "explanation": "Première étape classique pour créer un démon : `setsid` échoue si l’appelant est déjà chef de groupe, d’où le `fork` préalable.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "setpgrp",
+    "setsid",
+    "session",
+    "groupe de processus",
+    "process group",
+    "démon",
+    "daemon",
+    "terminal de contrôle",
+    "leader"
+   ]
+  },
+  {
+   "id": "setuid",
+   "names": [
+    "setuid",
+    "setgid"
+   ],
+   "kind": "syscall",
+   "summary": "change les identificateurs d’utilisateur et de groupe",
+   "section": "1.5",
+   "page": 23,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "setuid",
+     "declaration": "int setuid(uid_t uid);",
+     "params": [
+      {
+       "name": "uid",
+       "type": "uid_t",
+       "description": "nouvel identificateur d’utilisateur"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de modification réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "setgid",
+     "declaration": "int setgid(gid_t gid);",
+     "params": [
+      {
+       "name": "gid",
+       "type": "gid_t",
+       "description": "nouvel identificateur de groupe"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de modification réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `setuid` change les identificateurs réel, effectif et sauvé (`ruid`, `euid` ou `suid` respectivement) suivant les conditions ci-dessous (en fonction de `su`, l’identificateur du super utilisateur) :\n\n- si `uid = ruid = su`, alors `euid := uid`,\n- si `uid ≠ su` et `uid = euid` alors `ruid := uid`,\n- si `uid ≠ su` et `uid = suid` alors `euid := uid`,\n- si `euid = su` alors `ruid := euid := suid := uid`.\n\nLa primitive `setgid` opère de même pour les identificateurs de groupe.\n\nCes primitives renvoient 0 en cas de modification réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "seteuid",
+    "getuid",
+    "exec"
+   ],
+   "examples": [
+    {
+     "title": "Abandonner définitivement les privilèges",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    uid_t u = getuid();\n    gid_t g = getgid();\n\n    /* le groupe d’abord, tant qu’on a encore le droit de le changer */\n    if (setgid(g) == -1 || setuid(u) == -1) {\n        perror(\"setuid/setgid\");\n        return 1;\n    }\n    printf(\"uid effectif : %u\\n\", (unsigned)geteuid());\n    return 0;\n}\n",
+     "explanation": "Un programme set-uid revient à l’utilisateur réel ; on change le groupe avant l’utilisateur.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "setuid",
+    "setgid",
+    "uid",
+    "gid",
+    "identité",
+    "abandonner les privilèges",
+    "drop privileges",
+    "utilisateur",
+    "super-utilisateur",
+    "root",
+    "saved uid"
+   ]
+  },
+  {
+   "id": "seteuid",
+   "names": [
+    "seteuid",
+    "setegid"
+   ],
+   "kind": "syscall",
+   "summary": "change les identificateurs effectifs",
+   "section": "1.5",
+   "page": 24,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "seteuid",
+     "declaration": "int seteuid(uid_t euid);",
+     "params": [
+      {
+       "name": "euid",
+       "type": "uid_t",
+       "description": "nouvel identificateur d’utilisateur effectif"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de modification réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "setegid",
+     "declaration": "int setegid(gid_t egid);",
+     "params": [
+      {
+       "name": "egid",
+       "type": "gid_t",
+       "description": "nouvel identificateur de groupe effectif"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de modification réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `seteuid` change l’identificateur du propriétaire effectif du processus. Ceci est autorisé dans les cas suivants :\n\n- si l’utilisateur effectif est actuellement égal à 0 (super-utilisateur)\n- si la nouvelle valeur est la même que l’utilisateur réel (`ruid`) ou sauvé (`suid`)\n\nLa primitive `setegid` opère de même pour l’identificateur de groupe effectif.\n\nCes primitives renvoient 0 en cas de modification réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "setuid",
+    "geteuid",
+    "getuid"
+   ],
+   "examples": [
+    {
+     "title": "Abandonner puis retrouver temporairement les privilèges",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    uid_t eff = geteuid();\n    uid_t reel = getuid();\n\n    if (seteuid(reel) == -1) {\n        perror(\"seteuid (abandon)\");\n        return 1;\n    }\n    printf(\"travail avec l’uid %u\\n\", (unsigned)geteuid());\n    if (seteuid(eff) == -1) {\n        perror(\"seteuid (retour)\");\n        return 1;\n    }\n    printf(\"privilèges retrouvés : %u\\n\", (unsigned)geteuid());\n    return 0;\n}\n",
+     "explanation": "Le uid sauvé permet de revenir à l’identité effective d’origine.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "seteuid",
+    "setegid",
+    "utilisateur effectif",
+    "effective uid",
+    "effective gid",
+    "set-uid",
+    "privilèges temporaires",
+    "drop privileges temporarily"
+   ]
+  },
+  {
+   "id": "wait",
+   "names": [
+    "wait",
+    "waitpid"
+   ],
+   "kind": "syscall",
+   "summary": "attend la terminaison d’un processus fils",
+   "section": "1.5",
+   "page": 24,
+   "headers": [
+    "sys/wait.h"
+   ],
+   "prototypes": [
+    {
+     "name": "wait",
+     "declaration": "pid_t wait(int *statut);",
+     "params": [
+      {
+       "name": "statut",
+       "type": "int *",
+       "description": "si non nul, reçoit la raison de la terminaison du fils"
+      }
+     ],
+     "returns": {
+      "type": "pid_t",
+      "success": "identificateur du processus fils terminé",
+      "error": "-1 en cas d’erreur ou d’interruption par un signal (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "waitpid",
+     "declaration": "pid_t waitpid(pid_t pid, int *statut, int options);",
+     "params": [
+      {
+       "name": "pid",
+       "type": "pid_t",
+       "description": "-1 : n’importe quel fils ; > 0 : ce processus ; 0 : tout fils du groupe courant ; < -1 : tout fils du groupe -pid"
+      },
+      {
+       "name": "statut",
+       "type": "int *",
+       "description": "si non nul, reçoit la raison de la terminaison"
+      },
+      {
+       "name": "options",
+       "type": "int",
+       "description": "combinaison de WNOHANG et WUNTRACED, ou 0"
+      }
+     ],
+     "returns": {
+      "type": "pid_t",
+      "success": "identificateur du processus ; 0 avec WNOHANG si aucun fils n’est terminé ou stoppé",
+      "error": "-1 en cas d’erreur ou d’interruption par un signal (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `wait` suspend l’exécution du processus appelant jusqu’à ce qu’un de ses fils directs se termine ou soit stoppé sur un point d’arrêt.\n\nCette primitive retourne prématurément à la réception d’un signal. Si un fils avait déjà terminé, le retour est immédiat.\n\nSi le paramètre `statut` est non nul, il pointe sur un entier qui contiendra en retour la raison de la terminaison du processus fils.\n\nHistoriquement, le codage de l’entier pointé par `statut` consiste en 16 bits d’information stockés dans les 16 bits de poids faible. Ils servent à distinguer entre un processus stoppé et un processus terminé, de la manière décrite dans le premier tableau ci-dessous.\n\nPOSIX a défini la manière portable pour analyser ces codes de retour avec les macros du deuxième tableau ci-dessous.\n\nLa primitive `waitpid` fonctionne de manière analogue à `wait`, à ceci près qu’elle peut attendre des conditions plus spécifiques, selon la valeur du paramètre `pid` :\n\n- `pid = −1` : attendre n’importe quel processus (similaire à `wait`) ;\n- `pid > 0` : attendre le processus spécifié par `pid` et seulement celui-là ;\n- `pid = 0` : attendre n’importe quel processus du groupe de processus courant ;\n- `pid < −1` : attendre n’importe quel processus du groupe d’identificateur `-pid`.\n\nLe paramètre `options` peut contenir les bits du troisième tableau ci-dessous.\n\nCes primitives renvoient l’identificateur du processus si l’attente s’est bien déroulée, ou -1 en cas d’erreur ou d’interruption par un signal.",
+   "tables": [
+    {
+     "title": "Codage historique de statut",
+     "columns": [
+      "situation",
+      "code retour",
+      "poids fort",
+      "poids faible"
+     ],
+     "rows": [
+      [
+       "processus stoppé en mode trace",
+       "pid du processus",
+       "num du signal",
+       "0177"
+      ],
+      [
+       "processus terminé par exit",
+       "pid du processus",
+       "arg. de exit sur 8 bits",
+       "0"
+      ],
+      [
+       "processus terminé par signal",
+       "pid du processus",
+       "0",
+       "num du signal (+0200 si core)"
+      ],
+      [
+       "wait interrompue par signal",
+       "-1",
+       "?",
+       "?"
+      ]
+     ]
+    },
+    {
+     "title": "Macros POSIX d’analyse du statut",
+     "columns": [
+      "Macro",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "WIFEXITED(stat_val)",
+       "renvoie vrai si le processus s’est terminé par un exit explicite ou implicite"
+      ],
+      [
+       "WEXITSTATUS(stat_val)",
+       "dans le cas précédent, renvoie le code de retour"
+      ],
+      [
+       "WIFSIGNALED(stat_val)",
+       "renvoie vrai si le processus s’est terminé à cause d’un signal"
+      ],
+      [
+       "WTERMSIG(stat_val)",
+       "dans le cas précédent, renvoie le signal en question"
+      ],
+      [
+       "WIFSTOPPED(stat_val)",
+       "renvoie vrai si le processus est stoppé d’un signal"
+      ],
+      [
+       "WSTOPSIG(stat_val)",
+       "dans le cas précédent, renvoie le signal en question"
+      ]
+     ]
+    },
+    {
+     "title": "Options de waitpid",
+     "columns": [
+      "Constante",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "WNOHANG",
+       "waitpid n’est pas bloquant, et la valeur 0 est renvoyée si aucun processus fils n’est terminé ou stoppé."
+      ],
+      [
+       "WUNTRACED",
+       "waitpid détecte les processus stoppés mais non tracés (avec ptrace)."
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "fork",
+    "exit",
+    "signal",
+    "ptrace"
+   ],
+   "examples": [
+    {
+     "title": "Attendre un fils et analyser son statut",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <sys/wait.h>\n#include <unistd.h>\n\nint main(void)\n{\n    pid_t pid = fork();\n    if (pid == -1) {\n        perror(\"fork\");\n        return 1;\n    }\n    if (pid == 0)\n        exit(3);\n\n    int statut;\n    if (waitpid(pid, &statut, 0) == -1) {\n        perror(\"waitpid\");\n        return 1;\n    }\n    if (WIFEXITED(statut))\n        printf(\"fils terminé avec le code %d\\n\", WEXITSTATUS(statut));\n    else if (WIFSIGNALED(statut))\n        printf(\"fils tué par le signal %d\\n\", WTERMSIG(statut));\n    return 0;\n}\n",
+     "explanation": "On utilise les macros POSIX plutôt que de décoder les bits à la main.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Attente non bloquante avec WNOHANG",
+     "code": "#include <stdio.h>\n#include <sys/wait.h>\n#include <unistd.h>\n\nint main(void)\n{\n    pid_t pid = fork();\n    if (pid == -1) {\n        perror(\"fork\");\n        return 1;\n    }\n    if (pid == 0) {\n        sleep(1);\n        return 0;\n    }\n    pid_t r;\n    while ((r = waitpid(pid, NULL, WNOHANG)) == 0) {\n        puts(\"le fils travaille encore...\");\n        usleep(300000);\n    }\n    if (r == -1)\n        perror(\"waitpid\");\n    else\n        puts(\"fils terminé\");\n    return 0;\n}\n",
+     "explanation": "`waitpid` renvoie 0 tant que le fils n’est pas terminé quand `WNOHANG` est donné.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "wait",
+    "waitpid",
+    "attendre",
+    "attente",
+    "processus fils",
+    "child",
+    "zombie",
+    "WEXITSTATUS",
+    "WIFEXITED",
+    "WNOHANG",
+    "statut",
+    "status",
+    "terminaison",
+    "code de retour"
+   ]
+  }
+ ]
+}

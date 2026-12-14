@@ -1,0 +1,520 @@
+[
+ {
+  "kind": "syscall",
+  "names": [
+   "shmctl"
+  ],
+  "summary": "opérations de contrôle d’un segment de mémoire partagée",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.11",
+  "section_title": "IPC System V",
+  "page": 39,
+  "raw": "  #include <sys/shm.h>\n  int shmctl ( int shmid , int cmd , struct shmid_ds * buf )\nLe paramètre cmd de la primitive shmctl indique l’action à effectuer sur le segment de mémoire partagée repéré\npar l’identificateur shmid :\n   — IPC_STAT : place dans la structure pointée par buf les paramètres du segment ;\n   — IPC_SET : initialise les paramètres du segment indiqués par les champs shm_perm.uid, shm_perm.gid et\n     shm_perm.mode de la structure pointée par buf ;\n   — IPC_RMID : supprime le segment de mémoire partagée si l’utilisateur est le super-utilisateur ou le pro-\n     priétaire du segment ;\n   — SHM_LOCK : verrouille le segment de mémoire partagée en mémoire si l’utilisateur est le super-utilisateur ;\n   — SHM_UNLOCK : déverrouille le segment de mémoire partagée en mémoire si l’utilisateur est le super-\n     utilisateur ;\nCette primitive renvoie 0 en cas d’opération réussie ou -1 en cas d’erreur.",
+  "id": "shmctl"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "shmget"
+  ],
+  "summary": "retourne l’identificateur d’un segment de mémoire partagée",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.11",
+  "section_title": "IPC System V",
+  "page": 39,
+  "raw": "  #include <sys/shm.h>\n  int shmget ( key_t clef , size_t taille , int flags )\nCette primitive renvoie l’identificateur interne associé à la clef fournie en argument.\nLe segment de mémoire partagée est créé (avec une taille taille) si la clef égale IPC_PRIVATE ou si le paramètre\nflags contient le bit IPC_CREAT. Le segment est créé avec des permissions égales aux 9 premiers bits de flags.\nLa création est refusée si le segment existe déjà et si les flags IPC_CREAT et IPC_EXCL sont positionnés.\nCette primitive ne peut renvoyer de segment déjà créé avec la clef IPC_PRIVATE.\nCette primitive renvoie un nombre positif ou nul en cas d’opération réussie ou -1 en cas d’erreur.",
+  "id": "shmget"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "shmat",
+   "shmdt"
+  ],
+  "summary": "attachement et détachement de segment de mémoire partagée",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.11",
+  "section_title": "IPC System V",
+  "page": 39,
+  "raw": "  #include <sys/shm.h>\n  void * shmat ( int shmid , void * adresse , int flags )\n  int shmdt ( void * adresse )\nLa primitive shmat attache un segment de mémoire partagée dans l’espace d’adresses du processus à l’adresse\nspécifiée ou à une adresse sélectionnée par le système si le paramètre adresse est nul. Le bit SHM_RDONLY du\nparamètre flags spécifie si le segment doit être attaché en lecture seule ou en lecture et en écriture.\nLa primitive shmdt détache le segment situé à l’adresse adresse.\nEn cas d’opération réussie, shmat renvoie l’adresse d’attachement du segment, shmdt renvoie 0. En cas d’erreur,\nces primitives renvoient -1.\n\nSémaphores",
+  "id": "shmat"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "semctl"
+  ],
+  "summary": "opérations de contrôle de sémaphores",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.11",
+  "section_title": "IPC System V",
+  "page": 39,
+  "raw": "  #include <sys/sem.h>\n  int semctl ( int semid , int numero , int cmd , ... / * a r g * / )\nLe paramètre cmd de la primitive semctl indique l’action à effectuer sur le groupe de sémaphores repéré par\nl’identificateur semid :\n   — IPC_STAT : place dans la structure pointée par buf les paramètres du groupe ;\n   — IPC_SET : initialise les paramètres du groupe indiqués par les champs sem_perm.uid, sem_perm.gid et\n     sem_perm.mode de la structure pointée par buf ;\n   — IPC_RMID : supprime le groupe si l’utilisateur est le super-utilisateur ou le propriétaire du groupe ;\n   — GETVAL : renvoie la valeur du numero-ième sémaphore du groupe ;\n   — SETVAL : initialise la valeur du numero-ième sémaphore dans le groupe avec un quatrième paramètre\n     entier ;\n   — GETPID : renvoie le numéro du dernier processus ayant fait une opération sur le numero-ième sémaphore\n     du groupe ;\n   — GETNCNT : renvoie le nombre de processus attendant que la valeur du numero-ième sémaphore du groupe\n     prenne une valeur supérieure à la valeur courante ;\n   — GETZCNT : renvoie le nombre de processus attendant que la valeur du numero-ième sémaphore du groupe\n     prenne une valeur nulle ;\n   — GETALL : place dans le tableau d’entier courts non signés passé en quatrième paramètre les valeurs de\n     tous les sémaphores du groupe ;\n   — SETALL : initialise tous les sémaphores du groupe avec les valeurs contenues dans le tableau d’entier\n     courts non signés passé en quatrième paramètre.\nCette primitive renvoie 0 ou la valeur à renvoyer en cas d’opération réussie ou -1 en cas d’erreur.",
+  "id": "semctl"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "semget"
+  ],
+  "summary": "retourne l’identificateur d’un ensemble de sémaphores",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.11",
+  "section_title": "IPC System V",
+  "page": 40,
+  "raw": "  #include <sys/sem.h>\n  int semget ( key_t clef , int nsem , int flags )\nCette primitive renvoie l’identificateur interne associé à la clef fournie en argument.\nLe groupe de sémaphores est créé (avec le nombre de sémaphores nsem) si la clef égale IPC_PRIVATE ou si le\nparamètre flags contient le bit IPC_CREAT. Le groupe est créé avec des permissions égales aux 9 premiers bits\nde flags.\nLa création est refusée si le groupe existe déjà et si les flags IPC_CREAT et IPC_EXCL sont positionnés.\nCette primitive ne peut renvoyer de groupe déjà créé avec la clef IPC_PRIVATE.\nCette primitive renvoie un nombre positif ou nul en cas d’opération réussie ou -1 en cas d’erreur.",
+  "id": "semget"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "semop"
+  ],
+  "summary": "opérations sur sémaphores",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.11",
+  "section_title": "IPC System V",
+  "page": 40,
+  "raw": "  #include <sys/sem.h>\n  int semop ( int semid , struct sembuf * sops , int nsops )\nCette primitive est utilisée pour réaliser de manière atomique un ensemble d’opérations sur un groupe de\nsémaphores repéré par l’identificateur semid. Les opérations sont décrites par le tableau sops contenant nsops\néléments. Chaque élément de ce tableau est une structure contenant les champs :\n   — unsigned short sem_num : numéro du sémaphore dans le groupe ;\n   — short sem_op : opération sur le sémaphore ;\n   — short sem_flg : paramètres de l’opération ;\nPour chaque sémaphore, sem_op indique l’opération :\n   — si sem_op < 0 :\n     si la valeur courante du sémaphore est supérieure ou égale à la valeur absolue de sem_op, cette valeur\n     est soustraite de la valeur courante du sémaphore. Sinon, le processus est mis en attente ou la primitive\n     renvoie la valeur -1, suivant la valeur du bit IPC_NOWAIT de sem_flg ;\n   — si sem_op > 0 :\n     la valeur de sem_op est ajoutée à la valeur courante du sémaphore ;\n   — si sem_op = 0 :\n     si la valeur courante du sémaphore est nulle, semop continue avec l’opération suivante. Sinon, le pro-\n     cessus est mis en attente ou la primitive renvoie la valeur -1, suivant la valeur du bit IPC_NOWAIT de\n     sem_flg ;\nSi le bit SEM_UNDO de sem_flg est mis, l’opération est inversée (valeurs soustraites au lieu d’être ajoutées et\nvice-versa) sans mise en attente du processus.\nPar exemple, pour réaliser un P, puis un V sur un sémaphore, il faut faire :\n       sops [0]. sem_num = 1 ; sops [0]. sem_op = -1 ; sops [0]. sem_flg = 0 ;\n       semop ( semid , sops , 1) ;\n\n       sops [0]. sem_num = 1 ; sops [0]. sem_op = 1 ; sops [0]. sem_flg = 0 ;\n       semop ( semid , sops , 1) ;\n\nCette primitive renvoie une valeur positive ou nulle en cas d’opérations réussies ou -1 en cas d’erreur.",
+  "id": "semop"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "shm_open"
+  ],
+  "summary": "ouvre (et crée éventuellement) un objet de mémoire partagée",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.12",
+  "section_title": "Mémoire partagée POSIX",
+  "page": 41,
+  "raw": "   #include <sys/mman.h>\n   int shm_open ( const char * chemin , int flags , mode_t mode )\nCette fonction ouvre (avec création préalable éventuellement) un objet de mémoire partagée dont le nom est\nspécifié par chemin et retourne un descripteur analogue à un descripteur de fichier.\nUn objet de mémoire partagée est repéré par un chemin. Certains systèmes implémentent les objets de mémoire\npartagée comme des fichiers dans le système de fichiers (les objets de mémoire partagée sont alors visibles),\nmais ce n’est pas forcément toujours le cas 1 . Si le chemin commence par le caractère « / », l’objet sera le même\npour tous les processus accédant à ce chemin. Pour cela, il est suggéré d’utiliser des chemins de la forme\n« /nom » où nom ne contient pas de caractère « / » (exemple : \"/toto\").\nLe descripteur de fichier retourné par shm_open sert à la fois avec ftruncate (voir page 18) pour spécifier la\nquantité de données de l’objet de mémoire partagée, et avec mmap (voir page 18) pour réaliser l’attachement de\nl’objet en mémoire.\nL’ouverture de l’objet de mémoire partagée est spécifiée avec le paramètre flags contenant un sous-ensemble\ncompatible avec open :\n    — O_RDONLY : ouverture en lecture seulement,\n    — O_RDWR : ouverture en lecture et écriture,\n    — O_CREAT : l’objet est créé s’il n’existait pas (dans ce cas, le mode est initialisé à partir du paramètre mode),\n    — O_EXCL : si O_EXCL et O_CREAT sont spécifiés, shm_open échoue si l’objet existe,\n    — O_TRUNC : si l’objet existe, sa taille est remise à 0,\nL’objet de mémoire partagée (avec ses données) reste jusqu’à ce qu’il soit supprimé (voir shm_unlink).\nCette primitive renvoie le descripteur (non négatif) en cas d’ouverture réussie ou -1 en cas d’erreur.",
+  "id": "shm_open"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "shm_unlink"
+  ],
+  "summary": "supprime un objet de mémoire partagée",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.12",
+  "section_title": "Mémoire partagée POSIX",
+  "page": 41,
+  "raw": "   #include <sys/mman.h>\n   int shm_unlink ( const char * chemin )\nCette fonction ordonne la destruction de l’objet de mémoire partagée référencé par le paramètre chemin.\nComme pour les fichiers, l’objet ne peut plus être réouvert, mais il reste utilisable par tous les processus y\naccédant déjà.\nCette primitive retourne 0 en cas de réussite et -1 en cas d’erreur.\n   1. Par exemple, Linux représente les objets de mémoire partagée comme des fichiers dans /dev/shm/, alors que l’implémentation de\nFreeBSD ne fait pas une telle correspondance.",
+  "id": "shm_unlink"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "sem_init"
+  ],
+  "summary": "initialise un sémaphore anonyme",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.13",
+  "section_title": "Sémaphores POSIX",
+  "page": 42,
+  "raw": "  #include <semaphore.h>\n  int sem_init ( sem_t * sem , int partage , unsigned int val )\nCette fonction initialise un sémaphore anonyme (qui doit déjà être alloué avec le type sem_t) avec la valeur\nval. Si le paramètre partage est nul, le sémaphore est partagé entre les différents threads du processus courant.\nDans le cas contraire (partage ̸= 0), le sémaphore est partagé entre tous les processus pouvant accéder à la\nzone mémoire (partagée elle aussi) contenant le sémaphore.\nCette fonction renvoie 0 si l’initialisation est réussie ou -1 en cas d’erreur.\nNote : Apple MacOS X (Apple) ne dispose pas de cette fonction.",
+  "id": "sem_init"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "sem_destroy"
+  ],
+  "summary": "détruit un sémaphore",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.13",
+  "section_title": "Sémaphores POSIX",
+  "page": 42,
+  "raw": "  #include <semaphore.h>\n  int sem_destroy ( sem_t * sem )\nCette fonction détruit le sémaphore indiqué (mais ne libère pas la zone mémoire correspondante). Elle retourne\n0 en cas de réussite, et -1 en cas d’erreur.\nNote : Apple MacOS X (Apple) ne dispose pas de cette fonction.",
+  "id": "sem_destroy"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "sem_wait",
+   "sem_trywait",
+   "sem_timedwait"
+  ],
+  "summary": "verrouille un sémaphore",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.13",
+  "section_title": "Sémaphores POSIX",
+  "page": 42,
+  "raw": "  #include <semaphore.h>\n  int sem_wait ( sem_t * sem )\n  int sem_trywait ( sem_t * sem )\n  int sem_timedwait ( sem_t * sem , const struct timespec * habs )\nLa fonction sem_wait réalise l’opération « P » (attente éventuelle si le compteur du sémaphore n’est pas stric-\ntement positif puis décrémentation du compteur).\nLa fonction sem_trywait fonctionne de manière similaire, mais échoue si le compteur n’est pas strictement\npositif.\nLa fonction sem_timedwait fonctionne de manière similaire à sem_wait, mais attend au plus jusqu’à l’heure\nspécifiée par habs, qui doit être une heure absolue (et non une durée relative à l’heure courante) comme avec\nla fonction pthread_mutex_timedlock (voir page 76).\nCes fonctions renvoient 0 si tout s’est bien passé ou -1 en cas d’erreur ou de sémaphore non verrouillé.\nNote : Apple MacOS X (Apple) ne dispose pas de la fonction sem_timedwait.",
+  "id": "sem_wait"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "sem_post"
+  ],
+  "summary": "déverrouille un sémaphore",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.13",
+  "section_title": "Sémaphores POSIX",
+  "page": 42,
+  "raw": "  #include <semaphore.h>\n  int sem_post ( sem_t * sem )\nLa fonction sem_post réalise l’opération « V » (incrémentation du compteur et libération des processus ou\nthreads éventuellement en attente du sémaphore). Elle renvoie 0 en cas de réussite ou -1 en cas d’erreur.",
+  "id": "sem_post"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "sem_getvalue"
+  ],
+  "summary": "récupère le compteur d’un sémaphore",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.13",
+  "section_title": "Sémaphores POSIX",
+  "page": 42,
+  "raw": "  #include <semaphore.h>\n   int sem_getvalue ( sem_t * sem , int * cptval )\nNote : l’utilisation de cette fonction pour autre chose que du déboguage est presque toujours une indication\nque la synchronisation du programme est incorrecte.\nCette fonction récupère la valeur du compteur du sémaphore et la place à l’adresse indiquée par cptval. Il faut\nnoter que POSIX ne spécifie pas, en cas de processus ou de thread en attente sur un sémaphore, si la valeur\ndoit être négative ou si elle doit être nulle : le choix appartient aux implémentations et peut donc varier d’un\nsystème à l’autre. La valeur de retour est soit 0 en cas de réussite ou -1 en cas d’erreur.\nNote : MacOS X (Apple) ne dispose pas de cette fonction.",
+  "id": "sem_getvalue"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "sem_open",
+   "sem_close",
+   "sem_unlink"
+  ],
+  "summary": "utilisation de sémaphore nommé",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.13",
+  "section_title": "Sémaphores POSIX",
+  "page": 43,
+  "raw": "   #include <semaphore.h>\n   sem_t * sem_open ( const char * chemin , int flags )\n   sem_t * sem_open ( const char * chemin , int flags , mode_t mode , unsigned int val )\n   int sem_close ( sem_t * sem )\n   int sem_unlink ( const char * chemin )\nCertains programmes ne partagent pas de mémoire commune et ne peuvent donc pas se synchroniser en al-\nlouant simplement un objet de type sem_t en mémoire partagée et en l’initialisant avec sem_init (voir page 42).\nLa fonction sem_open ouvre (avec création préalable éventuellement) un objet « sémaphore » dont le nom est\nspécifié par chemin et retourne l’adresse d’un sem_t utilisable avec les fonctions sem_post et sem_wait.\nUn objet sémaphore est repéré par un chemin. Certains systèmes implémentent ces objets comme des fichiers\ndans le système de fichiers (les objets sémaphores sont alors visibles), mais ce n’est pas forcément toujours\nle cas 2 . Si le chemin commence par le caractère « / », l’objet sera le même pour tous les processus accédant\nà ce chemin. Pour cela, il est suggéré d’utiliser des chemins de la forme « /nom » où nom ne contient pas de\ncaractère « / » (exemple : \"/toto\").\nLes différentes valeurs possibles pour le paramètre flags sont :\n   — 0 : accès à un sémaphore pré-existant ; dans ce cas, la première forme avec 2 paramètres doit être utilisée ;\n   — O_CREAT : création du sémaphore ; dans ce cas, cas la deuxième forme avec 4 paramètres doit être utili-\n       sée. L’argument mode correspond aux permissions du nouveau sémaphore (voir chmod, page 12) et val\n       correspond à sa valeur initiale. Si le sémaphore existe déjà, cette opération ne fait qu’y accéder sans\n       modifier ses caractéristiques ;\n   — O_CREAT | O_EXCL : comme précédemment, sauf que l’opération échoue si le sémaphore existe déjà\nLa fonction sem_close ferme l’objet sémaphore indiqué. L’objet sémaphore reste jusqu’à ce qu’il soit supprimé\navec sem_unlink). Tant qu’il n’est pas supprimé, il peut être ouvert à nouveau.\nLa fonction sem_open renvoie l’adresse d’un sem_t, ou SEM_FAILED en cas d’erreur. Les fonctions sem_close et\nsem_unlink renvoient 0 en cas de succès ou -1 en cas d’erreur.",
+  "id": "sem_open"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "acct"
+  ],
+  "summary": "active ou désactive la surveillance des processus",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.14",
+  "section_title": "Divers",
+  "page": 43,
+  "raw": "   #include <unistd.h>\n   int acct ( const char * chemin )\nLa primitive acct valide ou invalide la surveillance des processus (process accounting). Si la surveillance est\nvalidée, une ligne sera écrite dans le fichier chemin chaque fois qu’un processus se terminera.\nIl faut être super utilisateur pour utiliser cette primitive.\nElle renvoie 0 en cas de réussite, ou -1 en cas d’erreur.",
+  "id": "acct"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "brk",
+   "sbrk"
+  ],
+  "summary": "modifie la taille du segment de données",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.14",
+  "section_title": "Divers",
+  "page": 43,
+  "raw": "   #include <unistd.h>\n   2. Par exemple, Linux représente les objets sémaphores comme des fichiers dans /dev/shm/ (comme pour les objets de mémoire\npartagée, voir page 41), alors que l’implémentation de FreeBSD ne fait pas une telle correspondance.\n  int brk ( const void * fin )\n  void * sbrk ( intptr_t increment )\nAttention : ces primitives n’étant pas spécifiées par POSIX, les fonctions malloc, calloc etc. de la biblio-\nthèque doivent être utilisées de préférence (voir 2.2, page 56). Ces primitives sont uniquement citées ici comme\nexemple d’interface de bas niveau pour comprendre l’implémentation des fonctions de la famille malloc.\nElles servent à modifier dynamiquement la taille du segment de données, c’est-à-dire la zone contenant les\nvariables globales (statiques) et le tas du processus.\nLa primitive brk modifie la taille (c’est-à-dire alloue ou libère de la mémoire) de telle manière que fin soit\nla dernière adresse valide dans l’espace d’adressage du processus. Certaines implémentations arrondissent la\ntaille à un nombre entier de pages.\nLa primitive sbrk ajoute incrément octets à la taille du segment de données. Le type (intptr_t) de l’argument\nincrement peut différer selon les implémentations.\nEn cas de réussite, brk renvoie 0 et sbrk l’ancienne adresse de la fin du segment de données. En cas d’erreur,\nla valeur -1 est renvoyée.",
+  "id": "brk"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "mknod"
+  ],
+  "summary": "crée un fichier spécial",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.14",
+  "section_title": "Divers",
+  "page": 44,
+  "raw": "  #include <sys/stat.h>\n  int mknod ( const char * chemin , int mode , dev_t peripherique )\nLa primitive mknod crée un nouveau fichier de nom chemin. Le mode du fichier (son type et ses protections)\nest initialisé avec mode. Les différents bits constituant mode sont :\n   — type du fichier :\n     — S_IFIFO : fichier spécial fifo,\n     — S_IFCHR : fichier spécial en mode caractère,\n     — S_IFDIR : répertoire,\n     — S_IFBLK : fichier spécial en mode bloc\n     — S_IFREG : fichier ordinaire\n   — S_ISUID : bit set user id\n   — S_ISGID : bit set group id\n   — protections du fichier, construites à partir des bits suivants :\n     — S_IRUSR : lecture par le propriétaire\n     — S_IWUSR : écriture par le propriétaire\n     — S_IXUSR : exécution par le propriétaire\n     — S_I*GRP : idem pour le groupe\n     — S_I*OTH : idem pour les autres\nLes valeurs de mode autres que celles ci-dessus ne sont pas définies et ne devraient pas être utilisées.\nLe propriétaire du fichier spécial est l’utilisateur effectif du processus.\nLes 9 bits de poids faible sont masqués par le masque de création de fichiers (voir umask).\nLe paramètre périphérique est signifiant uniquement si mode indique un périphérique en mode bloc ou ca-\nractère.\nSeul le super utilisateur peut utiliser mknod pour des fichiers autres que fifo.\nCette primitive renvoie 0 en cas de création réussie ou -1 en cas d’erreur.",
+  "id": "mknod"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "profil"
+  ],
+  "summary": "mesure du temps d’exécution",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.14",
+  "section_title": "Divers",
+  "page": 44,
+  "raw": "  #include <unistd.h>\n  void profil ( unsigned short * buf , size_t taille , size_t offset , int echelle )\nAttention : cette primitive n’est pas normalisée par POSIX et le prototype ci-dessus peut varier en fonction des\nsystèmes.\nLa primitive profil valide la mesure des temps d’exécution (process profiling), qui aide à identifier les portions\nde programme prenant le plus de temps. La valeur du pointeur programme est lue à chaque top d’horloge (i.e.\nCLK_TCK fois par seconde, voir sysconf page 45) pour incrémenter un compteur dans la zone buf. Echelle et\noffset sont utilisés pour déterminer le mot à incrémenter.\nUne échelle nulle ou égale à 1 invalide la mesure.\nLa primitive profil est (presque ?) exclusivement utilisée par l’option -p du compilateur cc.",
+  "id": "profil"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "ptrace"
+  ],
+  "summary": "tracer un processus",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.14",
+  "section_title": "Divers",
+  "page": 45,
+  "raw": "  #include <ptrace.h>\n  int ptrace ( int requete , pid_t pid , void * adresse , int donnee )\nAttention : cette primitive n’est pas normalisée par POSIX et le prototype ci-dessus peut varier en fonction des\nsystèmes.\nLa primitive ptrace est utilisée par un processus pour contrôler l’exécution d’un processus fils. Elle est exclu-\nsivement utilisée pour implémenter des débogueurs.\nPour qu’un processus soit débogable, il faut qu’il ait exécuté ptrace avec la requête 0. Il s’arrête alors.\nLe processus père doit attendre avec wait que le processus fils soit arrêté. Il peut ensuite avec les diverses\nrequêtes consulter ou modifier la mémoire du fils. Par exemple, la requête PTRACE_SINGLESTEP fait exécuter\nune instruction par le fils.",
+  "id": "ptrace"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "sysconf",
+   "pathconf",
+   "fpathconf"
+  ],
+  "summary": "renvoie des paramètres du système",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.14",
+  "section_title": "Divers",
+  "page": 45,
+  "raw": "  #include <unistd.h>\n  long sysconf ( int parametre )\n  long pathconf ( const char * chemin , int parametre )\n  long fpathconf ( int desc , int parametre )\nCes primitives ont été introduites par la norme POSIX pour obtenir les valeurs numériques de certains para-\nmètres communs du système (pour sysconf) ou spécifiques à des fichiers ou des systèmes de fichiers (pour\npathconf et fpathconf). La table ci-dessous indique quelques-uns des paramètres requis par la norme pour\nsysconf :\n      paramètre                                                Description\n _SC_ARG_MAX               Taille maximum en octets des arguments de execve\n _SC_CHILD_MAX             Nombre maximum de processus par utilisateur\n _SC_CLK_TCK               Fréquence de l’horloge utilisée par times (en nombre de tops par seconde)\n _SC_NGROUPS_MAX           Nombre maximum de groupes auquel un utilisateur peut appartenir\n _SC_OPEN_MAX              Nombre maximum de fichiers ouverts par utilisateur\n _SC_PAGE_SIZE    ou       Taille d’une page de mémoire virtuelle\n _SC_PAGESIZE\n _SC_JOB_CONTROL           1 si le job control est disponible ou -1 sinon\n _SC_VERSION               La version de la norme ISO/IEC 9945 (POSIX 1003.1) que ce système supporte\n _SC_BC_BASE_MAX           Valeur maximum pour les paramètres ibase et obase dans l’utilitaire bc\n _SC_BC_DIM_MAX            Taille maximum des tableaux dans l’utilitaire bc\n _SC_BC_SCALE_MAX          Valeur maximum pour le paramètre scale dans l’utilitaire bc\n _SC_BC_STRING_MAX         Longueur maximum des chaînes dans l’utilitaire bc\n _SC_EXPR_NEST_MAX         Nombre maximum d’expressions que l’on peut imbriquer entre parenthèses dans\n                           l’utilitaire expr\n _SC_LINE_MAX              Longueur maximum de ligne admissible par les utilitaires de traitement de textes\n _SC_2_VERSION             La version de la norme POSIX 1003.2 que ce système supporte\nLa table ci-dessous indique quelques-uns des paramètres requis par la norme pour pathconf et fpathconf :\n      paramètre                                             Description\n _PC_LINK_MAX              Nombre maximum de liens vers le fichier\n _PC_PATH_MAX              Longueur maximum d’un chemin relatif à partir du fichier\n _PC_NAME_MAX              Longueur maximum d’un objet dans le répertoire\n _PC_PIPE_BUF              Taille maximum d’une écriture atomique dans le tube\nCes primitives renvoient la valeur du paramètre demandé ou -1 en cas de valeur non limitée (auquel cas errno\nn’est pas modifiée) ou en cas d’erreur (auquel cas errno est modifiée).",
+  "id": "sysconf"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "getrusage"
+  ],
+  "summary": "récupère des informations sur l’utilisation des ressources",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.14",
+  "section_title": "Divers",
+  "page": 45,
+  "raw": "  #include <sys/resource.h>\n  int getrusage ( int qui , struct rusage * res )\nLa primitive getrusage récupère les informations sur les ressources utilisées par le processus courant (para-\nmètre qui = RUSAGE_SELF), par ses processus fils terminés (qui = RUSAGE_CHILDREN) ou par le thread courant\n(qui = RUSAGE_THREAD).\nLes champs de la structure rusage sont :\n   — ru_utime : temps CPU en mode utilisateur (struct timeval, voir gettimeofday, page 28)\n   — ru_stime : temps CPU en mode système (struct timeval, voir gettimeofday, page 28)\n   — ru_maxrss : capacité maximum utilisée en mémoire physique\n   — ru_minflt : nombre de défauts de page n’entraînant pas d’entrée/sortie\n   — ru_majflt : nombre de défauts de page entraînant des entrées/sorties\n   — ru_inblock : nombre de lectures disque effectuées par le processus\n   — ru_oublock : nombre d’écritures disque effectuées par le processus\n   — ru_msgsnd : nombre de messages IPC System V envoyés\n   — ru_msgrcv : nombre de messages IPC System V reçus\n   — ru_nsignals : nombre de signaux reçus\n   — ru_nvcsw : nombre de changements volontaires de processus (à la suite d’une attente de ressource, par\n     exemple)\n   — ru_nivcsw : nombre de changements involontaires de processus (du fait d’un processus plus prioritaire,\n     par exemple)\nLa norme POSIX ne définit que les deux premiers champs (ru_utime et ru_stime), la présence des autres n’est\npas garantie sur toutes les architectures ou toutes les versions de système. De même, POSIX ne définit pas\nRUSAGE_THREAD.\nCette primitive renvoie 0 en cas de succès ou -1 en cas d’erreur.",
+  "id": "getrusage"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "umask"
+  ],
+  "summary": "renvoie ou modifie le masque de création de fichiers",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.14",
+  "section_title": "Divers",
+  "page": 46,
+  "raw": "  #include <sys/stat.h>\n  mode_t umask ( mode_t masque )\nLa primitive umask initialise le masque binaire de mode de création de fichier (voir chmod). Seuls les 9 bits de\npoids faible sont significatifs.\nLes bits mis à 1 dans le masque spécifient quels sont les bits de protection à mettre à 0 dans le mode des fichiers\nà créer.\nCette primitive renvoie la précédente valeur de masque.",
+  "id": "umask"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "uname"
+  ],
+  "summary": "renvoie le nom du système",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.14",
+  "section_title": "Divers",
+  "page": 46,
+  "raw": "  #include <sys/utsname.h>\n  int uname ( struct utsname * buf )\nLa primitive uname renvoie des informations sur le nom et la version du système Unix dans un buffer pointé\npar buf. Les champs de la structure utsname sont :\n      char   sysname [9] ;\n      char   nodename [9] ;\n      char   release [9] ;\n      char   version [9] ;\n      char   machine [9] ;\n\nIl faut noter que toutes les chaînes de cette structure sont terminées par un octet nul.\nCette primitive renvoie un nombre non négatif en cas de réussite ou -1 en cas d’erreur.",
+  "id": "uname"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "utime"
+  ],
+  "summary": "change les dates d’accès et de modification d’un fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.14",
+  "section_title": "Divers",
+  "page": 46,
+  "raw": "  #include <utime.h>\n  int utime ( const char * chemin , const struct utimbuf * buf )\nLa primitive utime modifie les dates d’accès et de modification d’un fichier de nom chemin.\nSi buf est une adresse nulle, ces dates sont mises à la date courante. Un processus doit être le propriétaire d’un\nfichier ou avoir la permission en écriture sur le fichier pour procéder de la sorte.\nSi buf n’est pas nul, il pointe sur une structure utimbuf dont les champs sont :\n      time_t actime ;\n      time_t modtime ;\nSeul le propriétaire du fichier ou le super utilisateur peuvent utiliser utime de cette manière.\nCette primitive renvoie 0 si la modification a été réussie ou -1 sinon.",
+  "id": "utime"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "fclose",
+   "fflush"
+  ],
+  "summary": "fermer ou actualiser les fichiers",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 49,
+  "raw": "  #include <stdio.h>\n  int fclose ( FILE * flux )\n  int fflush ( FILE * flux )\nLes deux fonctions écrivent le contenu des tampons associés au flux flux dans le fichier associé. La fonction\nfclose ferme ensuite le fichier.\nCes fonctions renvoient 0 s’il n’y a pas eu d’erreur, EOF sinon.",
+  "id": "fclose"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "feof",
+   "ferror",
+   "clearerr",
+   "fileno"
+  ],
+  "summary": "état d’un flux",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 50,
+  "raw": "  #include <stdio.h>\n  int feof ( FILE * flux )\n  int ferror ( FILE * flux )\n  void clearerr ( FILE * flux )\n  int fileno ( FILE * flux )\nLa fonction feof renvoie un résultat différent de 0 si la fin de fichier a été rencontrée sur le flux flux, 0 sinon.\nLa fonction ferror renvoie un résultat différent de 0 si une erreur a été rencontrée en cours de lecture ou\nd’écriture sur le flux flux, 0 sinon.\nLa fonction clearerr efface les indicateurs de fin de fichier ou d’erreur associés au flux flux.\nLa fonction fileno renvoie le numéro du descripteur de fichier qui est associé au flux flux pour utiliser une\nprimitive système. Attention à utiliser fflush avant d’appeler la primitive système.",
+  "id": "feof"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "fopen",
+   "freopen",
+   "fdopen"
+  ],
+  "summary": "ouvrir un flux",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 50,
+  "raw": "  #include <stdio.h>\n  FILE * fopen ( const char * chemin , const char * mode )\n  FILE * freopen ( const char * chemin , const char * mode , FILE * flux )\n  FILE * fdopen ( int descripteur , const char * mode )\nLa fonction fopen ouvre le fichier chemin suivant le mode sélectionné par mode, qui peut être :\nr : ouverture en lecture\nw : effacement et ouverture en écriture\na : ouverture en écriture à la fin du fichier\nr+ : ouverture en lecture et écriture\nw+ : effacement et ouverture en lecture et écriture\na+ : ouverture en lecture et écriture à la fin du fichier\nLa fonction freopen remplace le flux flux par l’ouverture du fichier nom.\nLa fonction fdopen associe un flux au descripteur de fichier descripteur obtenu en utilisant un appel système.\nCes trois fonctions renvoient le nouveau flux, ou la valeur NULL si une erreur est intervenue.",
+  "id": "fopen"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "fread",
+   "fwrite"
+  ],
+  "summary": "entrée / sortie binaire",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 50,
+  "raw": "  #include <stdio.h>\n  int fread ( void * buf , int taille , int nb , FILE * flux )\n  int fwrite ( const void * buf , int taille , int nb , FILE * flux )\nLa fonction fread lit taille octets sur le flux flux, les place dans le buffer buf, et répète l’opération nb fois.\nL’argument taille est habituellement obtenu par l’opérateur sizeof de C.\nLa fonction fwrite réalise la même opération en écriture sur le flux flux.\nCes deux fonctions renvoient le nombre d’éléments lus ou écrits, ou 0 en cas d’erreur ou de fin de fichier.",
+  "id": "fread"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "fseek",
+   "ftell",
+   "rewind"
+  ],
+  "summary": "modifier l’offset de flux",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 50,
+  "raw": "  #include <stdio.h>\n  int fseek ( FILE * flux , long offset , int mode )\n  long ftell ( FILE * flux )\n  void rewind ( FILE * flux )\nLa fonction fseek modifie la position de la prochaine lecture ou écriture sur le flux flux. La valeur de offset,\nsuivant l’argument mode, signifie un déplacement relatif à partir :\n   — du début du fichier, si mode = SEEK_SET (valeur = 0),\n   — de la position courante, si mode = SEEK_CUR (valeur = 1),\n   — de la fin du fichier, si mode = SEEK_END (valeur = 2).\nLa valeur renvoyée est 0 s’il n’y a pas eu d’erreur, ou une valeur non nulle sinon.\nLa fonction ftell retourne la position courante dans le fichier, en nombre d’octets depuis le début du fichier.\nLa fonction rewind positionne le flux flux au début du fichier.",
+  "id": "fseek"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "getc",
+   "getchar",
+   "fgetc"
+  ],
+  "summary": "lire un caractère sur le flux",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 51,
+  "raw": "  #include <stdio.h>\n  int getc ( FILE * flux )\n  int getchar ( void )\n  int fgetc ( FILE * flux )\nLa fonction getc renvoie le premier caractère disponible sur le flux flux, et incrémente l’offset dans le flux.\nLa fonction getchar est équivalente à getc(stdin).\nLa fonction fgetc est identique à getc, mais est une fonction et non une macro. Moins rapide, mais plus\néconomique en place occupée.\nCes fonctions renvoient EOF en cas d’erreur ou de fin de fichier sur le flux.",
+  "id": "getc"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "getline",
+   "getdelim"
+  ],
+  "summary": "lit une chaîne sur le flux",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 51,
+  "raw": "  #include <stdio.h>\n  ssize_t * getline ( char ** str , size_t *n , FILE * flux )\n  ssize_t * getdelim ( char ** str , size_t *n , int delim , FILE * flux )\nLa fonction getline lit une ligne complète dans le fichier indiqué par flux et la place, avec le caractère déli-\nmiteur \\n s’il est présent, à l’adresse pointée par str en la terminant par un octet nul.\nL’adresse pointée par str doit correspondre à une zone de mémoire dynamique allouée par malloc (voir\npage 56) et l’entier pointé par n doit correspondre à la taille de cette zone :\n   — si la taille de la zone est insuffisante, getline la redimensionne avec realloc et actualise l’adresse et\n     l’entier pointés par str et n ;\n   — si str vaut NULL, getline réalise l’allocation initiale avec malloc et actualise l’adresse et l’entier pointés\n     par str et n ;\nL’avantage de la fonction getline sur les autres fonctions de lecture de chaîne de caractères est qu’il n’y a plus\nà gérer le cas des lignes tronquées ou des débordements de tableaux. La conséquence est que la zone mémoire\ndoit être libérée avec free lorsqu’elle n’est plus utilisée.\nLa fonction getdelim fonctionne de manière comparable mais s’arrête lorsque que le caractère délimiteur\nindiqué par delim est rencontré.\nCes fonctions renvoient le nombre d’octets placés en mémoire (y compris le délimiteur mais sans compter\nl’octet nul), ou -1 lorsque la fin du fichier est rencontrée.",
+  "id": "getline"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "gets",
+   "fgets"
+  ],
+  "summary": "lit une chaîne sur le flux",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 51,
+  "raw": "  #include <stdio.h>\n  char * gets ( char * str )\n  char * fgets ( char * str , int max , FILE * flux )\nAttention : la fonction gets est obsolète, car elle ne vérifie pas le débordement de la chaîne fournie en para-\nmètre. Il faut utiliser getline ou fgets à la place.\nLa fonction gets lit une chaîne sur le flux d’entrée standard (stdin), jusqu’à ce qu’un caractère fin de ligne\n(\\n) ou la fin de fichier soit rencontrée. Le caractère \\n est remplacé par le caractère nul.\nLa fonction fgets est semblable à gets sur n’importe quel flux, à l’exception qu’elle conserve le caractère de\nfin de ligne \\n et recopie au maximum max − 1 caractères (’\\0’ en bout de chaîne).\nCes fonctions renvoient NULL si la fin de fichier a été rencontrée sans qu’aucun caractère n’ait été lu.",
+  "id": "gets"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "opendir",
+   "readdir",
+   "closedir"
+  ],
+  "summary": "accès aux informations d’un répertoire",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 51,
+  "raw": "  #include <dirent.h>\n  DIR * opendir ( const char * chemin )\n  struct dirent * readdir ( DIR * dp )\n  long int telldir ( DIR * dp )\n  void seekdir ( DIR * dp , long offset )\n  void rewinddir ( DIR * dp )\n  int closedir ( DIR * dp )\nLa fonction opendir ouvre un répertoire identifié par son chemin, et renvoie un descripteur utilisable dans les\nautres fonctions. Le résultat est NULL si le répertoire ne peut être ouvert.\nLa fonction readdir renvoie l’adresse d’une zone (statique) dans laquelle elle place l’entrée suivante du réper-\ntoire. Cette structure contient les champs suivants :\n   — char d_name [] : nom de l’entrée dans le répertoire, terminé par un octet nul ;\n   — ino_t d_ino : numéro d’inode du fichier ;\nNote : certaines implémentations comportent un champ d_type indiquant le type (fichier, répertoire, etc.) de\nl’entrée. Ce champ n’est pas spécifié par POSIX, aussi son utilisation est à proscrire pour obtenir des pro-\ngrammes portables. On utilisera à la place la primitive stat (voir page 17).\nLe résultat est NULL en cas d’erreur ou lorsque la fin du répertoire est rencontrée. Pour distinguer les deux cas,\nla seule solution compatible POSIX consiste à mettre la variable errno à 0 avant chaque appel à readdir puis\nà tester si cette variable a été modifiée lorsque la valeur renvoyée est NULL.\nla fonction telldir renvoie la position courante dans le répertoire, la fonction seekdir initialise cette position\ncourante, et la fonction rewinddir la remet à 0.\nLa fonction closedir ferme le répertoire, et renvoie -1 en cas d’erreur et 0 en cas de fermeture réussie.",
+  "id": "opendir"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "popen",
+   "pclose"
+  ],
+  "summary": "ouvre ou ferme un tube",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 52,
+  "raw": "   #include <stdio.h>\n   FILE * popen ( const char * commande , const char * mode )\n   int pclose ( FILE * flux )\nLa fonction popen ouvre un tube (communication entre deux processus) avec la commande commande interpré-\ntée par le shell.\nLe mode d’ouverture mode est une chaîne de caractères contenant r pour une ouverture en lecture, ou w pour\nune ouverture en écriture.\nLe résultat de la fonction popen est le flux dans lequel il faut lire ou écrire, ou NULL s’il y a une erreur.\nUn tube ouvert avec popen doit être fermé avec la fonction pclose qui attend que la commande se termine. La\nvaleur renvoyée par pclose est le code de retour de la commande commande.",
+  "id": "popen"
+ },
+ {
+  "kind": "libc",
+  "names": [
+   "printf",
+   "dprintf",
+   "fprintf",
+   "sprintf",
+   "snprintf"
+  ],
+  "summary": "écriture formatée",
+  "chapter": 2,
+  "chapter_title": "Les fonctions de la bibliothèque standard",
+  "section": "2.1",
+  "section_title": "Fonctions d’entrées / sorties",
+  "page": 52,
+  "raw": "   #include <stdio.h>\n   int   printf ( const char * format , ...)\n   int   dprintf ( int desc , const char * format , ...)\n   int   fprintf ( FILE * flux , const char * format , ...)\n   int   sprintf ( char * str , const char * format , ...)\n   int   snprintf ( char * str , size_t taille , const char * format , ...)\nAttention : la fonction sprintf peut être dangereuse car elle ne vérifie pas le débordement de la chaîne str\nfournie en paramètre. Il vaut mieux en général utiliser snprintf, sauf s’il est certain que la place dans str est\nsuffisante.\nLa fonction printf affiche ses données sur la sortie standard, la fonction fprintf écrit sur le flux flux, la\nfonction dprintf écrit dans un fichier référencé par l’entier desc (ouvert par la primitive système open ou\néquivalent) et la fonction snprintf place le résultat dans la chaîne de caractères str en vérifiant le non-\ndébordement de cette chaîne.\nEn cas d’erreur, la valeur retournée est négative. Dans le cas contraire, c’est le nombre d’octets affichés pour\nprintf, dprintf ou fprintf. Pour snprintf, c’est le nombre d’octets résultant de la conversion (c’est-à-dire\nqui auraient été écrits s’il n’y avait pas de limite) : il suffit ainsi de tester si la valeur retournée est supérieure\nou égale à taille pour déterminer si la chaîne str est trop petite.\nChacune de ces fonctions affiche les arguments en les convertissant suivant le format format. Le format est une\nchaîne de caractères qui contient deux sortes d’objets : les caractères simples, qui sont affichés normalement,\net les formats de conversion commençant par un caractère %, régis par la syntaxe suivante (les éléments entre\ncrochets sont optionnels, les accolades indiquent une lettre au choix) :\n% [num-arg$] [flags] [largeur-min] [. precision] [taille] conversion\n   — s’il est présent (suivi de $), le numéro d’argument num-arg précise que cette conversion est appliquée\n     sur l’argument indiqué. Ainsi, par exemple, printf (\"%2$d %1$d\\n\", 5, 7) affiche « 7 5 ».\n   — les flags sont constitués d’un nombre quelconque (éventuellement nul) de caractères parmi :\n\n           -    aligner la valeur à gauche\n           +    préfixer la valeur par un signe, même pour les valeurs positives\n           ␣    laisser une position vide pour le signe s’il n’y en a pas\n           0    ajuster la valeur à la dimension souhaitée avec des chiffres 0 à gauche\n           #    utiliser une forme alternative (ex : préfixer par 0x pour l’hexadécimal)\n           ’    utiliser des séparateurs de milliers\n   — la largeur-min est la largeur minimum (en caractères) de la valeur affichée, complétée éventuellement\n     suivant les flags par des espaces ou des 0 d’en-tête ;\n   — la précision donne le nombre minimum de chiffres à utiliser pour les conversions entières, ou le nombre\n     de chiffres après la virgule pour les conversions flottantes, ou le nombre de caractères pour les chaînes\n   — la taille donne la taille de l’argument :\n\n            l    l’argument est de type long int\n           ll    l’argument est de type long long int\n            j    l’argument est de type intmax_t\n            z    l’argument est de type size_t\n            t    l’argument est de type ptrdiff_t (différence d’adresses)\n            L    l’argument est de type long double\n\n     En cas de conversion u, les types indiqués ci-dessus s’entendent comme des types non signés.\n   — enfin, le spécificateur de conversion est l’un des caractères de la liste (non exhaustive) ci-après :\n\n           d    conversion en décimal\n           o    conversion en octal\n           x    conversion en hexadécimal\n           u    conversion en décimal non signé\n           f    conversion en flottant sans exposant\n           e    conversion en flottant avec exposant\n           g    conversion d’un flottant en %d, %e ou %f suivant le cas\n           c    conversion en caractère\n           s    conversion en chaîne de caractères\n           p    conversion d’une adresse\n           %    affichage d’un caractère %\n\nExemples :\n   — pour imprimer une date et une heure au format « dimanche 3 juillet, 10:02 », il faut utiliser :\n          printf (\"%s %d %s, %d:%.2d\", sem, jour, mois, heure, mn)\n   — pour imprimer π à 10−5 près :\n          printf (\"PI = %.5f\", 4 * atan (1.0))\n   — pour imprimer des valeurs correspondant à des types définis par POSIX (cf. 1.3, page 11) de manière\n     portable, il faut les convertir en intmax_t ou uintmax_t :\n          printf (\"taille = %jd, uid=%jd\", (intmax_t) stbuf.st_size, (intmax_t) stbuf.st_uid)",
+  "id": "printf"
+ }
+]

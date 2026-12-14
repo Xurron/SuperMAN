@@ -1,0 +1,629 @@
+[
+ {
+  "kind": "syscall",
+  "names": [
+   "pipe"
+  ],
+  "summary": "crée un canal de communication",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.6",
+  "section_title": "Tubes",
+  "page": 25,
+  "raw": "  #include <unistd.h>\n  int pipe ( int tubedesc [2])\nLa primitive pipe crée un tube anonyme, puis place dans tubedesc[0] le descripteur utilisé pour lire depuis\nle tube, et dans tubedesc[1] le descripteur utilisé pour écrire dans le tube.\nCette primitive renvoie 0 en cas d’ouverture réussie ou -1 en cas d’erreur.",
+  "id": "pipe"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "sigaction"
+  ],
+  "summary": "manipulation de l’action associée à un signal",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.7",
+  "section_title": "Signaux",
+  "page": 26,
+  "raw": "  #include <signal.h>\n  int sigaction ( int sig , const struct sigaction * nouvelle , struct sigaction * ancienne )\nLa primitive sigaction permet la récupération ou la modification de l’action associée au signal sig.\nLe contenu de la structure sigaction est défini comme suit :\n     Type              Nom                                      Description\n void (*)(int)      sa_handler     action associée au signal :\n                                       — SIG_DFL : termine (sauf pour les cas particuliers) l’exécution du\n                                          processus,\n                                       — SIG_IGN : ignore le signal, ou\n                                       — une adresse de fonction : à la réception du signal sig, la fonction\n                                          fonction sera exécutée avec le numéro du signal comme para-\n                                          mètre.\n sigset_t           sa_mask        ensemble de signaux à bloquer pendant l’exécution de l’action (en plus\n                                   de sig)\n int                sa_flags       flags affectant le comportement du signal, en fonction des bits suivants :\n                                       — SA_RESETHAND : réinitialiser l’action associée au signal à l’appel\n                                           de la fonction\n                                       — SA_NODEFER : ne pas masquer le signal sig pendant l’exécution\n                                           de la fonction\n                                       — SA_RESTART : reprendre l’exécution de la primitive système (si\n                                           elle le permet) interrompue par le signal à la fin de l’exécution\n                                           de la fonction\n                                       — SA_NOCLDWAIT : si sig = SIGCHLD, les processus fils se terminant\n                                           ne deviendront pas des processus zombies\n\nSi le paramètre nouvelle est non nul, il pointe sur une structure spécifiant l’action à effectuer lorsque le signal\nsig sera reçu. Si ce paramètre est nul, l’action n’est pas modifiée.\nSi le paramètre ancienne est non nul, il pointe sur une structure que la primitive sigaction doit remplir avec\nl’action (avant l’appel à sigaction) associée au signal sig. Si ce paramètre est nul, rien n’est recopié.\nLorsque le signal est reçu, pendant l’exécution de l’action, un nouveau masque de signaux est fabriqué par\nl’union du masque courant, du masque associé au signal et du signal lui-même. À la fin de l’exécution de\nl’action, l’action reste associée au signal mais l’ancien masque est réinstallé.\nLes objets de type sigset_t sont manipulés avec les fonctions de bibliothèque sigsetopts (voir page 69).\nCette primitive renvoie 0 en cas d’opération réussie ou -1 en cas d’erreur.",
+  "id": "sigaction"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "sigprocmask"
+  ],
+  "summary": "manipulation du masque de signaux",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.7",
+  "section_title": "Signaux",
+  "page": 26,
+  "raw": "  #include <signal.h>\n  int sigprocmask ( int comment , const sigset_t * nouveau , sigset_t * ancien )\nSi l’argument nouveau est non nul, le processus courant initialise son masque de signaux avec la valeur pointée.\nLe paramètre comment spécifie comment ce changement doit être effectué :\n\n         comment                            Description\n       SIG_BLOCK        le nouveau masque devient l’union de l’ancien et de\n                        celui pointé par nouveau\n       SIG_UNBLOCK      le nouveau masque est l’intersection de l’ancien et\n                        du complément de celui pointé par nouveau (tous\n                        ceux qui figurent dans nouveau sont retirés de l’an-\n                        cien).\n       SIG_SETMASK      le nouveau masque devient celui pointé par\n                        nouveau\n\nSi l’argument nouveau est nul, le paramètre comment n’est pas significatif, cette primitive ne sert qu’à obtenir\ndes informations sur le masque courant.\nSi l’argument ancien est non nul, il pointe sur une structure que la primitive sigprocmask doit remplir avec le\nmasque (avant l’appel à sigprocmask). Si ce paramètre est nul, rien n’est recopié.\nLes objets de type sigset_t sont manipulés avec les fonctions de bibliothèque sigsetopts.\nLe comportement de cette primitive dans un programme comportant plusieurs threads doit être évité : il faut\nutiliser pthread_sigmask (voir page 75) à la place.\nCette primitive renvoie 0 en cas d’opération réussie ou -1 en cas d’erreur.",
+  "id": "sigprocmask"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "sigpending"
+  ],
+  "summary": "consultation des signaux en attente",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.7",
+  "section_title": "Signaux",
+  "page": 27,
+  "raw": "  #include <signal.h>\n  int sigpending ( sigset_t * signaux )\nLa zone pointée par signaux est remplie avec les signaux bloqués en attente.\nLes objets de type sigset_t sont manipulés avec les fonctions de bibliothèque sigsetopts.\nCette primitive renvoie 0 en cas d’opération réussie ou -1 en cas d’erreur.",
+  "id": "sigpending"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "sigsuspend"
+  ],
+  "summary": "suspend le processus en attendant un signal",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.7",
+  "section_title": "Signaux",
+  "page": 27,
+  "raw": "  #include <signal.h>\n  int sigsuspend ( const sigset_t * signaux )\nCette primitive remplace le masque de signaux par l’ensemble pointé par signaux et suspend le processus\njusqu’à l’exécution d’une action spécifiée par sigaction ou la terminaison du processus.\nSi une action est exécutée, sigsuspend se termine lorsque l’action est terminée, le masque de signaux est alors\nremis à sa valeur antérieure.\nLes objets de type sigset_t sont manipulés avec les fonctions de bibliothèque sigsetopts.\nCette primitive renvoie toujours -1 pour indiquer une opération interrompue par l’arrivée d’un signal.",
+  "id": "sigsuspend"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "kill"
+  ],
+  "summary": "envoie un signal à un processus",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.7",
+  "section_title": "Signaux",
+  "page": 27,
+  "raw": "  #include <signal.h>\n  int kill ( pid_t pid , int signal )\nLa primitive kill envoie un signal à un processus ou à un groupe de processus spécifié par le paramètre pid.\nLe signal à envoyer est spécifié par le paramètre signal.\nSi signal est nul, aucun signal n’est envoyé, mais une vérification est faite sur le paramètre pid.\nSi pid est nul, le signal est envoyé à tous les processus du même groupe que le processus appelant.\nSi pid = -1, le signal est envoyé à tous les processus dont le propriétaire est le propriétaire effectif du processus\ncourant.\nSi pid est négatif, mais différent de -1, le signal est envoyé à tous les processus dont le groupe est égal à la\nvaleur absolue de pid.\nCette primitive renvoie 0 si le signal a été envoyé ou -1 en cas d’erreur.",
+  "id": "kill"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "signal"
+  ],
+  "summary": "ancienne version de sigaction",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.7",
+  "section_title": "Signaux",
+  "page": 28,
+  "raw": "  #include <signal.h>\n  void (* signal ( int sig , void (* action ) ( int ))) ( int )\nL’usage de cette primitive est déconseillé.\nLa primitive signal permet à un processus de choisir une des trois manières de traiter un signal. Le paramètre\nsig indique le numéro du signal (voir page 25). Voir la description du champ sa_handler dans sigaction\n(page 26) pour la signification du paramètre action.\nCette primitive renvoie l’adresse de l’ancienne fonction en cas de modification réussie, ou la valeur numérique\n-1 en cas d’erreur (à tester avec la constante SIG_ERR pour avoir le bon type).",
+  "id": "signal"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "pause"
+  ],
+  "summary": "ancienne version de sigsuspend",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.7",
+  "section_title": "Signaux",
+  "page": 28,
+  "raw": "  #include <unistd.h>\n  int pause ( void )\nL’usage de cette primitive est déconseillé.\nLa primitive pause suspend l’exécution du processus jusqu’à ce qu’il reçoive un signal. Le signal ne doit pas\nêtre ignoré pour réveiller le processus.\nÉtant donné que cette primitive attend indéfiniment jusqu’à ce qu’elle soit interrompue, la valeur de retour est\ntoujours -1.",
+  "id": "pause"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "stime"
+  ],
+  "summary": "initialise la date et l’heure du système",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.8",
+  "section_title": "Horloge du système",
+  "page": 28,
+  "raw": "  #include <time.h>\n  int stime ( const time_t * adresse )\nLa primitive stime permet au super utilisateur de modifier l’heure et la date du système.\nL’heure est stockée dans un entier long à l’adresse pointée par le paramètre adresse. Cet entier représente le\nnombre de secondes écoulées depuis 00 :00 :00 UTC January 1, 1970.\nCette primitive renvoie 0 en cas de modification réussie ou -1 en cas d’erreur.",
+  "id": "stime"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "time"
+  ],
+  "summary": "renvoie la date et l’heure",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.8",
+  "section_title": "Horloge du système",
+  "page": 28,
+  "raw": "  #include <time.h>\n  time_t time (( time_t *) 0)\n  time_t time ( time_t * adresse )\nLa primitive time renvoie l’heure et la date courante en secondes écoulées depuis 00 :00 :00 UTC, January 1,\n1970.\nSi le paramètre adresse est non nul, la valeur de retour est aussi stockée à l’adresse indiquée.\nSur certains systèmes, time est implémenté comme une fonction de bibliothèque appelant clock_gettime.\nLa primitive time renvoie l’heure courante ou -1 (ou plus exactement ((time_t)-1)) en cas d’erreur.\nLes fonctions de bibliothèque décrites en 2.4 (voir page 60) assurent la conversion entre un time_t et une\nchaîne de caractères.",
+  "id": "time"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "gettimeofday"
+  ],
+  "summary": "renvoie la date et l’heure précises",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.8",
+  "section_title": "Horloge du système",
+  "page": 28,
+  "raw": "  #include <sys/time.h>\n  int gettimeofday ( struct timeval * tv , struct timezone * tz )\nLa primitive gettimeofday renvoie l’heure courante avec une précision supérieure à la seconde, ainsi que le\nfuseau horaire. La structure timeval contient les champs suivants :\n     time_t      tv_sec ;                      / / secondes\n     suseconds_t tv_usec ;                     / / et microsecondes\net la structure timezone contient les champs suivants :\n     int              tz_minuteswest ;         / / minutes à l’ouest de Greenwich\n     int              tz_dsttime ;             / / != 0 si l’heure d’été est en vigueur\nNote : cette primitive est en voie d’obsolescence, il vaut mieux utiliser clock_gettime (voir page 29).\nSi un des pointeurs passés en paramètre vaut NULL, la structure correspondante n’est pas mise à jour par la\nprimitive système. La primitive renvoie 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+  "id": "gettimeofday"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "clock_getres",
+   "clock_gettime",
+   "clock_settime"
+  ],
+  "summary": "Heure pour extensions temps réel",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.8",
+  "section_title": "Horloge du système",
+  "page": 29,
+  "raw": "  #include <time.h>\n  int clock_getres ( clockid_t clkid , struct timespec * res )\n  int clock_gettime ( clockid_t clkid , struct timespec * tp )\n  int clock_settime ( clockid_t clkid , const struct timespec * tp )\nCes primitives sont un ajout de POSIX pour unifier les primitives de gestion du temps. Pour bénéficier d’une\nprécision accrue, elles utilisent le type struct timespec qui comprend les champs suivants :\n     struct timespec\n     {\n         time_t tv_sec ;                           / / nombre de secondes depuis l’époque (cf. primitive time)\n         long   tv_nsec ;                          / / nombre de nanosecondes depuis la dernière seconde\n     } ;\n\nLes différentes « horloges » (valeurs du type clockid_t) ou notions du temps gérées par ces primitives et\nspécifiées par POSIX sont :\n   — CLOCK_REALTIME : date et heure courante\n   — CLOCK_MONOTONIC : cette horloge croît de manière monotone (typiquement strictement croissante, même\n     si la date courante est modifiée) depuis une date de référence (qui peut être par exemple la date du\n     démarrage du système)\n   — CLOCK_PROCESS_CPUTIME_ID : temps CPU consommé par le processus\n   — CLOCK_THREAD_CPUTIME_ID : temps CPU consommé par le thread\nLes autres valeurs de clockid_t ne sont pas normalisées par POSIX et ne devraient pas être utilisées.\nPour une horloge donnée, la primitive clock_getres renvoie la résolution (i.e. précision) dans res, clock_gettime\nrenvoie la valeur dans tp et clock_settime modifie la valeur à partir de tp.\nCes primitives renvoient 0 en cas de succès ou -1 en cas d’erreur.",
+  "id": "clock_getres"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "times"
+  ],
+  "summary": "renvoie les temps du processus et de ses fils",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.8",
+  "section_title": "Horloge du système",
+  "page": 29,
+  "raw": "  #include <sys/times.h>\n  clock_t times ( struct tms * buf )\nLa primitive times place dans la structure pointée par le paramètre buf les temps d’unité centrale du processus\net de ses fils. La structure possède les champs suivants :\n     clock_t    tms_utime ;\n     clock_t    tms_stime ;\n     clock_t    tms_cutime ;\n     clock_t    tms_cstime ;\n   — tms_utime est le temps CPU utilisé par le processus pendant l’exécution des instructions en mode utili-\n     sateur,\n   — tms_stime est le temps CPU utilisé par le processus pendant l’exécution des instructions en mode sys-\n     tème,\n   — tms_cutime est la somme des temps CPU (mode utilisateur) utilisés par tous les processus terminés et\n     descendants du processus courant,\n   — tms_cstime est la somme des temps CPU (mode système) utilisés par tous les processus terminés et\n     descendants du processus courant.\nCes temps viennent du processus et de tous les processus fils pour lesquels le processus a appelé la primitive\nwait. L’unité dans laquelle ces temps sont exprimés est typiquement le top d’horloge, valeur dépendant du\nsystème utilisé. Il y a CLK_TCK (voir sysconf page 45) tops d’horloge par seconde sur les systèmes POSIX. Sur\nles systèmes anciens, il y a HZ tops par seconde, avec HZ défini dans le fichier param.h.\nNote : times est redondante avec getrusage (voir page 45) qui est plus générale et devrait être privilégiée.\nCette primitive renvoie le temps réel écoulé (elapsed) depuis un repère dans le passé (typiquement l’heure de\nboot), ou -1 en cas d’erreur.",
+  "id": "times"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "alarm"
+  ],
+  "summary": "programme l’émission de SIGALRM",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.8",
+  "section_title": "Horloge du système",
+  "page": 30,
+  "raw": "  #include <unistd.h>\n  unsigned int alarm ( unsigned int s )\nLa primitive alarm indique au noyau de générer le signal SIGALRM dans s secondes.\nLa réception du signal par le processus dépendant de son ordonnancement, la précision de la réception de\nl’alarme n’est donc pas très grande.\nLes alarmes ne sont pas empilées : un nouvel appel à alarm annule la précédente. Une alarme nulle annule\nl’alarme précédente si elle existait.\nLes alarmes ne sont pas héritées lors d’un fork.\nCette primitive renvoie le temps restant avant la précédente alarme.",
+  "id": "alarm"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "getitimer",
+   "setitimer"
+  ],
+  "summary": "gère les minuteries du processus",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.8",
+  "section_title": "Horloge du système",
+  "page": 30,
+  "raw": "  #include <sys/time.h>\n  int getitimer ( int m , struct itimerval * val );\n  int setitimer ( int m , const struct itimerval * nouv , struct itimerval * ancien );\nLe noyau fournit 3 minuteries (timers) propres à chaque processus :\n   — ITIMER_REAL : cette minuterie se décrémente en temps réel, c’est-à-dire en temps réellement écoulé\n     par opposition aux différents temps processeur ; lorsqu’elle expire, le signal SIGALRM est envoyé au\n     processus ;\n   — ITIMER_VIRTUAL : cette minuterie se décrémente en temps virtuel, c’est-à-dire uniquement lorsque le\n     processus s’exécute en mode utilisateur ; lorsque cette minuterie expire, le signal SIGVTALRM est envoyé\n     au processus ;\n   — ITIMER_PROF : cette minuterie se décrémente lorsque le processus s’exécute, que ce soit en mode uti-\n     lisateur ou en mode noyau ; lorsque la minuterie expire, le signal SIGPROF est envoyé au processus.\n     Attention : cette minuterie peut interrompre prématurément l’exécution de primitives systèmes, qui\n     doivent alors être redémarrées.\nLes paramètres d’une minuterie sont spécifiés par une structure itimerval qui contient les champs suivants :\n     struct timeval it_interval ;             / / nouvelle minuterie après l’expiration\n     struct timeval it_value ;                / / durée restante avant expiration\n\nLe champ it_value contient la durée restante pour la minuterie. Le champ it_interval, s’il est différent de\n0, provoquera le redémarrage immédiat d’une nouvelle minuterie avec la durée indiquée lorsque la minuterie\ncourante expirera. La structure timeval est décrite avec la primitive gettimeofday (page 28).\nLa primitive getitimer récupère la minuterie spécifiée par m dans la structure pointée par val, et la primi-\ntive setitimer initialise la minuterie spécifiée par m avec les valeurs pointées par nouv. Si les deux champs\nsont nuls, la minuterie est désactivée. Si l’argument ancien est non nul, l’ancienne valeur de la minuterie est\nsauvegardée à l’adresse pointée par ancien.\nNotes :\n   — l’utilisation concurrente de alarm et setitimer n’est pas supportée par POSIX. Il ne vaut mieux pas s’y\n       risquer ;\n   — ces primitives sont en voie d’obsolescence, il vaut mieux utiliser timer_create (voir page 30).\nCes primitive renvoient 0 en cas de succès ou -1 en cas d’erreur.",
+  "id": "getitimer"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "timer_create"
+  ],
+  "summary": "crée une nouvelle minuterie POSIX de processus",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.8",
+  "section_title": "Horloge du système",
+  "page": 30,
+  "raw": "  #include <signal.h>\n  #include <time.h>\n  int timer_create ( clockid_t horloge , struct sigevent * ev , timer_t * t );\nCette primitive crée une nouvelle minuterie POSIX, initialement désactivée, pour le processus courant. L’ob-\njectif d’une minuterie est de notifier le processus lorsque la minuterie expirera. L’activation de la minuterie est\neffectuée par la primitive timer_settime (page 31).\nAu sortir de timer_create, la minuterie nouvellement créée est identifiée par la variable de type timer_t\npointée par l’argument t. Cette variable servira de descripteur de minuterie dans les autres primitives timer_*\n(voir par exemple timer_settime).\nL’argument horloge indique l’horloge servant de base à la minuterie (voir les différents types d’horloges sup-\nportés par POSIX dans la description de clock_gettime, page 29).\nL’argument ev est l’adresse d’une structure sigevent indiquant la manière dont le noyau doit notifier le pro-\ncessus lors de l’expiration de la minuterie en fonction du champ sigev_notify (de type int) :\n   — SIGEV_NONE : aucune notification ne doit être réalisée, le processus doit interroger régulièrement la mi-\n     nuterie avec timer_gettime (page 31) pour savoir si elle est expirée ;\n   — SIGEV_SIGNAL : dans ce cas, un signal est émis à destination du processus. Le numéro du signal doit être\n     placé dans le champ sigev_signo de la structure sigevent pointée par l’argument ev lors de la création\n     de la minuterie ;\n   — SIGEV_THREAD : le processus est notifié par l’appel d’une fonction dans un nouveau thread. Les champs\n     suivants de la structure sigevent pointée par l’argument t de timer_create sont utilisés pour spécifier\n     la fonction et son argument :\n       — void (*sigev_notify_function)(union sigval) : adresse de la fonction à appeler, et\n       — union sigval sigev_value : argument de la fonction, avec :\n          union sigval {                    / / argument de la fonction :\n              int    sival_int ;            / / - soit une valeur entière\n              void * sival_ptr ;            / / - soit un pointeur générique\n          };\n       Le thread dans lequel la fonction est appelée peut être nouveau à chaque appel ou peut être le même\n       pour toutes les notifications. Dans tous les cas, il n’y a pas besoin de le créer, cela est fait implicitement.\nLa primitive renvoie 0 lorsque la minuterie est créée (avec son identificateur placé dans la variable pointée par\nl’argument t) ou -1 en cas d’erreur.",
+  "id": "timer_create"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "timer_gettime",
+   "timer_settime"
+  ],
+  "summary": "gère les minuteries POSIX de processus",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.8",
+  "section_title": "Horloge du système",
+  "page": 31,
+  "raw": "  #include <time.h>\n  int timer_settime ( timer_t t , int flags , const struct itimerspec * nouv ,\n                                                  struct itimerspec * ancien );\n  int timer_gettime ( timer_t t , struct itimerspec * val );\nLa primitive timer_settime active ou désactive la minuterie POSIX du processus identifiée par l’argument t,\nsuivant la valeur de la structure itimerspec pointée par l’argument nouv. Cette structure contient les champs\nsuivants :\n      struct itimerspec {\n          struct timespec it_interval ;               / / nouvelle minuterie après l’expiration\n          struct timespec it_value ;                  / / durée restante avant expiration\n      };\n\nLe champ it_value contient la durée restante pour la minuterie : si cette durée est nulle, timer_settime\ndésactive la minuterie, sinon timer_settime l’active avec la durée indiquée. Le champ it_interval, s’il est\ndifférent de 0, provoquera le redémarrage immédiat de la minuterie avec la durée indiquée lorsque la minute-\nrie expirera. La structure timespec est décrite avec la primitive clock_gettime (page 29)\nL’argument flags vaut soit 0, auquel cas it_value est interprêté comme une durée avant la prochaine expira-\ntion de la minuterie, soit TIMER_ABSTIME auquel cas it_value est interprêté comme une date absolue dans le\nréférentiel indiqué par l’horloge utilisée pour la minuterie.\nEnfin, l’argument ancien, s’il est non nul, est une zone où la primitive stockera en retour les anciens paramètres\nde la minuterie avant la modification.\nLa primitive timer_gettime, quant à elle, retourne la valeur actuelle de la minuterie POSIX sans effectuer de\nmodification.\nCes deux primitives renvoient 0 en cas de succès ou -1 en cas d’erreur.",
+  "id": "timer_gettime"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "timer_getoverrun"
+  ],
+  "summary": "nombre de notifications manquées pour une minuterie POSIX de processus",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.8",
+  "section_title": "Horloge du système",
+  "page": 32,
+  "raw": "  #include <time.h>\n  int timer_getoverrun ( timer_t t );\nLorsqu’une minuterie POSIX de processus notifie une expiration via un signal, cette notification peut être\nmanquée par le processus. C’est le cas si le signal émis ne peut être traité avant l’arrivée une nouvelle no-\ntification. La minuterie POSIX conserve l’information du nombre de notifications manquées et la primitive\ntimer_getoverrun retourne cette information.\nCette primitive renvoie le nombre de notifications manquées ou -1 en cas d’erreur.",
+  "id": "timer_getoverrun"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "timer_delete"
+  ],
+  "summary": "supprime une minuterie POSIX de processus",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.8",
+  "section_title": "Horloge du système",
+  "page": 32,
+  "raw": "  #include <time.h>\n  int timer_delete ( timer_t t );\nCette primitive désactive la minuterie POSIX de processus indiquée par l’argument t et la supprime. Elle\nrenvoie 0 en cas de succès ou -1 en cas d’erreur.",
+  "id": "timer_delete"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "fsync",
+   "sync"
+  ],
+  "summary": "sauvegarde sur disque le contenu des buffers internes",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.9",
+  "section_title": "Disques et périphériques",
+  "page": 32,
+  "raw": "  #include <unistd.h>\n  int fsync ( int desc )\n  void sync ( void )\nLa primitive fsync provoque la sauvegarde sur disque de tous les éléments modifiés du fichier dont le descrip-\nteur est desc (obtenu par open, creat, dup, fcntl ou pipe). Tous les buffers internes (du buffer-cache) associés\nau fichier sont donc vidés.\nLa primitive sync provoque la sauvegarde sur disque de tous les buffers internes (l’ensemble du buffer-cache)\nen mémoire. Ceci inclut le super-block, les inodes modifiés et les blocs non encore écrits.\nLa primitive fsync renvoie 0 en cas d’écriture réussie, -1 en cas d’erreur.",
+  "id": "fsync"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "ioctl"
+  ],
+  "summary": "opérations diverses sur un périphérique",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.9",
+  "section_title": "Disques et périphériques",
+  "page": 32,
+  "raw": "  #include <sys/ioctl.h>\n  int ioctl ( int desc , int requete , ... / * a r g u m e n t * / )\nLa primitive ioctl accomplit une variété d’actions sur des périphériques en mode caractère, accédés par l’in-\ntermédiaire d’un descripteur de fichier obtenu par open, dup ou fcntl.\nLes requêtes sont des ordres passés au driver de périphérique. Pour plus d’informations, consulter la docu-\nmentation du driver.\nCette primitive renvoie -1 en cas d’erreur.",
+  "id": "ioctl"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "mount",
+   "umount"
+  ],
+  "summary": "monte/démonte un système de fichiers",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.9",
+  "section_title": "Disques et périphériques",
+  "page": 32,
+  "raw": "  #include <sys/mount.h>\n  int mount ( const char * special , const char * rep , int rwflag )\n  int umount ( const char * special )\nAttention : ces primitives ne sont pas normalisées par POSIX, et les prototype ci-dessus peuvent varier en\nfonction des systèmes.\nLa primitive mount demande qu’un système de fichiers identifié par special, le nom du périphérique en mode\nbloc, soit monté sous le répertoire nommé rep. Ces deux arguments sont des chemins d’accès.\nLa primitive umount provoque le démontage du système de fichiers identifié par special, le nom du périphé-\nrique en mode bloc.\nSeul le super utilisateur a le droit de monter ou démonter un système de fichiers.\nCes primitives renvoient 0 en cas d’opération réussie, ou -1 en cas d’erreur.",
+  "id": "mount"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "ulimit"
+  ],
+  "summary": "contrôle les ressources utilisables par un processus",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.9",
+  "section_title": "Disques et périphériques",
+  "page": 33,
+  "raw": "  #include <ulimit.h>\n  long ulimit ( int commande , long limite )\nNote : ulimit est redondante avec getrlimit (voir page 33) qui est plus générale et devrait être privilégiée.\nLa primitive ulimit fournit un moyen de contrôle sur les limitations imposées aux processus. Les valeurs que\npeut prendre le paramètre commande sont :\n\n    1. UL_GETFSIZE : renvoyer la taille maximum que peut prendre un fichier. La limite est en multiple de 512\n       octets, et est héritée aux processus fils.\n    2. UL_SETFSIZE : changer la taille maximum que peut prendre un fichier par limite. Tous les processus\n       peuvent diminuer cette limite, mais seul le super utilisateur peut l’augmenter.\n    3. (valeur non normalisée) : renvoyer la taille maximum allouable par brk.\n    4. (valeur non normalisée) : renvoyer le nombre maximum de descripteurs de fichiers que le processus\n       peut ouvrir.\n\nCette primitive renvoie un nombre non négatif en cas de réussite ou -1 en cas d’erreur.",
+  "id": "ulimit"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "getrlimit",
+   "setrlimit"
+  ],
+  "summary": "contrôle les ressources utilisables par un processus",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.9",
+  "section_title": "Disques et périphériques",
+  "page": 33,
+  "raw": "  #include <sys/resource.h>\n  int getrlimit ( int ressource , struct rlimit * rlp )\n  int setrlimit ( int ressource , const struct rlimit * rlp )\nLa primitive getrlimit renvoie les limites de consommation de ressources autorisées pour le processus appe-\nlant et ses descendants. La primitive setrlimit permet de modifier ces limites.\nLa structure rlimit utilisée par ces primitives comporte les champs suivants :\n   — rlim_cur : (limite douce) valeur courante de la limite\n   — rlim_max : (limite dure) valeur maximale autorisée pour la limite\nCes champs sont de type rlim_t (de type entier), la valeur RLIM_INFINITY indiquant l’absence de limite, la\nvaleur RLIM_SAVED_MAX indiquant la valeur maximale autorisée\nUne limite douce est modifiable par n’importe quel processus, sous réserve d’être comprise entre 0 et la limite\ndure. Une limite dure peut être diminuée également par n’importe quel processus. En revanche, seuls les\nprocessus de l’administrateur peuvent augmenter une limite dure.\nL’argument ressource peut indiquer les ressources suivantes :\n   Ressource                      Description                      Unité                  Si dépassement\n RLIMIT_CORE      Taille maximum des fichiers core                  octet      fichier core tronqué\n RLIMIT_CPU       temps CPU maximum utilisable                    seconde      signal SIGXCPU\n RLIMIT_DATA      Taille maximum du segment « data »                octet      malloc renvoie NULL\n RLIMIT_FSIZE     Taille maximum d’un fichier                       octet      signal SIGXFSZ / write renvoie -1\n RLIMIT_NOFILE    Nombre maximum de descripteurs de fichiers      nombre       open et autres renvoient -1\n RLIMIT_STACK     Taille maximum de la pile du thread principal     octet      signal SIGSEGV\n RLIMIT_AS        Taille maximum de la mémoire virtuelle            octet      malloc / mmap renvoient NULL\nCes primitives renvoient 0 en cas d’opération réussie ou -1 en cas d’erreur.",
+  "id": "getrlimit"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "accept"
+  ],
+  "summary": "attente de connexion",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 34,
+  "raw": "  #include <sys/socket.h>\n  int accept ( int s , struct sockaddr * adresse , socklen_t * longueur )\nCette primitive est utilisée dans les sockets de type « connecté ». La socket s est supposée créée par socket,\navoir acquis une adresse avec bind et en attente de connexion avec listen. accept extrait la première connexion\nen attente, crée une nouvelle socket avec les mêmes propriétés que s, renvoie son descripteur, et remplit\nadresse et longueur avec ses paramètres.\nLa valeur de retour est le descripteur de la nouvelle socket ou -1 en cas d’erreur.",
+  "id": "accept"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "bind"
+  ],
+  "summary": "affectation d’une adresse",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 34,
+  "raw": "  #include <sys/socket.h>\n  int bind ( int s , const struct sockaddr * adresse , socklen_t longueur )\nLa primitive bind affecte une adresse à la socket désignée par s. La variable longueur contient la longueur de\nl’adresse stockée à l’adresse adresse.\nLa valeur de retour est 0 si tout s’est bien passé, -1 sinon.",
+  "id": "bind"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "close"
+  ],
+  "summary": "fermeture de socket",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 34,
+  "raw": "  #include <unistd.h>\n  int close ( int s )\nLa primitive close est étendue aux connexions IP.",
+  "id": "close-sockets"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "connect"
+  ],
+  "summary": "tentative de connexion",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 34,
+  "raw": "  #include <sys/socket.h>\n  int connect ( int s , const struct sockaddr * adresse , socklen_t longueur )\nLa primitive connect demande à la socket s d’ouvrir une connexion avec l’adresse spécifiée par adresse et\nlongueur.\nSi s est de type SOCK_DGRAM, connect enregistre l’adresse de destination et retourne immédiatement. Si le type\nest SOCK_STREAM, connect essaye d’établir une connexion fiable.\nLa valeur renvoyée est 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+  "id": "connect"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "gethostname",
+   "sethostname"
+  ],
+  "summary": "lecture du nom de host",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 35,
+  "raw": "  #include <unistd.h>\n  int gethostname ( char * nom , size_t lg )\n  int sethostname ( const char * nom , size_t lg )\nLa primitive gethostname recopie le nom de l’ordinateur dans la zone identifiée par nom. Au plus lg caractères\nsont recopiés, et terminés par un caractère nul si la place le permet.\nLa primitive sethostname permet à l’administrateur du système de modifier le nom de l’ordinateur.\nCes primitives renvoient 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+  "id": "gethostname"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "getpeername"
+  ],
+  "summary": "lecture de l’adresse de l’autre partie",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 35,
+  "raw": "  #include <sys/socket.h>\n  int getpeername ( int s , struct sockaddr * adresse , socklen_t * longueur )\nLa primitive getpeername renvoie dans adresse et longueur les informations relatives à la partie distante de\nla connexion (c’est-à-dire « l’autre côté de la connexion ») représentée par s.\nLa valeur renvoyée est 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+  "id": "getpeername"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "getsockname"
+  ],
+  "summary": "lecture de l’adresse de la socket",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 35,
+  "raw": "  #include <sys/socket.h>\n  int getsockname ( int s , struct sockaddr * adresse , socklen_t * longueur )\nLa primitive getsockname renvoie la description de la socket s dans adresse et longueur.\nLa valeur renvoyée est 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+  "id": "getsockname"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "getsockopt"
+  ],
+  "summary": "lecture des options associées à la socket",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 35,
+  "raw": "  #include <sys/socket.h>\n  int getsockopt ( int s , int niveau , int option , void * valeur , socklen_t * longueur )\nLa primitive getsockopt renvoie les options associées à une socket. Voir la description des paramètres dans\nsetsockopt.\nLes options booléennes renvoient 0 si non armées ou -1 si armées. Les paramètres valeur et longueur peuvent\nêtre modifiés pour toutes les options, booléennes ou non.\nLa valeur renvoyée est 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+  "id": "getsockopt"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "listen"
+  ],
+  "summary": "initialisation de la file d’attente",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 35,
+  "raw": "  #include <sys/socket.h>\n  int listen ( int s , int longueur )\nPour accepter des connexions, une socket est d’abord créée avec socket, puis une file d’attente pour les de-\nmandes de connexion est créée avec listen. Le paramètre longueur est le nombre maximum de connexions\n(entre 1 et 20) en attente pouvant être mémorisée dans cette file.\nLa valeur renvoyée est 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+  "id": "listen"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "read"
+  ],
+  "summary": "lecture de données",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 35,
+  "raw": "  #include <unistd.h>\n  ssize_t read ( int desc , void * buf , size_t nombre )\nLa primitive read est étendue aux connexions IP.",
+  "id": "read-sockets"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "recv",
+   "recvfrom"
+  ],
+  "summary": "lecture de données",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 36,
+  "raw": "  #include <sys/socket.h>\n  ssize_t recv ( int s , void * buf , size_t lg , int flags )\n  ssize_t recvfrom ( int s , void * buf , size_t lg , int flags ,\n                             struct sockaddr * exp , socklen_t * lgexp )\nLa primitive recv attend la réception d’un message à partir d’une socket s. Le message de longueur maximum\nlg est placé à partir de l’adresse buf. Le paramètre flags est initialisé à MSG_PEEK (lecture sans retirer de la file\nd’attente de réception), à MSG_OOB (lecture de données urgentes), ou 0.\nLa primitive recvfrom est identique à la primitive recv, à la différence que les paramètres de l’expéditeur sont\nrenvoyés dans exp et lgexp.\nLa valeur de retour est le nombre d’octets reçus ou -1 s’il y a eu erreur.",
+  "id": "recv"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "select"
+  ],
+  "summary": "attente d’un évènement",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 36,
+  "raw": "  #include <sys/select.h>\n  int select ( int ndesc , fd_set * rd , fd_set * wd , fd_set * xd , struct timeval * delai )\n  void FD_ZERO ( fd_set * ensemble )\n  void FD_CLR ( int desc , fd_set * ensemble )\n  void FD_SET ( int desc , fd_set * ensemble )\n  int FD_ISSET ( int desc , fd_set * ensemble )\nLa primitive select attend qu’un des descripteurs spécifiés par rd ait des données en attente, qu’un des des-\ncripteurs spécifiés par wd soit prêt à recevoir des données, qu’un des descripteurs spécifiés par xd exhibe une\ncondition exceptionnelle, ou que la durée spécifiée par delai soit écoulée.\nLa spécification des descripteurs est réalisée par des ensembles de bits. Le descripteur f est représenté par le bit\n1<<f. Pour faciliter la manipulation de ces ensembles, il faut utiliser les macros FD_ZERO (positionner tous les\nbits de l’ensemble à 0), FD_CLR et FD_SET (positionner le bit correspondant au descripteur desc respectivement\nà 0 ou 1) ou FD_ISSET (tester la valeur du bit correspondant au descripteur desc).\nLe nombre de bits à surveiller dans les descripteurs est indiqué par ndesc (autrement dit, ndesc est égal au\nmaximum des descripteurs + 1, les descripteurs débutant à 0).\nSi un descripteur remplit une des conditions ci-dessus, le bit correspondant est laissé à 1 dans le masque\ncorrespondant. Sinon, il est remis à 0.\nSi un masque ou delai n’est pas utile, le pointeur nul peut être transmis à la place.\nLa valeur renvoyée est le nombre de descripteurs affectés, 0 si la durée est écoulée sans événement ou -1 en\ncas d’erreur.\nNote : du fait du codage des descripteurs dans le type fd_set, select impose une limitation sur les numéros\nde descripteurs. La primitive poll (voir page 14), comparable, n’impose pas une telle limitation.",
+  "id": "select"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "send",
+   "sendto"
+  ],
+  "summary": "émission de données",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 36,
+  "raw": "  #include <sys/socket.h>\n  ssize_t send ( int s , const void * buf , size_t lg , int flags )\n  ssize_t sendto ( int s , const void * buf , size_t lg , int flags ,\n                           const struct sockaddr * dest , socklen_t lgdest )\nLa primitive send envoie un message spécifié par buf et de longueur lg par la socket s.\nLa primitive sendto est similaire à la primitive send à ceci près que l’adresse de destination est spécifiée.\nLa valeur de retour est le nombre d’octets envoyés ou -1 s’il y a eu erreur.",
+  "id": "send"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "setsockopt"
+  ],
+  "summary": "modification des options associées à la socket",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 36,
+  "raw": "  #include <sys/socket.h>\n  int setsockopt ( int s , int niveau , int option , const void * valeur , socklen_t longueur )\nLa primitive setsockopt change les options associées à une socket. Le niveau doit être SOL_SOCKET pour ma-\nnipuler les options au niveau socket.\nLes options sont définies dans <sys/socket.h> et sont décrites ci-dessous :\n   — SO_BURST_IN (sockets SOCK_DGRAM seulement) : nombre de messages pouvant être mémorisés en récep-\n     tion avant d’être rejetés,\n   — SO_BURST_OUT (sockets SOCK_DGRAM seulement) : nombre de messages pouvant être mémorisés en émis-\n     sion avant d’être rejetés,\n   — SO_DONTROUTE (sockets SOCK_STREAM seulement) : pas d’utilisation des tables de routage,\n   — SO_REUSEADDR (sockets AF_INET seulement) : permet la réutilisation des adresses locales,\n   — SO_KEEPALIVE (sockets SOCK_STREAM et AF_INET seulement) : force les sockets connectées, mais inactives\n     et sans réponse, à émettre toutes les 45 secondes, jusqu’à 6 minutes,\n   — SO_LINGER (sockets SOCK_STREAM et AF_INET seulement) : garde la socket active lors d’un close s’il y a\n     des données présentes,\n   — SO_DONTLINGER (sockets SOCK_STREAM et AF_INET seulement) : ne garde pas la socket active lors d’un\n     close.\n   — SO_RCVBUF : pour la réception, change la taille du buffer (sockets SOCK_STREAM) ou la taille maximum\n     d’un message (sockets SOCK_DGRAM),\n   — SO_SNDBUF : pour l’émission, change la taille du buffer (sockets SOCK_STREAM) ou la taille maximum d’un\n     message (sockets SOCK_DGRAM),\nLa valeur renvoyée est 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+  "id": "setsockopt"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "shutdown"
+  ],
+  "summary": "fermeture de socket",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 37,
+  "raw": "  #include <sys/socket.h>\n  int shutdown ( int s , int comment )\nLa primitive shutdown ferme une socket. Le paramètre comment spécifie que les réceptions (si SHUT_RD), les\némissions (si SHUT_WR), ou les émissions et les réceptions (si SHUT_RDWR) sont désactivées.\nLa valeur renvoyée est 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+  "id": "shutdown"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "socket"
+  ],
+  "summary": "création de socket",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 37,
+  "raw": "  #include <sys/socket.h>\n  int socket ( int domaine , int type , int protocole )\nLa primitive socket crée une socket, c’est-à-dire une extrémité d’un canal de communication, et renvoie le\ndescripteur associé.\nLe paramètre domaine spécifie un domaine de communication utilisé pour interpréter les adresses dans les\nopérations ultérieures. Les domaines courants sont PF_INET (IPv4), PF_INET6 (IPv6) et PF_UNIX (chemins d’ac-\ncès dans l’arborescence Unix).\nLe paramètre type spécifie la sémantique de la connexion. Le type est SOCK_STREAM (mode connecté, ordonné,\nfiable, bidirectionnel, dont l’unité est l’octet), SOCK_DGRAM (mode non connecté, non fiable, dont l’unité est le\nmessage) ou SOCK_SEQPACKET (mode connecté, ordonné, fiable, bidirectionnel, dont l’unité est le message).\nLe paramètre protocole désigne le protocole utilisé. Normalement, un seul protocole existe pour un domaine\net un type donnés. Toutefois, il pourrait arriver qu’il en existe plusieurs. La valeur 0 signifie que le système\nchoisit le protocole le mieux adapté aux deux paramètres précités.\nLa valeur renvoyée est le descripteur de la socket créée, ou -1 en cas d’erreur.",
+  "id": "socket"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "write"
+  ],
+  "summary": "émission de données",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.10",
+  "section_title": "Sockets Berkeley",
+  "page": 37,
+  "raw": "  #include <unistd.h>\n  ssize_t write ( int desc , const void * buf , size_t nombre )\nLa primitive write est étendue aux connexions IP.",
+  "id": "write-sockets"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "msgctl"
+  ],
+  "summary": "opérations de contrôle d’une file de messages",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.11",
+  "section_title": "IPC System V",
+  "page": 38,
+  "raw": "  #include <sys/msg.h>\n  int msgctl ( int msqid , int cmd , struct msqid_ds * buf )\nLe paramètre cmd de la primitive msgctl indique l’action à effectuer sur la file de messages repérée par l’iden-\ntificateur msqid :\n   — IPC_STAT : place dans la structure pointée par buf les paramètres de la file de messages ;\n   — IPC_SET : initialise les paramètres de la file de messages indiqués par les champs msg_perm.uid, msg_perm.gid,\n     msg_perm.mode et msg_qbytes de la structure pointée par buf ;\n   — IPC_RMID : supprime la file de messages si l’utilisateur est le super-utilisateur ou le propriétaire de la\n     file de message.\nCette primitive renvoie 0 en cas d’opération réussie ou -1 en cas d’erreur.",
+  "id": "msgctl"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "msgget"
+  ],
+  "summary": "retourne l’identificateur d’une file de messages",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.11",
+  "section_title": "IPC System V",
+  "page": 38,
+  "raw": "  #include <sys/msg.h>\n  int msgget ( key_t clef , int flags )\nCette primitive renvoie l’identificateur interne associé à la clef fournie en argument.\nLa file de message est créée si la clef égale IPC_PRIVATE ou si le paramètre flags contient le bit IPC_CREAT. La\nfile de messages est créée avec des permissions égales aux 9 premiers bits de flags.\nLa création est refusée si la file existe déjà et si les flags IPC_CREAT et IPC_EXCL sont positionnés.\nCette primitive ne peut renvoyer de file de message déjà créée avec la clef IPC_PRIVATE.\nCette primitive renvoie un nombre positif ou nul en cas d’opération réussie ou -1 en cas d’erreur.",
+  "id": "msgget"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "msgsnd",
+   "msgrcv"
+  ],
+  "summary": "émission et lecture de messages",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.11",
+  "section_title": "IPC System V",
+  "page": 38,
+  "raw": "  #include <sys/msg.h>\n  int msgsnd ( int msqid , const void * msgp , size_t taille , int flags )\n  int msgrcv ( int msqid , void * msgp , size_t taille , long type , int flags )\nUn message (pointé par msgp) est constitué d’un champ de type long qui permet à l’utilisateur de spécifier un\ntype (≥ 1) de message et d’une suite d’octets (entre 0 et une limite imposée par le système) formant la donnée\ndu message.\nLa primitive msgsnd est utilisée pour envoyer un message. Lorsque la file de messages est saturée, le bit\nIPC_NOWAIT du paramètre flags spécifie si le processus doit être mis en attente.\nLa primitive msgrcv est utilisée pour recevoir :\n   — le premier message en attente si type = 0 ;\n   — le premier message de type type en attente si type > 0 ;\n   — le message de type minimum inférieur à la valeur absolue de type si type≤ 0.\nSi aucun message n’est disponible, le bit IPC_NOWAIT du paramètre flags spécifie si le processus doit être mis\nen attente.\nLe paramètre taille spécifie la taille du message à émettre (pour msgsnd) ou la taille maximum du message\nque le processus peut recevoir (pour msgrcv). Cette taille ne comprend pas le champ de type long.\nEn cas d’opération réussie, msgsnd renvoie 0, msgrcv renvoie la taille (non compris le champ de type long) du\nmessage lu. En cas d’erreur, ces primitives renvoient -1.\n\nMémoire partagée",
+  "id": "msgsnd"
+ }
+]

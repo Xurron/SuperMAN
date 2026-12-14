@@ -1,0 +1,45 @@
+# Maintainer: Xurron <VOTRE_EMAIL>
+pkgname=superman
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Recherche interactive (TUI) dans la doc des primitives système et fonctions C, avec exemples"
+arch=('x86_64' 'aarch64')
+url="https://github.com/Xurron/superman"
+license=('MIT' 'CC-BY-NC-4.0')
+depends=('gcc-libs' 'glibc')
+makedepends=('cargo')
+optdepends=('wl-clipboard: copie dans le presse-papiers sous Wayland'
+            'xclip: copie dans le presse-papiers sous X11')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  # Le corpus JSON par défaut est compilé dans le binaire par build.rs.
+  cargo build --frozen --release
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo test --frozen --release
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 target/release/superman "$pkgdir/usr/bin/superman"
+  # Corpus par défaut, aussi fourni en JSON (modèle pour ~/.config/superman/corpus.json)
+  install -Dm644 corpus/corpus.json "$pkgdir/usr/share/superman/corpus.json"
+  install -Dm644 docs/SCHEMA.md "$pkgdir/usr/share/doc/superman/SCHEMA.md"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/superman/README.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 LICENSE-corpus.md "$pkgdir/usr/share/licenses/$pkgname/LICENSE-corpus.md"
+}

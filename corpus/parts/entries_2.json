@@ -1,0 +1,3926 @@
+{
+ "entries": [
+  {
+   "id": "pipe",
+   "names": [
+    "pipe"
+   ],
+   "kind": "syscall",
+   "summary": "crée un canal de communication",
+   "section": "1.6",
+   "page": 25,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "pipe",
+     "declaration": "int pipe(int tubedesc[2]);",
+     "params": [
+      {
+       "name": "tubedesc",
+       "type": "int [2]",
+       "description": "tableau de deux entiers : reçoit en [0] le descripteur de lecture et en [1] le descripteur d’écriture du tube"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas d’ouverture réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `pipe` crée un tube anonyme, puis place dans `tubedesc[0]` le descripteur utilisé pour lire depuis le tube, et dans `tubedesc[1]` le descripteur utilisé pour écrire dans le tube.\n\nCette primitive renvoie 0 en cas d’ouverture réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "fork",
+    "read",
+    "write",
+    "close",
+    "dup2",
+    "mkfifo"
+   ],
+   "examples": [
+    {
+     "title": "Tube entre un père et son fils",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <unistd.h>\n#include <sys/wait.h>\n\nint main(void)\n{\n    int tube[2];\n    char buf[64];\n\n    if (pipe(tube) == -1) {\n        perror(\"pipe\");\n        return 1;\n    }\n    switch (fork()) {\n    case -1:\n        perror(\"fork\");\n        return 1;\n    case 0:                     /* fils : lit */\n        close(tube[1]);\n        ssize_t n = read(tube[0], buf, sizeof buf - 1);\n        if (n == -1) {\n            perror(\"read\");\n            exit(1);\n        }\n        buf[n] = '\\0';\n        printf(\"fils a reçu : %s\\n\", buf);\n        exit(0);\n    default:                    /* père : écrit */\n        close(tube[0]);\n        const char *msg = \"bonjour\";\n        if (write(tube[1], msg, strlen(msg)) == -1)\n            perror(\"write\");\n        close(tube[1]);\n        wait(NULL);\n    }\n    return 0;\n}\n",
+     "explanation": "Le père écrit dans tube[1], le fils lit dans tube[0] ; chacun ferme l’extrémité inutilisée.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "tube",
+    "pipe",
+    "canal",
+    "communication",
+    "tube anonyme",
+    "anonymous pipe",
+    "descripteur",
+    "IPC",
+    "lecture",
+    "écriture",
+    "fork"
+   ]
+  },
+  {
+   "id": "sigaction",
+   "names": [
+    "sigaction"
+   ],
+   "kind": "syscall",
+   "summary": "manipulation de l’action associée à un signal",
+   "section": "1.7",
+   "page": 26,
+   "headers": [
+    "signal.h"
+   ],
+   "prototypes": [
+    {
+     "name": "sigaction",
+     "declaration": "int sigaction(int sig, const struct sigaction *nouvelle, struct sigaction *ancienne);",
+     "params": [
+      {
+       "name": "sig",
+       "type": "int",
+       "description": "numéro du signal dont on récupère ou modifie l’action"
+      },
+      {
+       "name": "nouvelle",
+       "type": "const struct sigaction *",
+       "description": "nouvelle action à installer ; si NULL, l’action n’est pas modifiée"
+      },
+      {
+       "name": "ancienne",
+       "type": "struct sigaction *",
+       "description": "si non NULL, reçoit l’action associée au signal avant l’appel ; si NULL, rien n’est recopié"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas d’opération réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `sigaction` permet la récupération ou la modification de l’action associée au signal `sig`.\n\nLe contenu de la structure `sigaction` est décrit dans le tableau des champs ci-dessous. Le champ `sa_handler` désigne l’action associée au signal :\n- `SIG_DFL` : termine (sauf pour les cas particuliers) l’exécution du processus,\n- `SIG_IGN` : ignore le signal, ou\n- une adresse de fonction : à la réception du signal `sig`, la fonction sera exécutée avec le numéro du signal comme paramètre.\n\nLe champ `sa_mask` est l’ensemble de signaux à bloquer pendant l’exécution de l’action (en plus de `sig`). Le champ `sa_flags` contient des flags affectant le comportement du signal, en fonction des bits suivants :\n- `SA_RESETHAND` : réinitialiser l’action associée au signal à l’appel de la fonction\n- `SA_NODEFER` : ne pas masquer le signal `sig` pendant l’exécution de la fonction\n- `SA_RESTART` : reprendre l’exécution de la primitive système (si elle le permet) interrompue par le signal à la fin de l’exécution de la fonction\n- `SA_NOCLDWAIT` : si `sig` = `SIGCHLD`, les processus fils se terminant ne deviendront pas des processus zombies\n\nSi le paramètre `nouvelle` est non nul, il pointe sur une structure spécifiant l’action à effectuer lorsque le signal `sig` sera reçu. Si ce paramètre est nul, l’action n’est pas modifiée.\n\nSi le paramètre `ancienne` est non nul, il pointe sur une structure que la primitive `sigaction` doit remplir avec l’action (avant l’appel à `sigaction`) associée au signal `sig`. Si ce paramètre est nul, rien n’est recopié.\n\nLorsque le signal est reçu, pendant l’exécution de l’action, un nouveau masque de signaux est fabriqué par l’union du masque courant, du masque associé au signal et du signal lui-même. À la fin de l’exécution de l’action, l’action reste associée au signal mais l’ancien masque est réinstallé.\n\nLes objets de type `sigset_t` sont manipulés avec les fonctions de bibliothèque `sigsetopts` (voir page 69).\n\nCette primitive renvoie 0 en cas d’opération réussie ou -1 en cas d’erreur.",
+   "tables": [
+    {
+     "title": "Champs de struct sigaction",
+     "columns": [
+      "Type",
+      "Nom",
+      "Description"
+     ],
+     "rows": [
+      [
+       "void (*)(int)",
+       "sa_handler",
+       "action associée au signal : SIG_DFL, SIG_IGN ou adresse de fonction"
+      ],
+      [
+       "sigset_t",
+       "sa_mask",
+       "ensemble de signaux à bloquer pendant l’exécution de l’action (en plus de sig)"
+      ],
+      [
+       "int",
+       "sa_flags",
+       "flags : SA_RESETHAND, SA_NODEFER, SA_RESTART, SA_NOCLDWAIT"
+      ]
+     ]
+    }
+   ],
+   "structs": [
+    {
+     "name": "struct sigaction",
+     "fields": [
+      {
+       "type": "void (*)(int)",
+       "name": "sa_handler",
+       "description": "action associée au signal : SIG_DFL (termine, sauf cas particuliers), SIG_IGN (ignore) ou adresse de fonction appelée avec le numéro du signal"
+      },
+      {
+       "type": "sigset_t",
+       "name": "sa_mask",
+       "description": "ensemble de signaux à bloquer pendant l’exécution de l’action (en plus de sig)"
+      },
+      {
+       "type": "int",
+       "name": "sa_flags",
+       "description": "SA_RESETHAND, SA_NODEFER, SA_RESTART, SA_NOCLDWAIT"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "signal",
+    "sigprocmask",
+    "sigsuspend",
+    "sigpending",
+    "kill",
+    "sigsetopts"
+   ],
+   "examples": [
+    {
+     "title": "Intercepter SIGINT",
+     "code": "#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n#include <unistd.h>\n\nstatic volatile sig_atomic_t recu = 0;\n\nstatic void gestionnaire(int sig)\n{\n    (void)sig;\n    recu = 1;\n}\n\nint main(void)\n{\n    struct sigaction sa;\n\n    memset(&sa, 0, sizeof sa);\n    sa.sa_handler = gestionnaire;\n    sigemptyset(&sa.sa_mask);\n    sa.sa_flags = 0;\n    if (sigaction(SIGINT, &sa, NULL) == -1) {\n        perror(\"sigaction\");\n        return 1;\n    }\n    printf(\"Appuyez sur Ctrl-C...\\n\");\n    while (!recu)\n        pause();\n    printf(\"SIGINT reçu\\n\");\n    return 0;\n}\n",
+     "explanation": "Le gestionnaire se contente de positionner un indicateur ; le programme attend avec pause.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "signal",
+    "signaux",
+    "handler",
+    "gestionnaire",
+    "action",
+    "SIGINT",
+    "SIGCHLD",
+    "SA_RESTART",
+    "SA_RESETHAND",
+    "SA_NODEFER",
+    "SA_NOCLDWAIT",
+    "zombie",
+    "masque",
+    "interruption"
+   ]
+  },
+  {
+   "id": "sigprocmask",
+   "names": [
+    "sigprocmask"
+   ],
+   "kind": "syscall",
+   "summary": "manipulation du masque de signaux",
+   "section": "1.7",
+   "page": 26,
+   "headers": [
+    "signal.h"
+   ],
+   "prototypes": [
+    {
+     "name": "sigprocmask",
+     "declaration": "int sigprocmask(int comment, const sigset_t *nouveau, sigset_t *ancien);",
+     "params": [
+      {
+       "name": "comment",
+       "type": "int",
+       "description": "manière d’appliquer le changement : SIG_BLOCK, SIG_UNBLOCK ou SIG_SETMASK"
+      },
+      {
+       "name": "nouveau",
+       "type": "const sigset_t *",
+       "description": "nouvel ensemble de signaux ; si NULL, comment n’est pas significatif et le masque n’est pas modifié"
+      },
+      {
+       "name": "ancien",
+       "type": "sigset_t *",
+       "description": "si non NULL, reçoit le masque courant avant l’appel ; si NULL, rien n’est recopié"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas d’opération réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Si l’argument `nouveau` est non nul, le processus courant initialise son masque de signaux avec la valeur pointée. Le paramètre `comment` spécifie comment ce changement doit être effectué (voir le tableau ci-dessous) :\n- `SIG_BLOCK` : le nouveau masque devient l’union de l’ancien et de celui pointé par `nouveau`\n- `SIG_UNBLOCK` : le nouveau masque est l’intersection de l’ancien et du complément de celui pointé par `nouveau` (tous ceux qui figurent dans `nouveau` sont retirés de l’ancien).\n- `SIG_SETMASK` : le nouveau masque devient celui pointé par `nouveau`\n\nSi l’argument `nouveau` est nul, le paramètre `comment` n’est pas significatif, cette primitive ne sert qu’à obtenir des informations sur le masque courant.\n\nSi l’argument `ancien` est non nul, il pointe sur une structure que la primitive `sigprocmask` doit remplir avec le masque (avant l’appel à `sigprocmask`). Si ce paramètre est nul, rien n’est recopié.\n\nLes objets de type `sigset_t` sont manipulés avec les fonctions de bibliothèque `sigsetopts`.\n\nLe comportement de cette primitive dans un programme comportant plusieurs threads doit être évité : il faut utiliser `pthread_sigmask` (voir page 75) à la place.\n\nCette primitive renvoie 0 en cas d’opération réussie ou -1 en cas d’erreur.",
+   "tables": [
+    {
+     "title": "Valeurs de comment",
+     "columns": [
+      "comment",
+      "Description"
+     ],
+     "rows": [
+      [
+       "SIG_BLOCK",
+       "le nouveau masque devient l’union de l’ancien et de celui pointé par nouveau"
+      ],
+      [
+       "SIG_UNBLOCK",
+       "le nouveau masque est l’intersection de l’ancien et du complément de celui pointé par nouveau (tous ceux qui figurent dans nouveau sont retirés de l’ancien)"
+      ],
+      [
+       "SIG_SETMASK",
+       "le nouveau masque devient celui pointé par nouveau"
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "sigaction",
+    "sigpending",
+    "sigsuspend",
+    "sigsetopts",
+    "pthread_sigmask"
+   ],
+   "examples": [
+    {
+     "title": "Bloquer SIGINT pendant une section critique",
+     "code": "#include <signal.h>\n#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    sigset_t ens, ancien;\n\n    sigemptyset(&ens);\n    sigaddset(&ens, SIGINT);\n    if (sigprocmask(SIG_BLOCK, &ens, &ancien) == -1) {\n        perror(\"sigprocmask\");\n        return 1;\n    }\n    printf(\"Section critique (SIGINT bloqué) pendant 5 s\\n\");\n    sleep(5);\n    if (sigprocmask(SIG_SETMASK, &ancien, NULL) == -1) {\n        perror(\"sigprocmask\");\n        return 1;\n    }\n    printf(\"SIGINT à nouveau possible\\n\");\n    return 0;\n}\n",
+     "explanation": "On sauvegarde l’ancien masque puis on le réinstalle avec SIG_SETMASK.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "masque de signaux",
+    "bloquer",
+    "débloquer",
+    "signal mask",
+    "block signals",
+    "SIG_BLOCK",
+    "SIG_UNBLOCK",
+    "SIG_SETMASK",
+    "section critique",
+    "sigset_t"
+   ]
+  },
+  {
+   "id": "sigpending",
+   "names": [
+    "sigpending"
+   ],
+   "kind": "syscall",
+   "summary": "consultation des signaux en attente",
+   "section": "1.7",
+   "page": 27,
+   "headers": [
+    "signal.h"
+   ],
+   "prototypes": [
+    {
+     "name": "sigpending",
+     "declaration": "int sigpending(sigset_t *signaux);",
+     "params": [
+      {
+       "name": "signaux",
+       "type": "sigset_t *",
+       "description": "ensemble rempli avec les signaux bloqués en attente"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas d’opération réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La zone pointée par `signaux` est remplie avec les signaux bloqués en attente.\n\nLes objets de type `sigset_t` sont manipulés avec les fonctions de bibliothèque `sigsetopts`.\n\nCette primitive renvoie 0 en cas d’opération réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "sigprocmask",
+    "sigsuspend",
+    "sigsetopts",
+    "sigaction"
+   ],
+   "examples": [
+    {
+     "title": "Détecter un SIGINT bloqué en attente",
+     "code": "#include <signal.h>\n#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    sigset_t bloques, attente;\n\n    sigemptyset(&bloques);\n    sigaddset(&bloques, SIGUSR1);\n    if (sigprocmask(SIG_BLOCK, &bloques, NULL) == -1) {\n        perror(\"sigprocmask\");\n        return 1;\n    }\n    raise(SIGUSR1);             /* reste en attente car bloqué */\n    if (sigpending(&attente) == -1) {\n        perror(\"sigpending\");\n        return 1;\n    }\n    if (sigismember(&attente, SIGUSR1))\n        printf(\"SIGUSR1 est en attente\\n\");\n    return 0;\n}\n",
+     "explanation": "Le signal est bloqué puis émis ; sigpending le révèle sans le délivrer.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "signaux en attente",
+    "pending signals",
+    "bloqués",
+    "consultation",
+    "sigset_t",
+    "masque"
+   ]
+  },
+  {
+   "id": "sigsuspend",
+   "names": [
+    "sigsuspend"
+   ],
+   "kind": "syscall",
+   "summary": "suspend le processus en attendant un signal",
+   "section": "1.7",
+   "page": 27,
+   "headers": [
+    "signal.h"
+   ],
+   "prototypes": [
+    {
+     "name": "sigsuspend",
+     "declaration": "int sigsuspend(const sigset_t *signaux);",
+     "params": [
+      {
+       "name": "signaux",
+       "type": "const sigset_t *",
+       "description": "masque de signaux temporaire installé pendant l’attente"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "jamais (renvoie toujours -1)",
+      "error": "-1 : opération interrompue par l’arrivée d’un signal",
+      "description": "Renvoie toujours -1 pour indiquer une opération interrompue par l’arrivée d’un signal."
+     }
+    }
+   ],
+   "description": "Cette primitive remplace le masque de signaux par l’ensemble pointé par `signaux` et suspend le processus jusqu’à l’exécution d’une action spécifiée par `sigaction` ou la terminaison du processus.\n\nSi une action est exécutée, `sigsuspend` se termine lorsque l’action est terminée, le masque de signaux est alors remis à sa valeur antérieure.\n\nLes objets de type `sigset_t` sont manipulés avec les fonctions de bibliothèque `sigsetopts`.\n\nCette primitive renvoie toujours -1 pour indiquer une opération interrompue par l’arrivée d’un signal.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "sigaction",
+    "sigprocmask",
+    "pause",
+    "sigsetopts"
+   ],
+   "examples": [
+    {
+     "title": "Attendre SIGUSR1 sans perte de signal",
+     "code": "#include <errno.h>\n#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n\nstatic volatile sig_atomic_t recu = 0;\n\nstatic void gestionnaire(int sig)\n{\n    (void)sig;\n    recu = 1;\n}\n\nint main(void)\n{\n    sigset_t bloque, vide;\n    struct sigaction sa;\n\n    memset(&sa, 0, sizeof sa);\n    sa.sa_handler = gestionnaire;\n    sigemptyset(&sa.sa_mask);\n    if (sigaction(SIGUSR1, &sa, NULL) == -1) {\n        perror(\"sigaction\");\n        return 1;\n    }\n    sigemptyset(&bloque);\n    sigaddset(&bloque, SIGUSR1);\n    sigprocmask(SIG_BLOCK, &bloque, NULL);\n    raise(SIGUSR1);\n    sigemptyset(&vide);\n    while (!recu) {\n        if (sigsuspend(&vide) == -1 && errno != EINTR) {\n            perror(\"sigsuspend\");\n            return 1;\n        }\n    }\n    printf(\"SIGUSR1 traité\\n\");\n    return 0;\n}\n",
+     "explanation": "Le signal est bloqué, puis sigsuspend débloque et attend de façon atomique.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "attendre un signal",
+    "suspendre",
+    "wait for signal",
+    "suspend",
+    "masque",
+    "atomique",
+    "atomic",
+    "pause",
+    "sigset_t"
+   ]
+  },
+  {
+   "id": "kill",
+   "names": [
+    "kill"
+   ],
+   "kind": "syscall",
+   "summary": "envoie un signal à un processus",
+   "section": "1.7",
+   "page": 27,
+   "headers": [
+    "signal.h"
+   ],
+   "prototypes": [
+    {
+     "name": "kill",
+     "declaration": "int kill(pid_t pid, int signal);",
+     "params": [
+      {
+       "name": "pid",
+       "type": "pid_t",
+       "description": "processus ou groupe destinataire : > 0 ce processus, 0 groupe de l’appelant, -1 tous les processus du même propriétaire effectif, < -1 groupe de valeur absolue pid"
+      },
+      {
+       "name": "signal",
+       "type": "int",
+       "description": "numéro du signal à envoyer ; 0 pour seulement vérifier pid"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 si le signal a été envoyé",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `kill` envoie un signal à un processus ou à un groupe de processus spécifié par le paramètre `pid`. Le signal à envoyer est spécifié par le paramètre `signal`.\n\nSi `signal` est nul, aucun signal n’est envoyé, mais une vérification est faite sur le paramètre `pid`.\n\nSi `pid` est nul, le signal est envoyé à tous les processus du même groupe que le processus appelant.\n\nSi `pid` = -1, le signal est envoyé à tous les processus dont le propriétaire est le propriétaire effectif du processus courant.\n\nSi `pid` est négatif, mais différent de -1, le signal est envoyé à tous les processus dont le groupe est égal à la valeur absolue de `pid`.\n\nCette primitive renvoie 0 si le signal a été envoyé ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "signal",
+    "sigaction",
+    "raise",
+    "getpid"
+   ],
+   "examples": [
+    {
+     "title": "Envoyer SIGTERM ou tester l’existence d’un processus",
+     "code": "#include <signal.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <sys/types.h>\n\nint main(int argc, char *argv[])\n{\n    if (argc != 2) {\n        fprintf(stderr, \"usage : %s pid\\n\", argv[0]);\n        return 1;\n    }\n    pid_t pid = (pid_t)atoi(argv[1]);\n\n    if (kill(pid, 0) == -1) {\n        perror(\"kill (test)\");\n        return 1;\n    }\n    if (kill(pid, SIGTERM) == -1) {\n        perror(\"kill\");\n        return 1;\n    }\n    printf(\"SIGTERM envoyé à %d\\n\", (int)pid);\n    return 0;\n}\n",
+     "explanation": "Le signal 0 sert uniquement à vérifier que le processus existe et qu’on a le droit de le signaler.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "envoyer un signal",
+    "send signal",
+    "tuer",
+    "terminer",
+    "SIGTERM",
+    "SIGKILL",
+    "groupe de processus",
+    "process group",
+    "pid",
+    "existence d'un processus"
+   ]
+  },
+  {
+   "id": "signal",
+   "names": [
+    "signal"
+   ],
+   "kind": "syscall",
+   "summary": "ancienne version de sigaction",
+   "section": "1.7",
+   "page": 28,
+   "headers": [
+    "signal.h"
+   ],
+   "prototypes": [
+    {
+     "name": "signal",
+     "declaration": "void (*signal(int sig, void (*action)(int)))(int);",
+     "params": [
+      {
+       "name": "sig",
+       "type": "int",
+       "description": "numéro du signal (voir page 25)"
+      },
+      {
+       "name": "action",
+       "type": "void (*)(int)",
+       "description": "SIG_DFL, SIG_IGN ou adresse de la fonction à exécuter (voir sa_handler dans sigaction)"
+      }
+     ],
+     "returns": {
+      "type": "void (*)(int)",
+      "success": "adresse de l’ancienne fonction",
+      "error": "SIG_ERR (valeur numérique -1)",
+      "description": "Renvoie l’adresse de l’ancienne fonction en cas de modification réussie, ou la valeur numérique -1 en cas d’erreur (à tester avec la constante SIG_ERR pour avoir le bon type)."
+     }
+    }
+   ],
+   "description": "L’usage de cette primitive est déconseillé.\n\nLa primitive `signal` permet à un processus de choisir une des trois manières de traiter un signal. Le paramètre `sig` indique le numéro du signal (voir page 25). Voir la description du champ `sa_handler` dans `sigaction` (page 26) pour la signification du paramètre `action`.\n\nCette primitive renvoie l’adresse de l’ancienne fonction en cas de modification réussie, ou la valeur numérique -1 en cas d’erreur (à tester avec la constante `SIG_ERR` pour avoir le bon type).",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Usage déconseillé : utiliser sigaction."
+   ],
+   "see_also": [
+    "sigaction"
+   ],
+   "examples": [
+    {
+     "title": "Ignorer SIGINT avec signal (déconseillé)",
+     "code": "#include <signal.h>\n#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    if (signal(SIGINT, SIG_IGN) == SIG_ERR) {\n        perror(\"signal\");\n        return 1;\n    }\n    printf(\"Ctrl-C ignoré pendant 5 s\\n\");\n    sleep(5);\n    return 0;\n}\n",
+     "explanation": "Préférer sigaction dans du code nouveau.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "signal",
+    "handler",
+    "ancienne version",
+    "obsolète",
+    "deprecated",
+    "SIG_ERR",
+    "SIG_IGN",
+    "SIG_DFL",
+    "gestionnaire de signal"
+   ]
+  },
+  {
+   "id": "pause",
+   "names": [
+    "pause"
+   ],
+   "kind": "syscall",
+   "summary": "ancienne version de sigsuspend",
+   "section": "1.7",
+   "page": 28,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "pause",
+     "declaration": "int pause(void);",
+     "params": [],
+     "returns": {
+      "type": "int",
+      "success": "jamais (ne revient qu’après un signal)",
+      "error": "toujours -1",
+      "description": "Étant donné que cette primitive attend indéfiniment jusqu’à ce qu’elle soit interrompue, la valeur de retour est toujours -1."
+     }
+    }
+   ],
+   "description": "L’usage de cette primitive est déconseillé.\n\nLa primitive `pause` suspend l’exécution du processus jusqu’à ce qu’il reçoive un signal. Le signal ne doit pas être ignoré pour réveiller le processus.\n\nÉtant donné que cette primitive attend indéfiniment jusqu’à ce qu’elle soit interrompue, la valeur de retour est toujours -1.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Usage déconseillé : utiliser sigsuspend (condition de concurrence possible entre le test et pause)."
+   ],
+   "see_also": [
+    "sigsuspend",
+    "sigaction",
+    "alarm"
+   ],
+   "examples": [
+    {
+     "title": "Attendre l’arrivée d’une alarme",
+     "code": "#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n#include <unistd.h>\n\nstatic void gestionnaire(int sig)\n{\n    (void)sig;\n}\n\nint main(void)\n{\n    struct sigaction sa;\n\n    memset(&sa, 0, sizeof sa);\n    sa.sa_handler = gestionnaire;\n    sigemptyset(&sa.sa_mask);\n    if (sigaction(SIGALRM, &sa, NULL) == -1) {\n        perror(\"sigaction\");\n        return 1;\n    }\n    alarm(2);\n    pause();\n    printf(\"réveillé par SIGALRM\\n\");\n    return 0;\n}\n",
+     "explanation": "pause revient (avec -1) dès que le gestionnaire de SIGALRM a été exécuté.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "attendre un signal",
+    "suspendre",
+    "wait for signal",
+    "pause",
+    "ancienne version",
+    "obsolète",
+    "deprecated"
+   ]
+  },
+  {
+   "id": "stime",
+   "names": [
+    "stime"
+   ],
+   "kind": "syscall",
+   "summary": "initialise la date et l’heure du système",
+   "section": "1.8",
+   "page": 28,
+   "headers": [
+    "time.h"
+   ],
+   "prototypes": [
+    {
+     "name": "stime",
+     "declaration": "int stime(const time_t *adresse);",
+     "params": [
+      {
+       "name": "adresse",
+       "type": "const time_t *",
+       "description": "adresse d’un entier long contenant le nombre de secondes écoulées depuis 00:00:00 UTC, January 1, 1970"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de modification réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `stime` permet au super utilisateur de modifier l’heure et la date du système.\n\nL’heure est stockée dans un entier long à l’adresse pointée par le paramètre `adresse`. Cet entier représente le nombre de secondes écoulées depuis 00 :00 :00 UTC January 1, 1970.\n\nCette primitive renvoie 0 en cas de modification réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Fonction supprimée des en-têtes modernes : utiliser clock_settime(CLOCK_REALTIME, …)."
+   ],
+   "see_also": [
+    "time",
+    "clock_settime",
+    "gettimeofday"
+   ],
+   "examples": [
+    {
+     "title": "Régler l’heure (alternative moderne : clock_settime)",
+     "code": "/* stime() a disparu des en-têtes modernes (glibc >= 2.31).\n * Usage historique :\n *     time_t t = 1700000000;\n *     if (stime(&t) == -1) perror(\"stime\");\n * Alternative moderne, réservée au super utilisateur : */\n#define _POSIX_C_SOURCE 200809L\n#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    struct timespec ts = { .tv_sec = 1700000000, .tv_nsec = 0 };\n\n    if (clock_settime(CLOCK_REALTIME, &ts) == -1) {\n        perror(\"clock_settime\");\n        return 1;\n    }\n    return 0;\n}\n",
+     "explanation": "stime n’existe plus dans les en-têtes récents ; clock_settime(CLOCK_REALTIME, …) fait la même chose (root requis).",
+     "origin": "ajout",
+     "compiles": false
+    }
+   ],
+   "keywords": [
+    "changer l'heure",
+    "set system time",
+    "date système",
+    "horloge",
+    "super utilisateur",
+    "root",
+    "epoch",
+    "clock_settime",
+    "settimeofday"
+   ]
+  },
+  {
+   "id": "time",
+   "names": [
+    "time"
+   ],
+   "kind": "syscall",
+   "summary": "renvoie la date et l’heure",
+   "section": "1.8",
+   "page": 28,
+   "headers": [
+    "time.h"
+   ],
+   "prototypes": [
+    {
+     "name": "time",
+     "declaration": "time_t time(time_t *adresse);",
+     "params": [
+      {
+       "name": "adresse",
+       "type": "time_t *",
+       "description": "si non NULL, la valeur de retour y est aussi stockée ; on peut passer (time_t *)0"
+      }
+     ],
+     "returns": {
+      "type": "time_t",
+      "success": "heure et date courante en secondes depuis 00:00:00 UTC, January 1, 1970",
+      "error": "((time_t)-1) en cas d’erreur",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `time` renvoie l’heure et la date courante en secondes écoulées depuis 00 :00 :00 UTC, January 1, 1970.\n\nSi le paramètre `adresse` est non nul, la valeur de retour est aussi stockée à l’adresse indiquée. Deux formes d’appel sont donc possibles : `time((time_t *) 0)` et `time(adresse)`.\n\nSur certains systèmes, `time` est implémenté comme une fonction de bibliothèque appelant `clock_gettime`.\n\nLa primitive `time` renvoie l’heure courante ou -1 (ou plus exactement `((time_t)-1)`) en cas d’erreur.\n\nLes fonctions de bibliothèque décrites en 2.4 (voir page 60) assurent la conversion entre un `time_t` et une chaîne de caractères.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "clock_gettime",
+    "gettimeofday",
+    "stime",
+    "ctime",
+    "localtime"
+   ],
+   "examples": [
+    {
+     "title": "Afficher l’heure courante",
+     "code": "#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    time_t t = time(NULL);\n\n    if (t == (time_t)-1) {\n        perror(\"time\");\n        return 1;\n    }\n    printf(\"secondes depuis 1970 : %ld\\n\", (long)t);\n    printf(\"date : %s\", ctime(&t));\n    return 0;\n}\n",
+     "explanation": "ctime convertit le time_t en chaîne lisible.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "heure",
+    "date",
+    "temps",
+    "secondes",
+    "epoch",
+    "timestamp",
+    "current time",
+    "now",
+    "time_t",
+    "1970"
+   ]
+  },
+  {
+   "id": "gettimeofday",
+   "names": [
+    "gettimeofday"
+   ],
+   "kind": "syscall",
+   "summary": "renvoie la date et l’heure précises",
+   "section": "1.8",
+   "page": 28,
+   "headers": [
+    "sys/time.h"
+   ],
+   "prototypes": [
+    {
+     "name": "gettimeofday",
+     "declaration": "int gettimeofday(struct timeval *tv, struct timezone *tz);",
+     "params": [
+      {
+       "name": "tv",
+       "type": "struct timeval *",
+       "description": "reçoit l’heure courante (secondes et microsecondes) ; si NULL, non mise à jour"
+      },
+      {
+       "name": "tz",
+       "type": "struct timezone *",
+       "description": "reçoit le fuseau horaire ; si NULL, non mis à jour"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 si tout s’est bien passé",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `gettimeofday` renvoie l’heure courante avec une précision supérieure à la seconde, ainsi que le fuseau horaire. La structure `timeval` contient les champs `tv_sec` (secondes) et `tv_usec` (microsecondes) ; la structure `timezone` contient les champs `tz_minuteswest` (minutes à l’ouest de Greenwich) et `tz_dsttime` (!= 0 si l’heure d’été est en vigueur).\n\nNote : cette primitive est en voie d’obsolescence, il vaut mieux utiliser `clock_gettime` (voir page 29).\n\nSi un des pointeurs passés en paramètre vaut NULL, la structure correspondante n’est pas mise à jour par la primitive système. La primitive renvoie 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [
+    {
+     "name": "struct timeval",
+     "fields": [
+      {
+       "type": "time_t",
+       "name": "tv_sec",
+       "description": "secondes"
+      },
+      {
+       "type": "suseconds_t",
+       "name": "tv_usec",
+       "description": "microsecondes"
+      }
+     ]
+    },
+    {
+     "name": "struct timezone",
+     "fields": [
+      {
+       "type": "int",
+       "name": "tz_minuteswest",
+       "description": "minutes à l’ouest de Greenwich"
+      },
+      {
+       "type": "int",
+       "name": "tz_dsttime",
+       "description": "!= 0 si l’heure d’été est en vigueur"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [
+    "En voie d’obsolescence : utiliser clock_gettime."
+   ],
+   "see_also": [
+    "clock_gettime",
+    "time",
+    "setitimer"
+   ],
+   "examples": [
+    {
+     "title": "Mesurer une durée en microsecondes",
+     "code": "#include <stdio.h>\n#include <sys/time.h>\n#include <unistd.h>\n\nint main(void)\n{\n    struct timeval debut, fin;\n\n    if (gettimeofday(&debut, NULL) == -1) {\n        perror(\"gettimeofday\");\n        return 1;\n    }\n    usleep(250000);\n    if (gettimeofday(&fin, NULL) == -1) {\n        perror(\"gettimeofday\");\n        return 1;\n    }\n    long us = (fin.tv_sec - debut.tv_sec) * 1000000L + (fin.tv_usec - debut.tv_usec);\n    printf(\"durée : %ld µs\\n\", us);\n    return 0;\n}\n",
+     "explanation": "On soustrait les deux instants ; tz est passé à NULL.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "heure précise",
+    "microsecondes",
+    "microseconds",
+    "fuseau horaire",
+    "timezone",
+    "timeval",
+    "chronométrer",
+    "time of day",
+    "obsolète"
+   ]
+  },
+  {
+   "id": "clock_getres",
+   "names": [
+    "clock_getres",
+    "clock_gettime",
+    "clock_settime"
+   ],
+   "kind": "syscall",
+   "summary": "Heure pour extensions temps réel",
+   "section": "1.8",
+   "page": 29,
+   "headers": [
+    "time.h"
+   ],
+   "prototypes": [
+    {
+     "name": "clock_getres",
+     "declaration": "int clock_getres(clockid_t clkid, struct timespec *res);",
+     "params": [
+      {
+       "name": "clkid",
+       "type": "clockid_t",
+       "description": "horloge concernée (CLOCK_REALTIME, CLOCK_MONOTONIC, …)"
+      },
+      {
+       "name": "res",
+       "type": "struct timespec *",
+       "description": "reçoit la résolution (précision) de l’horloge"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "clock_gettime",
+     "declaration": "int clock_gettime(clockid_t clkid, struct timespec *tp);",
+     "params": [
+      {
+       "name": "clkid",
+       "type": "clockid_t",
+       "description": "horloge concernée"
+      },
+      {
+       "name": "tp",
+       "type": "struct timespec *",
+       "description": "reçoit la valeur de l’horloge"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "clock_settime",
+     "declaration": "int clock_settime(clockid_t clkid, const struct timespec *tp);",
+     "params": [
+      {
+       "name": "clkid",
+       "type": "clockid_t",
+       "description": "horloge concernée"
+      },
+      {
+       "name": "tp",
+       "type": "const struct timespec *",
+       "description": "nouvelle valeur de l’horloge"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Ces primitives sont un ajout de POSIX pour unifier les primitives de gestion du temps. Pour bénéficier d’une précision accrue, elles utilisent le type `struct timespec` qui comprend les champs `tv_sec` (nombre de secondes depuis l’époque, cf. primitive `time`) et `tv_nsec` (nombre de nanosecondes depuis la dernière seconde).\n\nLes différentes « horloges » (valeurs du type `clockid_t`) ou notions du temps gérées par ces primitives et spécifiées par POSIX sont :\n- `CLOCK_REALTIME` : date et heure courante\n- `CLOCK_MONOTONIC` : cette horloge croît de manière monotone (typiquement strictement croissante, même si la date courante est modifiée) depuis une date de référence (qui peut être par exemple la date du démarrage du système)\n- `CLOCK_PROCESS_CPUTIME_ID` : temps CPU consommé par le processus\n- `CLOCK_THREAD_CPUTIME_ID` : temps CPU consommé par le thread\n\nLes autres valeurs de `clockid_t` ne sont pas normalisées par POSIX et ne devraient pas être utilisées.\n\nPour une horloge donnée, la primitive `clock_getres` renvoie la résolution (i.e. précision) dans `res`, `clock_gettime` renvoie la valeur dans `tp` et `clock_settime` modifie la valeur à partir de `tp`.\n\nCes primitives renvoient 0 en cas de succès ou -1 en cas d’erreur.",
+   "tables": [
+    {
+     "title": "Horloges POSIX",
+     "columns": [
+      "Constante",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "CLOCK_REALTIME",
+       "date et heure courante"
+      ],
+      [
+       "CLOCK_MONOTONIC",
+       "croît de manière monotone depuis une date de référence (par ex. le démarrage), même si la date courante est modifiée"
+      ],
+      [
+       "CLOCK_PROCESS_CPUTIME_ID",
+       "temps CPU consommé par le processus"
+      ],
+      [
+       "CLOCK_THREAD_CPUTIME_ID",
+       "temps CPU consommé par le thread"
+      ]
+     ]
+    }
+   ],
+   "structs": [
+    {
+     "name": "struct timespec",
+     "fields": [
+      {
+       "type": "time_t",
+       "name": "tv_sec",
+       "description": "nombre de secondes depuis l’époque (cf. primitive time)"
+      },
+      {
+       "type": "long",
+       "name": "tv_nsec",
+       "description": "nombre de nanosecondes depuis la dernière seconde"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "time",
+    "gettimeofday",
+    "timer_create",
+    "nanosleep"
+   ],
+   "examples": [
+    {
+     "title": "Mesurer une durée avec l’horloge monotone",
+     "code": "#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    struct timespec res, t0, t1;\n\n    if (clock_getres(CLOCK_MONOTONIC, &res) == -1) {\n        perror(\"clock_getres\");\n        return 1;\n    }\n    printf(\"résolution : %ld ns\\n\", res.tv_nsec);\n    if (clock_gettime(CLOCK_MONOTONIC, &t0) == -1) {\n        perror(\"clock_gettime\");\n        return 1;\n    }\n    for (volatile long i = 0; i < 10000000; i++)\n        ;\n    if (clock_gettime(CLOCK_MONOTONIC, &t1) == -1) {\n        perror(\"clock_gettime\");\n        return 1;\n    }\n    double s = (double)(t1.tv_sec - t0.tv_sec) + (double)(t1.tv_nsec - t0.tv_nsec) / 1e9;\n    printf(\"durée : %f s\\n\", s);\n    return 0;\n}\n",
+     "explanation": "CLOCK_MONOTONIC n’est pas affectée par les changements de l’heure système.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "horloge",
+    "clock",
+    "temps réel",
+    "real-time",
+    "monotonic",
+    "monotone",
+    "nanosecondes",
+    "nanoseconds",
+    "timespec",
+    "CLOCK_REALTIME",
+    "CLOCK_MONOTONIC",
+    "résolution"
+   ]
+  },
+  {
+   "id": "times",
+   "names": [
+    "times"
+   ],
+   "kind": "syscall",
+   "summary": "renvoie les temps du processus et de ses fils",
+   "section": "1.8",
+   "page": 29,
+   "headers": [
+    "sys/times.h"
+   ],
+   "prototypes": [
+    {
+     "name": "times",
+     "declaration": "clock_t times(struct tms *buf);",
+     "params": [
+      {
+       "name": "buf",
+       "type": "struct tms *",
+       "description": "structure remplie avec les temps CPU du processus et de ses fils"
+      }
+     ],
+     "returns": {
+      "type": "clock_t",
+      "success": "temps réel écoulé (elapsed) depuis un repère dans le passé (typiquement l’heure de boot)",
+      "error": "-1 en cas d’erreur",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `times` place dans la structure pointée par le paramètre `buf` les temps d’unité centrale du processus et de ses fils. La structure possède les champs `tms_utime`, `tms_stime`, `tms_cutime` et `tms_cstime` (tous de type `clock_t`) :\n- `tms_utime` est le temps CPU utilisé par le processus pendant l’exécution des instructions en mode utilisateur,\n- `tms_stime` est le temps CPU utilisé par le processus pendant l’exécution des instructions en mode système,\n- `tms_cutime` est la somme des temps CPU (mode utilisateur) utilisés par tous les processus terminés et descendants du processus courant,\n- `tms_cstime` est la somme des temps CPU (mode système) utilisés par tous les processus terminés et descendants du processus courant.\n\nCes temps viennent du processus et de tous les processus fils pour lesquels le processus a appelé la primitive `wait`. L’unité dans laquelle ces temps sont exprimés est typiquement le top d’horloge, valeur dépendant du système utilisé. Il y a `CLK_TCK` (voir `sysconf` page 45) tops d’horloge par seconde sur les systèmes POSIX. Sur les systèmes anciens, il y a `HZ` tops par seconde, avec `HZ` défini dans le fichier `param.h`.\n\nNote : `times` est redondante avec `getrusage` (voir page 45) qui est plus générale et devrait être privilégiée.\n\nCette primitive renvoie le temps réel écoulé (elapsed) depuis un repère dans le passé (typiquement l’heure de boot), ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [
+    {
+     "name": "struct tms",
+     "fields": [
+      {
+       "type": "clock_t",
+       "name": "tms_utime",
+       "description": "temps CPU en mode utilisateur du processus"
+      },
+      {
+       "type": "clock_t",
+       "name": "tms_stime",
+       "description": "temps CPU en mode système du processus"
+      },
+      {
+       "type": "clock_t",
+       "name": "tms_cutime",
+       "description": "somme des temps CPU (mode utilisateur) des processus fils terminés (attendus par wait)"
+      },
+      {
+       "type": "clock_t",
+       "name": "tms_cstime",
+       "description": "somme des temps CPU (mode système) des processus fils terminés (attendus par wait)"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "getrusage",
+    "sysconf",
+    "wait",
+    "clock_gettime"
+   ],
+   "examples": [
+    {
+     "title": "Temps CPU utilisateur et système du processus",
+     "code": "#include <stdio.h>\n#include <sys/times.h>\n#include <unistd.h>\n\nint main(void)\n{\n    struct tms t;\n    long tops = sysconf(_SC_CLK_TCK);\n\n    for (volatile long i = 0; i < 100000000; i++)\n        ;\n    if (times(&t) == (clock_t)-1) {\n        perror(\"times\");\n        return 1;\n    }\n    printf(\"utilisateur : %.2f s\\n\", (double)t.tms_utime / (double)tops);\n    printf(\"système     : %.2f s\\n\", (double)t.tms_stime / (double)tops);\n    return 0;\n}\n",
+     "explanation": "Les valeurs sont en tops d’horloge ; sysconf(_SC_CLK_TCK) donne leur nombre par seconde.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "temps CPU",
+    "CPU time",
+    "temps utilisateur",
+    "temps système",
+    "user time",
+    "system time",
+    "tops d'horloge",
+    "clock ticks",
+    "CLK_TCK",
+    "HZ",
+    "fils",
+    "chronométrage"
+   ]
+  },
+  {
+   "id": "alarm",
+   "names": [
+    "alarm"
+   ],
+   "kind": "syscall",
+   "summary": "programme l’émission de SIGALRM",
+   "section": "1.8",
+   "page": 30,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "alarm",
+     "declaration": "unsigned int alarm(unsigned int s);",
+     "params": [
+      {
+       "name": "s",
+       "type": "unsigned int",
+       "description": "délai en secondes avant l’émission de SIGALRM ; 0 annule l’alarme précédente"
+      }
+     ],
+     "returns": {
+      "type": "unsigned int",
+      "success": "temps restant (en secondes) avant la précédente alarme",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `alarm` indique au noyau de générer le signal `SIGALRM` dans `s` secondes.\n\nLa réception du signal par le processus dépendant de son ordonnancement, la précision de la réception de l’alarme n’est donc pas très grande.\n\nLes alarmes ne sont pas empilées : un nouvel appel à `alarm` annule la précédente. Une alarme nulle annule l’alarme précédente si elle existait.\n\nLes alarmes ne sont pas héritées lors d’un `fork`.\n\nCette primitive renvoie le temps restant avant la précédente alarme.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "setitimer",
+    "pause",
+    "sigaction",
+    "fork",
+    "timer_create"
+   ],
+   "examples": [
+    {
+     "title": "Limiter le temps d’une lecture avec SIGALRM",
+     "code": "#include <errno.h>\n#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n#include <unistd.h>\n\nstatic void gestionnaire(int sig)\n{\n    (void)sig;\n}\n\nint main(void)\n{\n    struct sigaction sa;\n    char buf[100];\n\n    memset(&sa, 0, sizeof sa);\n    sa.sa_handler = gestionnaire;\n    sigemptyset(&sa.sa_mask);\n    if (sigaction(SIGALRM, &sa, NULL) == -1) {\n        perror(\"sigaction\");\n        return 1;\n    }\n    alarm(5);\n    ssize_t n = read(STDIN_FILENO, buf, sizeof buf);\n    if (n == -1 && errno == EINTR)\n        printf(\"délai de 5 s dépassé\\n\");\n    else if (n == -1)\n        perror(\"read\");\n    else\n        printf(\"%zd octets lus\\n\", n);\n    alarm(0);\n    return 0;\n}\n",
+     "explanation": "Sans SA_RESTART, read est interrompue par SIGALRM et renvoie -1 avec EINTR.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "alarme",
+    "timer",
+    "minuterie",
+    "SIGALRM",
+    "délai",
+    "timeout",
+    "temporisation",
+    "secondes",
+    "annuler alarme"
+   ]
+  },
+  {
+   "id": "getitimer",
+   "names": [
+    "getitimer",
+    "setitimer"
+   ],
+   "kind": "syscall",
+   "summary": "gère les minuteries du processus",
+   "section": "1.8",
+   "page": 30,
+   "headers": [
+    "sys/time.h"
+   ],
+   "prototypes": [
+    {
+     "name": "getitimer",
+     "declaration": "int getitimer(int m, struct itimerval *val);",
+     "params": [
+      {
+       "name": "m",
+       "type": "int",
+       "description": "minuterie : ITIMER_REAL, ITIMER_VIRTUAL ou ITIMER_PROF"
+      },
+      {
+       "name": "val",
+       "type": "struct itimerval *",
+       "description": "reçoit les paramètres courants de la minuterie"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "setitimer",
+     "declaration": "int setitimer(int m, const struct itimerval *nouv, struct itimerval *ancien);",
+     "params": [
+      {
+       "name": "m",
+       "type": "int",
+       "description": "minuterie : ITIMER_REAL, ITIMER_VIRTUAL ou ITIMER_PROF"
+      },
+      {
+       "name": "nouv",
+       "type": "const struct itimerval *",
+       "description": "nouvelles valeurs ; si les deux champs sont nuls, la minuterie est désactivée"
+      },
+      {
+       "name": "ancien",
+       "type": "struct itimerval *",
+       "description": "si non NULL, reçoit l’ancienne valeur de la minuterie"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Le noyau fournit 3 minuteries (timers) propres à chaque processus :\n- `ITIMER_REAL` : cette minuterie se décrémente en temps réel, c’est-à-dire en temps réellement écoulé par opposition aux différents temps processeur ; lorsqu’elle expire, le signal `SIGALRM` est envoyé au processus ;\n- `ITIMER_VIRTUAL` : cette minuterie se décrémente en temps virtuel, c’est-à-dire uniquement lorsque le processus s’exécute en mode utilisateur ; lorsque cette minuterie expire, le signal `SIGVTALRM` est envoyé au processus ;\n- `ITIMER_PROF` : cette minuterie se décrémente lorsque le processus s’exécute, que ce soit en mode utilisateur ou en mode noyau ; lorsque la minuterie expire, le signal `SIGPROF` est envoyé au processus. Attention : cette minuterie peut interrompre prématurément l’exécution de primitives systèmes, qui doivent alors être redémarrées.\n\nLes paramètres d’une minuterie sont spécifiés par une structure `itimerval` qui contient les champs `it_interval` (nouvelle minuterie après l’expiration) et `it_value` (durée restante avant expiration), tous deux de type `struct timeval`.\n\nLe champ `it_value` contient la durée restante pour la minuterie. Le champ `it_interval`, s’il est différent de 0, provoquera le redémarrage immédiat d’une nouvelle minuterie avec la durée indiquée lorsque la minuterie courante expirera. La structure `timeval` est décrite avec la primitive `gettimeofday` (page 28).\n\nLa primitive `getitimer` récupère la minuterie spécifiée par `m` dans la structure pointée par `val`, et la primitive `setitimer` initialise la minuterie spécifiée par `m` avec les valeurs pointées par `nouv`. Si les deux champs sont nuls, la minuterie est désactivée. Si l’argument `ancien` est non nul, l’ancienne valeur de la minuterie est sauvegardée à l’adresse pointée par `ancien`.\n\nNotes :\n- l’utilisation concurrente de `alarm` et `setitimer` n’est pas supportée par POSIX. Il ne vaut mieux pas s’y risquer ;\n- ces primitives sont en voie d’obsolescence, il vaut mieux utiliser `timer_create` (voir page 30).\n\nCes primitives renvoient 0 en cas de succès ou -1 en cas d’erreur.",
+   "tables": [
+    {
+     "title": "Minuteries",
+     "columns": [
+      "Minuterie",
+      "Décrémentation",
+      "Signal à l’expiration"
+     ],
+     "rows": [
+      [
+       "ITIMER_REAL",
+       "temps réel écoulé",
+       "SIGALRM"
+      ],
+      [
+       "ITIMER_VIRTUAL",
+       "temps passé en mode utilisateur",
+       "SIGVTALRM"
+      ],
+      [
+       "ITIMER_PROF",
+       "temps passé en mode utilisateur et noyau",
+       "SIGPROF"
+      ]
+     ]
+    }
+   ],
+   "structs": [
+    {
+     "name": "struct itimerval",
+     "fields": [
+      {
+       "type": "struct timeval",
+       "name": "it_interval",
+       "description": "nouvelle minuterie après l’expiration"
+      },
+      {
+       "type": "struct timeval",
+       "name": "it_value",
+       "description": "durée restante avant expiration"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [
+    "ITIMER_PROF peut interrompre prématurément des primitives système, qui doivent alors être redémarrées.",
+    "Ne pas mélanger alarm et setitimer (non supporté par POSIX).",
+    "En voie d’obsolescence : utiliser timer_create."
+   ],
+   "see_also": [
+    "alarm",
+    "timer_create",
+    "gettimeofday",
+    "sigaction"
+   ],
+   "examples": [
+    {
+     "title": "Minuterie périodique d’une seconde",
+     "code": "#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n#include <sys/time.h>\n#include <unistd.h>\n\nstatic volatile sig_atomic_t ticks = 0;\n\nstatic void gestionnaire(int sig)\n{\n    (void)sig;\n    ticks++;\n}\n\nint main(void)\n{\n    struct sigaction sa;\n    struct itimerval it;\n\n    memset(&sa, 0, sizeof sa);\n    sa.sa_handler = gestionnaire;\n    sigemptyset(&sa.sa_mask);\n    if (sigaction(SIGALRM, &sa, NULL) == -1) {\n        perror(\"sigaction\");\n        return 1;\n    }\n    it.it_value.tv_sec = 1;\n    it.it_value.tv_usec = 0;\n    it.it_interval = it.it_value;\n    if (setitimer(ITIMER_REAL, &it, NULL) == -1) {\n        perror(\"setitimer\");\n        return 1;\n    }\n    while (ticks < 3) {\n        pause();\n        printf(\"tick %d\\n\", (int)ticks);\n    }\n    return 0;\n}\n",
+     "explanation": "it_interval non nul : la minuterie redémarre automatiquement après chaque expiration.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "minuterie",
+    "timer",
+    "interval timer",
+    "ITIMER_REAL",
+    "ITIMER_VIRTUAL",
+    "ITIMER_PROF",
+    "SIGALRM",
+    "SIGVTALRM",
+    "SIGPROF",
+    "périodique",
+    "periodic",
+    "itimerval"
+   ]
+  },
+  {
+   "id": "timer_create",
+   "names": [
+    "timer_create"
+   ],
+   "kind": "syscall",
+   "summary": "crée une nouvelle minuterie POSIX de processus",
+   "section": "1.8",
+   "page": 30,
+   "headers": [
+    "signal.h",
+    "time.h"
+   ],
+   "prototypes": [
+    {
+     "name": "timer_create",
+     "declaration": "int timer_create(clockid_t horloge, struct sigevent *ev, timer_t *t);",
+     "params": [
+      {
+       "name": "horloge",
+       "type": "clockid_t",
+       "description": "horloge servant de base à la minuterie (voir clock_gettime)"
+      },
+      {
+       "name": "ev",
+       "type": "struct sigevent *",
+       "description": "manière de notifier le processus à l’expiration (sigev_notify : SIGEV_NONE, SIGEV_SIGNAL, SIGEV_THREAD)"
+      },
+      {
+       "name": "t",
+       "type": "timer_t *",
+       "description": "reçoit l’identificateur de la minuterie créée, utilisé par les autres primitives timer_*"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 lorsque la minuterie est créée",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Cette primitive crée une nouvelle minuterie POSIX, initialement désactivée, pour le processus courant. L’objectif d’une minuterie est de notifier le processus lorsque la minuterie expirera. L’activation de la minuterie est effectuée par la primitive `timer_settime` (page 31).\n\nAu sortir de `timer_create`, la minuterie nouvellement créée est identifiée par la variable de type `timer_t` pointée par l’argument `t`. Cette variable servira de descripteur de minuterie dans les autres primitives `timer_*` (voir par exemple `timer_settime`).\n\nL’argument `horloge` indique l’horloge servant de base à la minuterie (voir les différents types d’horloges supportés par POSIX dans la description de `clock_gettime`, page 29).\n\nL’argument `ev` est l’adresse d’une structure `sigevent` indiquant la manière dont le noyau doit notifier le processus lors de l’expiration de la minuterie en fonction du champ `sigev_notify` (de type `int`) :\n- `SIGEV_NONE` : aucune notification ne doit être réalisée, le processus doit interroger régulièrement la minuterie avec `timer_gettime` (page 31) pour savoir si elle est expirée ;\n- `SIGEV_SIGNAL` : dans ce cas, un signal est émis à destination du processus. Le numéro du signal doit être placé dans le champ `sigev_signo` de la structure `sigevent` pointée par l’argument `ev` lors de la création de la minuterie ;\n- `SIGEV_THREAD` : le processus est notifié par l’appel d’une fonction dans un nouveau thread. Les champs suivants de la structure `sigevent` pointée par l’argument `t` de `timer_create` sont utilisés pour spécifier la fonction et son argument :\n  - `void (*sigev_notify_function)(union sigval)` : adresse de la fonction à appeler, et\n  - `union sigval sigev_value` : argument de la fonction, avec `int sival_int` (soit une valeur entière) ou `void *sival_ptr` (soit un pointeur générique).\n\nLe thread dans lequel la fonction est appelée peut être nouveau à chaque appel ou peut être le même pour toutes les notifications. Dans tous les cas, il n’y a pas besoin de le créer, cela est fait implicitement.\n\nLa primitive renvoie 0 lorsque la minuterie est créée (avec son identificateur placé dans la variable pointée par l’argument `t`) ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [
+    {
+     "name": "struct sigevent",
+     "fields": [
+      {
+       "type": "int",
+       "name": "sigev_notify",
+       "description": "mode de notification : SIGEV_NONE, SIGEV_SIGNAL ou SIGEV_THREAD"
+      },
+      {
+       "type": "int",
+       "name": "sigev_signo",
+       "description": "numéro du signal émis (SIGEV_SIGNAL)"
+      },
+      {
+       "type": "void (*)(union sigval)",
+       "name": "sigev_notify_function",
+       "description": "fonction appelée dans un thread (SIGEV_THREAD)"
+      },
+      {
+       "type": "union sigval",
+       "name": "sigev_value",
+       "description": "argument de la fonction : sival_int (entier) ou sival_ptr (pointeur générique)"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "timer_settime",
+    "timer_gettime",
+    "timer_delete",
+    "timer_getoverrun",
+    "clock_gettime",
+    "setitimer"
+   ],
+   "examples": [
+    {
+     "title": "Minuterie POSIX notifiée par signal",
+     "code": "#define _POSIX_C_SOURCE 200809L\n#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n#include <time.h>\n#include <unistd.h>\n\nstatic volatile sig_atomic_t expire = 0;\n\nstatic void gestionnaire(int sig)\n{\n    (void)sig;\n    expire = 1;\n}\n\nint main(void)\n{\n    struct sigaction sa;\n    struct sigevent ev;\n    struct itimerspec its;\n    timer_t t;\n\n    memset(&sa, 0, sizeof sa);\n    sa.sa_handler = gestionnaire;\n    sigemptyset(&sa.sa_mask);\n    if (sigaction(SIGUSR1, &sa, NULL) == -1) {\n        perror(\"sigaction\");\n        return 1;\n    }\n    memset(&ev, 0, sizeof ev);\n    ev.sigev_notify = SIGEV_SIGNAL;\n    ev.sigev_signo = SIGUSR1;\n    if (timer_create(CLOCK_MONOTONIC, &ev, &t) == -1) {\n        perror(\"timer_create\");\n        return 1;\n    }\n    memset(&its, 0, sizeof its);\n    its.it_value.tv_sec = 2;\n    if (timer_settime(t, 0, &its, NULL) == -1) {\n        perror(\"timer_settime\");\n        return 1;\n    }\n    while (!expire)\n        pause();\n    printf(\"minuterie expirée\\n\");\n    timer_delete(t);\n    return 0;\n}\n",
+     "explanation": "La minuterie, créée désactivée, est armée par timer_settime et prévient par SIGUSR1 (lier avec -lrt sur les anciennes glibc).",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "minuterie POSIX",
+    "POSIX timer",
+    "timer",
+    "sigevent",
+    "SIGEV_SIGNAL",
+    "SIGEV_THREAD",
+    "SIGEV_NONE",
+    "notification",
+    "expiration",
+    "horloge",
+    "timer_t"
+   ]
+  },
+  {
+   "id": "timer_gettime",
+   "names": [
+    "timer_gettime",
+    "timer_settime"
+   ],
+   "kind": "syscall",
+   "summary": "gère les minuteries POSIX de processus",
+   "section": "1.8",
+   "page": 31,
+   "headers": [
+    "time.h"
+   ],
+   "prototypes": [
+    {
+     "name": "timer_settime",
+     "declaration": "int timer_settime(timer_t t, int flags, const struct itimerspec *nouv, struct itimerspec *ancien);",
+     "params": [
+      {
+       "name": "t",
+       "type": "timer_t",
+       "description": "minuterie POSIX (obtenue par timer_create)"
+      },
+      {
+       "name": "flags",
+       "type": "int",
+       "description": "0 : it_value est une durée relative ; TIMER_ABSTIME : it_value est une date absolue"
+      },
+      {
+       "name": "nouv",
+       "type": "const struct itimerspec *",
+       "description": "nouveaux paramètres de la minuterie ; it_value nul désactive la minuterie"
+      },
+      {
+       "name": "ancien",
+       "type": "struct itimerspec *",
+       "description": "si non NULL, reçoit les anciens paramètres"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "timer_gettime",
+     "declaration": "int timer_gettime(timer_t t, struct itimerspec *val);",
+     "params": [
+      {
+       "name": "t",
+       "type": "timer_t",
+       "description": "minuterie POSIX"
+      },
+      {
+       "name": "val",
+       "type": "struct itimerspec *",
+       "description": "reçoit la valeur actuelle de la minuterie"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `timer_settime` active ou désactive la minuterie POSIX du processus identifiée par l’argument `t`, suivant la valeur de la structure `itimerspec` pointée par l’argument `nouv`. Cette structure contient les champs `it_interval` (nouvelle minuterie après l’expiration) et `it_value` (durée restante avant expiration), de type `struct timespec`.\n\nLe champ `it_value` contient la durée restante pour la minuterie : si cette durée est nulle, `timer_settime` désactive la minuterie, sinon `timer_settime` l’active avec la durée indiquée. Le champ `it_interval`, s’il est différent de 0, provoquera le redémarrage immédiat de la minuterie avec la durée indiquée lorsque la minuterie expirera. La structure `timespec` est décrite avec la primitive `clock_gettime` (page 29).\n\nL’argument `flags` vaut soit 0, auquel cas `it_value` est interprété comme une durée avant la prochaine expiration de la minuterie, soit `TIMER_ABSTIME` auquel cas `it_value` est interprété comme une date absolue dans le référentiel indiqué par l’horloge utilisée pour la minuterie.\n\nEnfin, l’argument `ancien`, s’il est non nul, est une zone où la primitive stockera en retour les anciens paramètres de la minuterie avant la modification.\n\nLa primitive `timer_gettime`, quant à elle, retourne la valeur actuelle de la minuterie POSIX sans effectuer de modification.\n\nCes deux primitives renvoient 0 en cas de succès ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [
+    {
+     "name": "struct itimerspec",
+     "fields": [
+      {
+       "type": "struct timespec",
+       "name": "it_interval",
+       "description": "nouvelle minuterie après l’expiration"
+      },
+      {
+       "type": "struct timespec",
+       "name": "it_value",
+       "description": "durée restante avant expiration"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "timer_create",
+    "timer_delete",
+    "timer_getoverrun",
+    "clock_gettime"
+   ],
+   "examples": [
+    {
+     "title": "Armer une minuterie périodique et lire le temps restant",
+     "code": "#define _POSIX_C_SOURCE 200809L\n#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n#include <time.h>\n\nint main(void)\n{\n    struct sigevent ev;\n    struct itimerspec its, reste;\n    timer_t t;\n\n    memset(&ev, 0, sizeof ev);\n    ev.sigev_notify = SIGEV_NONE;\n    if (timer_create(CLOCK_MONOTONIC, &ev, &t) == -1) {\n        perror(\"timer_create\");\n        return 1;\n    }\n    its.it_value.tv_sec = 3;\n    its.it_value.tv_nsec = 0;\n    its.it_interval.tv_sec = 1;\n    its.it_interval.tv_nsec = 0;\n    if (timer_settime(t, 0, &its, NULL) == -1) {\n        perror(\"timer_settime\");\n        return 1;\n    }\n    if (timer_gettime(t, &reste) == -1) {\n        perror(\"timer_gettime\");\n        return 1;\n    }\n    printf(\"reste %ld s %ld ns\\n\", (long)reste.it_value.tv_sec, reste.it_value.tv_nsec);\n    timer_delete(t);\n    return 0;\n}\n",
+     "explanation": "SIGEV_NONE : on interroge la minuterie avec timer_gettime.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "minuterie POSIX",
+    "POSIX timer",
+    "armer",
+    "arm timer",
+    "TIMER_ABSTIME",
+    "itimerspec",
+    "it_value",
+    "it_interval",
+    "périodique",
+    "temps restant",
+    "timer_t"
+   ]
+  },
+  {
+   "id": "timer_getoverrun",
+   "names": [
+    "timer_getoverrun"
+   ],
+   "kind": "syscall",
+   "summary": "nombre de notifications manquées pour une minuterie POSIX de processus",
+   "section": "1.8",
+   "page": 32,
+   "headers": [
+    "time.h"
+   ],
+   "prototypes": [
+    {
+     "name": "timer_getoverrun",
+     "declaration": "int timer_getoverrun(timer_t t);",
+     "params": [
+      {
+       "name": "t",
+       "type": "timer_t",
+       "description": "minuterie POSIX concernée"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nombre de notifications manquées",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Lorsqu’une minuterie POSIX de processus notifie une expiration via un signal, cette notification peut être manquée par le processus. C’est le cas si le signal émis ne peut être traité avant l’arrivée d’une nouvelle notification. La minuterie POSIX conserve l’information du nombre de notifications manquées et la primitive `timer_getoverrun` retourne cette information.\n\nCette primitive renvoie le nombre de notifications manquées ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "timer_create",
+    "timer_settime",
+    "timer_gettime"
+   ],
+   "examples": [
+    {
+     "title": "Consulter les expirations manquées",
+     "code": "#define _POSIX_C_SOURCE 200809L\n#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n#include <time.h>\n\nint main(void)\n{\n    struct sigevent ev;\n    timer_t t;\n\n    memset(&ev, 0, sizeof ev);\n    ev.sigev_notify = SIGEV_NONE;\n    if (timer_create(CLOCK_REALTIME, &ev, &t) == -1) {\n        perror(\"timer_create\");\n        return 1;\n    }\n    int n = timer_getoverrun(t);\n    if (n == -1) {\n        perror(\"timer_getoverrun\");\n        return 1;\n    }\n    printf(\"notifications manquées : %d\\n\", n);\n    timer_delete(t);\n    return 0;\n}\n",
+     "explanation": "Utile surtout dans un gestionnaire de signal d’une minuterie périodique.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "dépassement",
+    "overrun",
+    "notifications manquées",
+    "missed expirations",
+    "minuterie POSIX",
+    "signal perdu",
+    "timer_t"
+   ]
+  },
+  {
+   "id": "timer_delete",
+   "names": [
+    "timer_delete"
+   ],
+   "kind": "syscall",
+   "summary": "supprime une minuterie POSIX de processus",
+   "section": "1.8",
+   "page": 32,
+   "headers": [
+    "time.h"
+   ],
+   "prototypes": [
+    {
+     "name": "timer_delete",
+     "declaration": "int timer_delete(timer_t t);",
+     "params": [
+      {
+       "name": "t",
+       "type": "timer_t",
+       "description": "minuterie POSIX à supprimer"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Cette primitive désactive la minuterie POSIX de processus indiquée par l’argument `t` et la supprime. Elle renvoie 0 en cas de succès ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "timer_create",
+    "timer_settime"
+   ],
+   "examples": [
+    {
+     "title": "Créer puis supprimer une minuterie",
+     "code": "#define _POSIX_C_SOURCE 200809L\n#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n#include <time.h>\n\nint main(void)\n{\n    struct sigevent ev;\n    timer_t t;\n\n    memset(&ev, 0, sizeof ev);\n    ev.sigev_notify = SIGEV_NONE;\n    if (timer_create(CLOCK_REALTIME, &ev, &t) == -1) {\n        perror(\"timer_create\");\n        return 1;\n    }\n    if (timer_delete(t) == -1) {\n        perror(\"timer_delete\");\n        return 1;\n    }\n    printf(\"minuterie supprimée\\n\");\n    return 0;\n}\n",
+     "explanation": "Toute minuterie créée doit être supprimée quand elle n’est plus utile.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "supprimer minuterie",
+    "delete timer",
+    "désactiver",
+    "POSIX timer",
+    "timer_t",
+    "libérer"
+   ]
+  },
+  {
+   "id": "fsync",
+   "names": [
+    "fsync",
+    "sync"
+   ],
+   "kind": "syscall",
+   "summary": "sauvegarde sur disque le contenu des buffers internes",
+   "section": "1.9",
+   "page": 32,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "fsync",
+     "declaration": "int fsync(int desc);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur du fichier à sauvegarder (obtenu par open, creat, dup, fcntl ou pipe)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas d’écriture réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "sync",
+     "declaration": "void sync(void);",
+     "params": [],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `fsync` provoque la sauvegarde sur disque de tous les éléments modifiés du fichier dont le descripteur est `desc` (obtenu par `open`, `creat`, `dup`, `fcntl` ou `pipe`). Tous les buffers internes (du buffer-cache) associés au fichier sont donc vidés.\n\nLa primitive `sync` provoque la sauvegarde sur disque de tous les buffers internes (l’ensemble du buffer-cache) en mémoire. Ceci inclut le super-block, les inodes modifiés et les blocs non encore écrits.\n\nLa primitive `fsync` renvoie 0 en cas d’écriture réussie, -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "write",
+    "open",
+    "fflush",
+    "close"
+   ],
+   "examples": [
+    {
+     "title": "Forcer l’écriture d’un fichier sur disque",
+     "code": "#include <fcntl.h>\n#include <stdio.h>\n#include <string.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int fd = open(\"journal.txt\", O_WRONLY | O_CREAT | O_TRUNC, 0644);\n    const char *msg = \"donnée importante\\n\";\n\n    if (fd == -1) {\n        perror(\"open\");\n        return 1;\n    }\n    if (write(fd, msg, strlen(msg)) == -1) {\n        perror(\"write\");\n        return 1;\n    }\n    if (fsync(fd) == -1) {\n        perror(\"fsync\");\n        return 1;\n    }\n    close(fd);\n    sync();\n    return 0;\n}\n",
+     "explanation": "fsync garantit que le contenu du fichier est sur disque avant de continuer.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "flush",
+    "vider les tampons",
+    "écrire sur disque",
+    "buffer cache",
+    "synchroniser",
+    "durabilité",
+    "durability",
+    "super-block",
+    "inode",
+    "disk write"
+   ]
+  },
+  {
+   "id": "ioctl",
+   "names": [
+    "ioctl"
+   ],
+   "kind": "syscall",
+   "summary": "opérations diverses sur un périphérique",
+   "section": "1.9",
+   "page": 32,
+   "headers": [
+    "sys/ioctl.h"
+   ],
+   "prototypes": [
+    {
+     "name": "ioctl",
+     "declaration": "int ioctl(int desc, int requete, ... /* argument */);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur de fichier du périphérique (obtenu par open, dup ou fcntl)"
+      },
+      {
+       "name": "requete",
+       "type": "int",
+       "description": "ordre passé au driver du périphérique"
+      },
+      {
+       "name": "...",
+       "type": "...",
+       "description": "argument éventuel de la requête (dépend du driver)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "dépend de la requête (en général 0)",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `ioctl` accomplit une variété d’actions sur des périphériques en mode caractère, accédés par l’intermédiaire d’un descripteur de fichier obtenu par `open`, `dup` ou `fcntl`.\n\nLes requêtes sont des ordres passés au driver de périphérique. Pour plus d’informations, consulter la documentation du driver.\n\nCette primitive renvoie -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "open",
+    "fcntl",
+    "dup",
+    "tcgetattr"
+   ],
+   "examples": [
+    {
+     "title": "Taille du terminal",
+     "code": "#include <stdio.h>\n#include <sys/ioctl.h>\n#include <unistd.h>\n\nint main(void)\n{\n    struct winsize ws;\n\n    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == -1) {\n        perror(\"ioctl\");\n        return 1;\n    }\n    printf(\"terminal : %d lignes, %d colonnes\\n\", ws.ws_row, ws.ws_col);\n    return 0;\n}\n",
+     "explanation": "La requête TIOCGWINSZ demande au driver du terminal sa taille.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "périphérique",
+    "device",
+    "driver",
+    "requête",
+    "contrôle",
+    "terminal",
+    "TIOCGWINSZ",
+    "taille du terminal",
+    "device control",
+    "pilote"
+   ]
+  },
+  {
+   "id": "mount",
+   "names": [
+    "mount",
+    "umount"
+   ],
+   "kind": "syscall",
+   "summary": "monte/démonte un système de fichiers",
+   "section": "1.9",
+   "page": 32,
+   "headers": [
+    "sys/mount.h"
+   ],
+   "prototypes": [
+    {
+     "name": "mount",
+     "declaration": "int mount(const char *special, const char *rep, int rwflag);",
+     "params": [
+      {
+       "name": "special",
+       "type": "const char *",
+       "description": "chemin du périphérique en mode bloc contenant le système de fichiers"
+      },
+      {
+       "name": "rep",
+       "type": "const char *",
+       "description": "chemin du répertoire sous lequel le monter"
+      },
+      {
+       "name": "rwflag",
+       "type": "int",
+       "description": "indicateur de mode de montage (dépend du système)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas d’opération réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "umount",
+     "declaration": "int umount(const char *special);",
+     "params": [
+      {
+       "name": "special",
+       "type": "const char *",
+       "description": "nom du périphérique en mode bloc (ou point de montage selon le système) à démonter"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas d’opération réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Attention : ces primitives ne sont pas normalisées par POSIX, et les prototypes ci-dessus peuvent varier en fonction des systèmes.\n\nLa primitive `mount` demande qu’un système de fichiers identifié par `special`, le nom du périphérique en mode bloc, soit monté sous le répertoire nommé `rep`. Ces deux arguments sont des chemins d’accès.\n\nLa primitive `umount` provoque le démontage du système de fichiers identifié par `special`, le nom du périphérique en mode bloc.\n\nSeul le super utilisateur a le droit de monter ou démonter un système de fichiers.\n\nCes primitives renvoient 0 en cas d’opération réussie, ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Non normalisées par POSIX : les prototypes varient selon les systèmes (Linux : mount à 5 arguments).",
+    "Réservé au super utilisateur."
+   ],
+   "see_also": [
+    "umount",
+    "open",
+    "stat"
+   ],
+   "examples": [
+    {
+     "title": "Monter une clé USB (version Linux à 5 arguments)",
+     "code": "/* Le prototype de l'énoncé (3 arguments) varie selon les systèmes.\n * Sous Linux : mount(source, cible, type, flags, données) et umount(cible).\n * Réservé au super utilisateur. */\n#include <stdio.h>\n#include <sys/mount.h>\n\nint main(void)\n{\n    if (mount(\"/dev/sdb1\", \"/mnt\", \"vfat\", MS_RDONLY, NULL) == -1) {\n        perror(\"mount\");\n        return 1;\n    }\n    printf(\"monté\\n\");\n    if (umount(\"/mnt\") == -1) {\n        perror(\"umount\");\n        return 1;\n    }\n    return 0;\n}\n",
+     "explanation": "Sous Linux la signature réelle est mount(source, cible, type, flags, data) ; l’appel à 3 arguments du PDF ne compile pas.",
+     "origin": "ajout",
+     "compiles": false
+    }
+   ],
+   "keywords": [
+    "monter",
+    "démonter",
+    "système de fichiers",
+    "filesystem",
+    "mount point",
+    "point de montage",
+    "umount",
+    "root",
+    "périphérique bloc",
+    "disque"
+   ]
+  },
+  {
+   "id": "ulimit",
+   "names": [
+    "ulimit"
+   ],
+   "kind": "syscall",
+   "summary": "contrôle les ressources utilisables par un processus",
+   "section": "1.9",
+   "page": 33,
+   "headers": [
+    "ulimit.h"
+   ],
+   "prototypes": [
+    {
+     "name": "ulimit",
+     "declaration": "long ulimit(int commande, long limite);",
+     "params": [
+      {
+       "name": "commande",
+       "type": "int",
+       "description": "UL_GETFSIZE, UL_SETFSIZE ou valeur non normalisée"
+      },
+      {
+       "name": "limite",
+       "type": "long",
+       "description": "nouvelle limite (pour UL_SETFSIZE), en multiples de 512 octets"
+      }
+     ],
+     "returns": {
+      "type": "long",
+      "success": "nombre non négatif en cas de réussite",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Note : `ulimit` est redondante avec `getrlimit` (voir page 33) qui est plus générale et devrait être privilégiée.\n\nLa primitive `ulimit` fournit un moyen de contrôle sur les limitations imposées aux processus. Les valeurs que peut prendre le paramètre `commande` sont :\n\n1. `UL_GETFSIZE` : renvoyer la taille maximum que peut prendre un fichier. La limite est en multiple de 512 octets, et est héritée aux processus fils.\n2. `UL_SETFSIZE` : changer la taille maximum que peut prendre un fichier par `limite`. Tous les processus peuvent diminuer cette limite, mais seul le super utilisateur peut l’augmenter.\n3. (valeur non normalisée) : renvoyer la taille maximum allouable par `brk`.\n4. (valeur non normalisée) : renvoyer le nombre maximum de descripteurs de fichiers que le processus peut ouvrir.\n\nCette primitive renvoie un nombre non négatif en cas de réussite ou -1 en cas d’erreur.",
+   "tables": [
+    {
+     "title": "Commandes",
+     "columns": [
+      "Valeur",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "UL_GETFSIZE",
+       "renvoyer la taille maximum d’un fichier (multiples de 512 octets, héritée par les fils)"
+      ],
+      [
+       "UL_SETFSIZE",
+       "changer la taille maximum d’un fichier (tous peuvent diminuer, seul le super utilisateur peut augmenter)"
+      ],
+      [
+       "(non normalisée)",
+       "renvoyer la taille maximum allouable par brk"
+      ],
+      [
+       "(non normalisée)",
+       "renvoyer le nombre maximum de descripteurs de fichiers ouvrables"
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Redondante avec getrlimit, qui devrait être privilégiée."
+   ],
+   "see_also": [
+    "getrlimit",
+    "setrlimit",
+    "brk"
+   ],
+   "examples": [
+    {
+     "title": "Lire la taille maximale d’un fichier",
+     "code": "#include <stdio.h>\n#include <ulimit.h>\n\nint main(void)\n{\n    long lim = ulimit(UL_GETFSIZE);\n\n    if (lim == -1) {\n        perror(\"ulimit\");\n        return 1;\n    }\n    printf(\"taille max : %ld blocs de 512 octets\\n\", lim);\n    return 0;\n}\n",
+     "explanation": "Préférer getrlimit(RLIMIT_FSIZE, …) dans du code récent.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "limite",
+    "limit",
+    "taille maximale d'un fichier",
+    "file size limit",
+    "ressources",
+    "UL_GETFSIZE",
+    "UL_SETFSIZE",
+    "brk",
+    "descripteurs",
+    "obsolète"
+   ]
+  },
+  {
+   "id": "getrlimit",
+   "names": [
+    "getrlimit",
+    "setrlimit"
+   ],
+   "kind": "syscall",
+   "summary": "contrôle les ressources utilisables par un processus",
+   "section": "1.9",
+   "page": 33,
+   "headers": [
+    "sys/resource.h"
+   ],
+   "prototypes": [
+    {
+     "name": "getrlimit",
+     "declaration": "int getrlimit(int ressource, struct rlimit *rlp);",
+     "params": [
+      {
+       "name": "ressource",
+       "type": "int",
+       "description": "ressource concernée (RLIMIT_CORE, RLIMIT_CPU, RLIMIT_DATA, RLIMIT_FSIZE, RLIMIT_NOFILE, RLIMIT_STACK, RLIMIT_AS)"
+      },
+      {
+       "name": "rlp",
+       "type": "struct rlimit *",
+       "description": "reçoit la limite douce et la limite dure"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas d’opération réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "setrlimit",
+     "declaration": "int setrlimit(int ressource, const struct rlimit *rlp);",
+     "params": [
+      {
+       "name": "ressource",
+       "type": "int",
+       "description": "ressource concernée"
+      },
+      {
+       "name": "rlp",
+       "type": "const struct rlimit *",
+       "description": "nouvelles limites douce et dure"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas d’opération réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `getrlimit` renvoie les limites de consommation de ressources autorisées pour le processus appelant et ses descendants. La primitive `setrlimit` permet de modifier ces limites.\n\nLa structure `rlimit` utilisée par ces primitives comporte les champs suivants :\n- `rlim_cur` : (limite douce) valeur courante de la limite\n- `rlim_max` : (limite dure) valeur maximale autorisée pour la limite\n\nCes champs sont de type `rlim_t` (de type entier), la valeur `RLIM_INFINITY` indiquant l’absence de limite, la valeur `RLIM_SAVED_MAX` indiquant la valeur maximale autorisée.\n\nUne limite douce est modifiable par n’importe quel processus, sous réserve d’être comprise entre 0 et la limite dure. Une limite dure peut être diminuée également par n’importe quel processus. En revanche, seuls les processus de l’administrateur peuvent augmenter une limite dure.\n\nL’argument `ressource` peut indiquer les ressources décrites dans le tableau ci-dessous.\n\nCes primitives renvoient 0 en cas d’opération réussie ou -1 en cas d’erreur.",
+   "tables": [
+    {
+     "title": "Ressources",
+     "columns": [
+      "Ressource",
+      "Description",
+      "Unité",
+      "Si dépassement"
+     ],
+     "rows": [
+      [
+       "RLIMIT_CORE",
+       "Taille maximum des fichiers core",
+       "octet",
+       "fichier core tronqué"
+      ],
+      [
+       "RLIMIT_CPU",
+       "temps CPU maximum utilisable",
+       "seconde",
+       "signal SIGXCPU"
+      ],
+      [
+       "RLIMIT_DATA",
+       "Taille maximum du segment « data »",
+       "octet",
+       "malloc renvoie NULL"
+      ],
+      [
+       "RLIMIT_FSIZE",
+       "Taille maximum d’un fichier",
+       "octet",
+       "signal SIGXFSZ / write renvoie -1"
+      ],
+      [
+       "RLIMIT_NOFILE",
+       "Nombre maximum de descripteurs de fichiers",
+       "nombre",
+       "open et autres renvoient -1"
+      ],
+      [
+       "RLIMIT_STACK",
+       "Taille maximum de la pile du thread principal",
+       "octet",
+       "signal SIGSEGV"
+      ],
+      [
+       "RLIMIT_AS",
+       "Taille maximum de la mémoire virtuelle",
+       "octet",
+       "malloc / mmap renvoient NULL"
+      ]
+     ]
+    }
+   ],
+   "structs": [
+    {
+     "name": "struct rlimit",
+     "fields": [
+      {
+       "type": "rlim_t",
+       "name": "rlim_cur",
+       "description": "limite douce : valeur courante de la limite"
+      },
+      {
+       "type": "rlim_t",
+       "name": "rlim_max",
+       "description": "limite dure : valeur maximale autorisée pour la limite"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "ulimit",
+    "getrusage",
+    "malloc",
+    "open"
+   ],
+   "examples": [
+    {
+     "title": "Relever la limite du nombre de descripteurs",
+     "code": "#include <stdio.h>\n#include <sys/resource.h>\n\nint main(void)\n{\n    struct rlimit rl;\n\n    if (getrlimit(RLIMIT_NOFILE, &rl) == -1) {\n        perror(\"getrlimit\");\n        return 1;\n    }\n    printf(\"douce : %llu, dure : %llu\\n\",\n           (unsigned long long)rl.rlim_cur, (unsigned long long)rl.rlim_max);\n    rl.rlim_cur = rl.rlim_max;\n    if (setrlimit(RLIMIT_NOFILE, &rl) == -1) {\n        perror(\"setrlimit\");\n        return 1;\n    }\n    printf(\"limite douce portée à la limite dure\\n\");\n    return 0;\n}\n",
+     "explanation": "Un processus ordinaire peut monter sa limite douce jusqu’à la limite dure.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "limites",
+    "ressources",
+    "resource limits",
+    "RLIMIT_NOFILE",
+    "RLIMIT_CPU",
+    "RLIMIT_CORE",
+    "RLIMIT_AS",
+    "RLIMIT_STACK",
+    "limite douce",
+    "limite dure",
+    "soft limit",
+    "hard limit",
+    "ulimit"
+   ]
+  },
+  {
+   "id": "accept",
+   "names": [
+    "accept"
+   ],
+   "kind": "syscall",
+   "summary": "attente de connexion",
+   "section": "1.10",
+   "page": 34,
+   "headers": [
+    "sys/socket.h"
+   ],
+   "prototypes": [
+    {
+     "name": "accept",
+     "declaration": "int accept(int s, struct sockaddr *adresse, socklen_t *longueur);",
+     "params": [
+      {
+       "name": "s",
+       "type": "int",
+       "description": "socket d’écoute (créée par socket, liée par bind, en attente avec listen)"
+      },
+      {
+       "name": "adresse",
+       "type": "struct sockaddr *",
+       "description": "reçoit l’adresse de l’appelant (peut être NULL)"
+      },
+      {
+       "name": "longueur",
+       "type": "socklen_t *",
+       "description": "en entrée la taille de adresse, en sortie la taille réelle"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "descripteur de la nouvelle socket",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Cette primitive est utilisée dans les sockets de type « connecté ». La socket `s` est supposée créée par `socket`, avoir acquis une adresse avec `bind` et en attente de connexion avec `listen`. `accept` extrait la première connexion en attente, crée une nouvelle socket avec les mêmes propriétés que `s`, renvoie son descripteur, et remplit `adresse` et `longueur` avec ses paramètres.\n\nLa valeur de retour est le descripteur de la nouvelle socket ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "socket",
+    "bind",
+    "listen",
+    "connect",
+    "close"
+   ],
+   "examples": [
+    {
+     "title": "Accepter un client TCP et afficher son adresse",
+     "code": "#include <arpa/inet.h>\n#include <netinet/in.h>\n#include <stdio.h>\n#include <string.h>\n#include <sys/socket.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int s = socket(AF_INET, SOCK_STREAM, 0);\n    struct sockaddr_in addr, client;\n    socklen_t lg = sizeof client;\n\n    if (s == -1) {\n        perror(\"socket\");\n        return 1;\n    }\n    memset(&addr, 0, sizeof addr);\n    addr.sin_family = AF_INET;\n    addr.sin_addr.s_addr = htonl(INADDR_ANY);\n    addr.sin_port = htons(8080);\n    if (bind(s, (struct sockaddr *)&addr, sizeof addr) == -1) {\n        perror(\"bind\");\n        return 1;\n    }\n    if (listen(s, 5) == -1) {\n        perror(\"listen\");\n        return 1;\n    }\n    int c = accept(s, (struct sockaddr *)&client, &lg);\n    if (c == -1) {\n        perror(\"accept\");\n        return 1;\n    }\n    printf(\"client : %s\\n\", inet_ntoa(client.sin_addr));\n    close(c);\n    close(s);\n    return 0;\n}\n",
+     "explanation": "accept renvoie un nouveau descripteur dédié à ce client ; s continue d’écouter.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "accepter une connexion",
+    "accept connection",
+    "serveur",
+    "server",
+    "socket",
+    "TCP",
+    "connecté",
+    "connection-oriented",
+    "file d'attente",
+    "réseau"
+   ]
+  },
+  {
+   "id": "bind",
+   "names": [
+    "bind"
+   ],
+   "kind": "syscall",
+   "summary": "affectation d’une adresse",
+   "section": "1.10",
+   "page": 34,
+   "headers": [
+    "sys/socket.h"
+   ],
+   "prototypes": [
+    {
+     "name": "bind",
+     "declaration": "int bind(int s, const struct sockaddr *adresse, socklen_t longueur);",
+     "params": [
+      {
+       "name": "s",
+       "type": "int",
+       "description": "socket à laquelle affecter l’adresse"
+      },
+      {
+       "name": "adresse",
+       "type": "const struct sockaddr *",
+       "description": "adresse à affecter"
+      },
+      {
+       "name": "longueur",
+       "type": "socklen_t",
+       "description": "longueur de l’adresse stockée à l’adresse adresse"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 si tout s’est bien passé",
+      "error": "-1 sinon (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `bind` affecte une adresse à la socket désignée par `s`. La variable `longueur` contient la longueur de l’adresse stockée à l’adresse `adresse`.\n\nLa valeur de retour est 0 si tout s’est bien passé, -1 sinon.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "socket",
+    "listen",
+    "accept",
+    "getsockname"
+   ],
+   "examples": [
+    {
+     "title": "Lier une socket UDP au port 5000",
+     "code": "#include <netinet/in.h>\n#include <stdio.h>\n#include <string.h>\n#include <sys/socket.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int s = socket(AF_INET, SOCK_DGRAM, 0);\n    struct sockaddr_in addr;\n\n    if (s == -1) {\n        perror(\"socket\");\n        return 1;\n    }\n    memset(&addr, 0, sizeof addr);\n    addr.sin_family = AF_INET;\n    addr.sin_addr.s_addr = htonl(INADDR_ANY);\n    addr.sin_port = htons(5000);\n    if (bind(s, (struct sockaddr *)&addr, sizeof addr) == -1) {\n        perror(\"bind\");\n        return 1;\n    }\n    printf(\"socket liée au port 5000\\n\");\n    close(s);\n    return 0;\n}\n",
+     "explanation": "On renseigne une sockaddr_in puis on la passe castée en sockaddr.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "adresse",
+    "address",
+    "affecter une adresse",
+    "port",
+    "serveur",
+    "socket",
+    "AF_INET",
+    "sockaddr_in",
+    "nommer"
+   ]
+  },
+  {
+   "id": "close-sockets",
+   "names": [
+    "close"
+   ],
+   "kind": "syscall",
+   "summary": "fermeture de socket",
+   "section": "1.10",
+   "page": 34,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "close",
+     "declaration": "int close(int s);",
+     "params": [
+      {
+       "name": "s",
+       "type": "int",
+       "description": "descripteur de la socket à fermer"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas de succès",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `close` est étendue aux connexions IP.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "close",
+    "shutdown",
+    "socket"
+   ],
+   "examples": [
+    {
+     "title": "Fermer une socket",
+     "code": "#include <stdio.h>\n#include <sys/socket.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int s = socket(AF_INET, SOCK_STREAM, 0);\n\n    if (s == -1) {\n        perror(\"socket\");\n        return 1;\n    }\n    if (close(s) == -1) {\n        perror(\"close\");\n        return 1;\n    }\n    return 0;\n}\n",
+     "explanation": "Une socket se ferme comme n’importe quel descripteur.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "fermer socket",
+    "close socket",
+    "connexion IP",
+    "fermeture",
+    "descripteur",
+    "TCP"
+   ]
+  },
+  {
+   "id": "connect",
+   "names": [
+    "connect"
+   ],
+   "kind": "syscall",
+   "summary": "tentative de connexion",
+   "section": "1.10",
+   "page": 34,
+   "headers": [
+    "sys/socket.h"
+   ],
+   "prototypes": [
+    {
+     "name": "connect",
+     "declaration": "int connect(int s, const struct sockaddr *adresse, socklen_t longueur);",
+     "params": [
+      {
+       "name": "s",
+       "type": "int",
+       "description": "socket qui ouvre la connexion"
+      },
+      {
+       "name": "adresse",
+       "type": "const struct sockaddr *",
+       "description": "adresse de destination"
+      },
+      {
+       "name": "longueur",
+       "type": "socklen_t",
+       "description": "longueur de l’adresse"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 si tout s’est bien passé",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `connect` demande à la socket `s` d’ouvrir une connexion avec l’adresse spécifiée par `adresse` et `longueur`.\n\nSi `s` est de type `SOCK_DGRAM`, `connect` enregistre l’adresse de destination et retourne immédiatement. Si le type est `SOCK_STREAM`, `connect` essaye d’établir une connexion fiable.\n\nLa valeur renvoyée est 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "socket",
+    "accept",
+    "bind",
+    "send",
+    "getpeername"
+   ],
+   "examples": [
+    {
+     "title": "Se connecter à un serveur local",
+     "code": "#include <arpa/inet.h>\n#include <netinet/in.h>\n#include <stdio.h>\n#include <string.h>\n#include <sys/socket.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int s = socket(AF_INET, SOCK_STREAM, 0);\n    struct sockaddr_in srv;\n\n    if (s == -1) {\n        perror(\"socket\");\n        return 1;\n    }\n    memset(&srv, 0, sizeof srv);\n    srv.sin_family = AF_INET;\n    srv.sin_port = htons(8080);\n    if (inet_pton(AF_INET, \"127.0.0.1\", &srv.sin_addr) != 1) {\n        fprintf(stderr, \"adresse invalide\\n\");\n        return 1;\n    }\n    if (connect(s, (struct sockaddr *)&srv, sizeof srv) == -1) {\n        perror(\"connect\");\n        return 1;\n    }\n    printf(\"connecté\\n\");\n    close(s);\n    return 0;\n}\n",
+     "explanation": "Côté client : socket puis connect vers l’adresse du serveur.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "connexion",
+    "connect",
+    "client",
+    "TCP",
+    "SOCK_STREAM",
+    "SOCK_DGRAM",
+    "destination",
+    "réseau",
+    "ouvrir une connexion"
+   ]
+  },
+  {
+   "id": "gethostname",
+   "names": [
+    "gethostname",
+    "sethostname"
+   ],
+   "kind": "syscall",
+   "summary": "lecture du nom de host",
+   "section": "1.10",
+   "page": 35,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "gethostname",
+     "declaration": "int gethostname(char *nom, size_t lg);",
+     "params": [
+      {
+       "name": "nom",
+       "type": "char *",
+       "description": "zone recevant le nom de l’ordinateur"
+      },
+      {
+       "name": "lg",
+       "type": "size_t",
+       "description": "nombre maximum de caractères copiés"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 si tout s’est bien passé",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "sethostname",
+     "declaration": "int sethostname(const char *nom, size_t lg);",
+     "params": [
+      {
+       "name": "nom",
+       "type": "const char *",
+       "description": "nouveau nom de l’ordinateur"
+      },
+      {
+       "name": "lg",
+       "type": "size_t",
+       "description": "longueur du nom"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 si tout s’est bien passé",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `gethostname` recopie le nom de l’ordinateur dans la zone identifiée par `nom`. Au plus `lg` caractères sont recopiés, et terminés par un caractère nul si la place le permet.\n\nLa primitive `sethostname` permet à l’administrateur du système de modifier le nom de l’ordinateur.\n\nCes primitives renvoient 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "uname",
+    "getaddrinfo",
+    "gethostbyname"
+   ],
+   "examples": [
+    {
+     "title": "Afficher le nom de la machine",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    char nom[256];\n\n    if (gethostname(nom, sizeof nom) == -1) {\n        perror(\"gethostname\");\n        return 1;\n    }\n    nom[sizeof nom - 1] = '\\0';\n    printf(\"machine : %s\\n\", nom);\n    return 0;\n}\n",
+     "explanation": "On force la terminaison par un nul au cas où le nom serait tronqué.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "nom de l'ordinateur",
+    "hostname",
+    "nom d'hôte",
+    "machine",
+    "host name",
+    "administrateur",
+    "réseau"
+   ]
+  },
+  {
+   "id": "getpeername",
+   "names": [
+    "getpeername"
+   ],
+   "kind": "syscall",
+   "summary": "lecture de l’adresse de l’autre partie",
+   "section": "1.10",
+   "page": 35,
+   "headers": [
+    "sys/socket.h"
+   ],
+   "prototypes": [
+    {
+     "name": "getpeername",
+     "declaration": "int getpeername(int s, struct sockaddr *adresse, socklen_t *longueur);",
+     "params": [
+      {
+       "name": "s",
+       "type": "int",
+       "description": "socket connectée"
+      },
+      {
+       "name": "adresse",
+       "type": "struct sockaddr *",
+       "description": "reçoit l’adresse de la partie distante"
+      },
+      {
+       "name": "longueur",
+       "type": "socklen_t *",
+       "description": "en entrée la taille de adresse, en sortie la taille réelle"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 si tout s’est bien passé",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `getpeername` renvoie dans `adresse` et `longueur` les informations relatives à la partie distante de la connexion (c’est-à-dire « l’autre côté de la connexion ») représentée par `s`.\n\nLa valeur renvoyée est 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "getsockname",
+    "accept",
+    "connect"
+   ],
+   "examples": [
+    {
+     "title": "Adresse du correspondant d’une socket connectée",
+     "code": "#include <arpa/inet.h>\n#include <netinet/in.h>\n#include <stdio.h>\n#include <sys/socket.h>\n\nvoid affiche_pair(int s)\n{\n    struct sockaddr_in a;\n    socklen_t lg = sizeof a;\n\n    if (getpeername(s, (struct sockaddr *)&a, &lg) == -1) {\n        perror(\"getpeername\");\n        return;\n    }\n    printf(\"pair : %s:%d\\n\", inet_ntoa(a.sin_addr), ntohs(a.sin_port));\n}\n\nint main(void)\n{\n    affiche_pair(0);\n    return 0;\n}\n",
+     "explanation": "Sur une socket non connectée (ici stdin) l’appel échoue proprement avec perror.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "adresse distante",
+    "peer address",
+    "pair",
+    "autre côté",
+    "remote address",
+    "socket connectée",
+    "IP du client"
+   ]
+  },
+  {
+   "id": "getsockname",
+   "names": [
+    "getsockname"
+   ],
+   "kind": "syscall",
+   "summary": "lecture de l’adresse de la socket",
+   "section": "1.10",
+   "page": 35,
+   "headers": [
+    "sys/socket.h"
+   ],
+   "prototypes": [
+    {
+     "name": "getsockname",
+     "declaration": "int getsockname(int s, struct sockaddr *adresse, socklen_t *longueur);",
+     "params": [
+      {
+       "name": "s",
+       "type": "int",
+       "description": "socket concernée"
+      },
+      {
+       "name": "adresse",
+       "type": "struct sockaddr *",
+       "description": "reçoit l’adresse de la socket"
+      },
+      {
+       "name": "longueur",
+       "type": "socklen_t *",
+       "description": "en entrée la taille de adresse, en sortie la taille réelle"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 si tout s’est bien passé",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `getsockname` renvoie la description de la socket `s` dans `adresse` et `longueur`.\n\nLa valeur renvoyée est 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "getpeername",
+    "bind",
+    "socket"
+   ],
+   "examples": [
+    {
+     "title": "Connaître le port attribué par le système",
+     "code": "#include <netinet/in.h>\n#include <stdio.h>\n#include <string.h>\n#include <sys/socket.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int s = socket(AF_INET, SOCK_STREAM, 0);\n    struct sockaddr_in a;\n    socklen_t lg = sizeof a;\n\n    if (s == -1) {\n        perror(\"socket\");\n        return 1;\n    }\n    memset(&a, 0, sizeof a);\n    a.sin_family = AF_INET;\n    a.sin_addr.s_addr = htonl(INADDR_ANY);\n    a.sin_port = 0;             /* le système choisit */\n    if (bind(s, (struct sockaddr *)&a, sizeof a) == -1) {\n        perror(\"bind\");\n        return 1;\n    }\n    if (getsockname(s, (struct sockaddr *)&a, &lg) == -1) {\n        perror(\"getsockname\");\n        return 1;\n    }\n    printf(\"port attribué : %d\\n\", ntohs(a.sin_port));\n    close(s);\n    return 0;\n}\n",
+     "explanation": "Avec le port 0, bind laisse le noyau choisir ; getsockname révèle le choix.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "adresse locale",
+    "local address",
+    "port attribué",
+    "bind port 0",
+    "socket",
+    "nom de la socket"
+   ]
+  },
+  {
+   "id": "getsockopt",
+   "names": [
+    "getsockopt"
+   ],
+   "kind": "syscall",
+   "summary": "lecture des options associées à la socket",
+   "section": "1.10",
+   "page": 35,
+   "headers": [
+    "sys/socket.h"
+   ],
+   "prototypes": [
+    {
+     "name": "getsockopt",
+     "declaration": "int getsockopt(int s, int niveau, int option, void *valeur, socklen_t *longueur);",
+     "params": [
+      {
+       "name": "s",
+       "type": "int",
+       "description": "socket concernée"
+      },
+      {
+       "name": "niveau",
+       "type": "int",
+       "description": "niveau de l’option (SOL_SOCKET pour les options de niveau socket)"
+      },
+      {
+       "name": "option",
+       "type": "int",
+       "description": "option à lire (voir setsockopt)"
+      },
+      {
+       "name": "valeur",
+       "type": "void *",
+       "description": "reçoit la valeur de l’option"
+      },
+      {
+       "name": "longueur",
+       "type": "socklen_t *",
+       "description": "en entrée la taille de valeur, en sortie la taille réelle"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 si tout s’est bien passé",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `getsockopt` renvoie les options associées à une socket. Voir la description des paramètres dans `setsockopt`.\n\nLes options booléennes renvoient 0 si non armées ou -1 si armées. Les paramètres `valeur` et `longueur` peuvent être modifiés pour toutes les options, booléennes ou non.\n\nLa valeur renvoyée est 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "setsockopt",
+    "socket"
+   ],
+   "examples": [
+    {
+     "title": "Lire la taille du tampon de réception",
+     "code": "#include <stdio.h>\n#include <sys/socket.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int s = socket(AF_INET, SOCK_STREAM, 0);\n    int taille;\n    socklen_t lg = sizeof taille;\n\n    if (s == -1) {\n        perror(\"socket\");\n        return 1;\n    }\n    if (getsockopt(s, SOL_SOCKET, SO_RCVBUF, &taille, &lg) == -1) {\n        perror(\"getsockopt\");\n        return 1;\n    }\n    printf(\"SO_RCVBUF = %d\\n\", taille);\n    close(s);\n    return 0;\n}\n",
+     "explanation": "niveau = SOL_SOCKET pour les options au niveau socket.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "options de socket",
+    "socket options",
+    "SO_RCVBUF",
+    "SO_SNDBUF",
+    "SO_REUSEADDR",
+    "SO_KEEPALIVE",
+    "SOL_SOCKET",
+    "taille du tampon"
+   ]
+  },
+  {
+   "id": "listen",
+   "names": [
+    "listen"
+   ],
+   "kind": "syscall",
+   "summary": "initialisation de la file d’attente",
+   "section": "1.10",
+   "page": 35,
+   "headers": [
+    "sys/socket.h"
+   ],
+   "prototypes": [
+    {
+     "name": "listen",
+     "declaration": "int listen(int s, int longueur);",
+     "params": [
+      {
+       "name": "s",
+       "type": "int",
+       "description": "socket créée par socket"
+      },
+      {
+       "name": "longueur",
+       "type": "int",
+       "description": "nombre maximum de connexions (entre 1 et 20) en attente pouvant être mémorisées dans la file"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 si tout s’est bien passé",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Pour accepter des connexions, une socket est d’abord créée avec `socket`, puis une file d’attente pour les demandes de connexion est créée avec `listen`. Le paramètre `longueur` est le nombre maximum de connexions (entre 1 et 20) en attente pouvant être mémorisée dans cette file.\n\nLa valeur renvoyée est 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "socket",
+    "bind",
+    "accept"
+   ],
+   "examples": [
+    {
+     "title": "Mettre une socket en écoute",
+     "code": "#include <netinet/in.h>\n#include <stdio.h>\n#include <string.h>\n#include <sys/socket.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int s = socket(AF_INET, SOCK_STREAM, 0);\n    struct sockaddr_in a;\n\n    if (s == -1) {\n        perror(\"socket\");\n        return 1;\n    }\n    memset(&a, 0, sizeof a);\n    a.sin_family = AF_INET;\n    a.sin_addr.s_addr = htonl(INADDR_ANY);\n    a.sin_port = htons(8080);\n    if (bind(s, (struct sockaddr *)&a, sizeof a) == -1) {\n        perror(\"bind\");\n        return 1;\n    }\n    if (listen(s, 5) == -1) {\n        perror(\"listen\");\n        return 1;\n    }\n    printf(\"en écoute sur le port 8080\\n\");\n    close(s);\n    return 0;\n}\n",
+     "explanation": "Ordre classique d’un serveur : socket, bind, listen (puis accept).",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "écouter",
+    "file d'attente",
+    "backlog",
+    "serveur",
+    "listen",
+    "connexions en attente",
+    "TCP",
+    "socket passive"
+   ]
+  },
+  {
+   "id": "read-sockets",
+   "names": [
+    "read"
+   ],
+   "kind": "syscall",
+   "summary": "lecture de données",
+   "section": "1.10",
+   "page": 35,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "read",
+     "declaration": "ssize_t read(int desc, void *buf, size_t nombre);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur de la socket"
+      },
+      {
+       "name": "buf",
+       "type": "void *",
+       "description": "zone mémoire recevant les données"
+      },
+      {
+       "name": "nombre",
+       "type": "size_t",
+       "description": "nombre maximum d’octets à lire"
+      }
+     ],
+     "returns": {
+      "type": "ssize_t",
+      "success": "nombre d’octets lus (0 en fin de connexion)",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `read` est étendue aux connexions IP.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "read",
+    "recv",
+    "write",
+    "socket"
+   ],
+   "examples": [
+    {
+     "title": "Lire sur une socket connectée",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint lire_message(int s)\n{\n    char buf[256];\n    ssize_t n = read(s, buf, sizeof buf - 1);\n\n    if (n == -1) {\n        perror(\"read\");\n        return -1;\n    }\n    buf[n] = '\\0';\n    printf(\"reçu : %s\\n\", buf);\n    return 0;\n}\n\nint main(void)\n{\n    return lire_message(0) == 0 ? 0 : 1;\n}\n",
+     "explanation": "read s’utilise sur une socket comme sur un fichier (ici démontré sur l’entrée standard).",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "lire sur une socket",
+    "read socket",
+    "connexion IP",
+    "réception",
+    "TCP",
+    "flux"
+   ]
+  },
+  {
+   "id": "recv",
+   "names": [
+    "recv",
+    "recvfrom"
+   ],
+   "kind": "syscall",
+   "summary": "lecture de données",
+   "section": "1.10",
+   "page": 36,
+   "headers": [
+    "sys/socket.h"
+   ],
+   "prototypes": [
+    {
+     "name": "recv",
+     "declaration": "ssize_t recv(int s, void *buf, size_t lg, int flags);",
+     "params": [
+      {
+       "name": "s",
+       "type": "int",
+       "description": "socket depuis laquelle recevoir"
+      },
+      {
+       "name": "buf",
+       "type": "void *",
+       "description": "zone recevant le message"
+      },
+      {
+       "name": "lg",
+       "type": "size_t",
+       "description": "longueur maximum du message"
+      },
+      {
+       "name": "flags",
+       "type": "int",
+       "description": "MSG_PEEK, MSG_OOB ou 0"
+      }
+     ],
+     "returns": {
+      "type": "ssize_t",
+      "success": "nombre d’octets reçus",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "recvfrom",
+     "declaration": "ssize_t recvfrom(int s, void *buf, size_t lg, int flags, struct sockaddr *exp, socklen_t *lgexp);",
+     "params": [
+      {
+       "name": "s",
+       "type": "int",
+       "description": "socket depuis laquelle recevoir"
+      },
+      {
+       "name": "buf",
+       "type": "void *",
+       "description": "zone recevant le message"
+      },
+      {
+       "name": "lg",
+       "type": "size_t",
+       "description": "longueur maximum du message"
+      },
+      {
+       "name": "flags",
+       "type": "int",
+       "description": "MSG_PEEK, MSG_OOB ou 0"
+      },
+      {
+       "name": "exp",
+       "type": "struct sockaddr *",
+       "description": "reçoit l’adresse de l’expéditeur"
+      },
+      {
+       "name": "lgexp",
+       "type": "socklen_t *",
+       "description": "en entrée la taille de exp, en sortie la taille réelle"
+      }
+     ],
+     "returns": {
+      "type": "ssize_t",
+      "success": "nombre d’octets reçus",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `recv` attend la réception d’un message à partir d’une socket `s`. Le message de longueur maximum `lg` est placé à partir de l’adresse `buf`. Le paramètre `flags` est initialisé à `MSG_PEEK` (lecture sans retirer de la file d’attente de réception), à `MSG_OOB` (lecture de données urgentes), ou 0.\n\nLa primitive `recvfrom` est identique à la primitive `recv`, à la différence que les paramètres de l’expéditeur sont renvoyés dans `exp` et `lgexp`.\n\nLa valeur de retour est le nombre d’octets reçus ou -1 s’il y a eu erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "send",
+    "sendto",
+    "read",
+    "socket",
+    "select"
+   ],
+   "examples": [
+    {
+     "title": "Recevoir un datagramme UDP",
+     "code": "#include <netinet/in.h>\n#include <stdio.h>\n#include <string.h>\n#include <sys/socket.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int s = socket(AF_INET, SOCK_DGRAM, 0);\n    struct sockaddr_in a, exp;\n    socklen_t lg = sizeof exp;\n    char buf[512];\n\n    if (s == -1) {\n        perror(\"socket\");\n        return 1;\n    }\n    memset(&a, 0, sizeof a);\n    a.sin_family = AF_INET;\n    a.sin_addr.s_addr = htonl(INADDR_ANY);\n    a.sin_port = htons(5000);\n    if (bind(s, (struct sockaddr *)&a, sizeof a) == -1) {\n        perror(\"bind\");\n        return 1;\n    }\n    ssize_t n = recvfrom(s, buf, sizeof buf - 1, 0, (struct sockaddr *)&exp, &lg);\n    if (n == -1) {\n        perror(\"recvfrom\");\n        return 1;\n    }\n    buf[n] = '\\0';\n    printf(\"%zd octets : %s\\n\", n, buf);\n    close(s);\n    return 0;\n}\n",
+     "explanation": "recvfrom fournit en plus l’adresse de l’expéditeur, indispensable pour lui répondre.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "recevoir",
+    "receive",
+    "message",
+    "datagramme",
+    "UDP",
+    "MSG_PEEK",
+    "MSG_OOB",
+    "expéditeur",
+    "sender",
+    "données urgentes"
+   ]
+  },
+  {
+   "id": "select",
+   "names": [
+    "select"
+   ],
+   "kind": "syscall",
+   "summary": "attente d’un évènement",
+   "section": "1.10",
+   "page": 36,
+   "headers": [
+    "sys/select.h"
+   ],
+   "prototypes": [
+    {
+     "name": "select",
+     "declaration": "int select(int ndesc, fd_set *rd, fd_set *wd, fd_set *xd, struct timeval *delai);",
+     "params": [
+      {
+       "name": "ndesc",
+       "type": "int",
+       "description": "nombre de bits à surveiller : maximum des descripteurs + 1"
+      },
+      {
+       "name": "rd",
+       "type": "fd_set *",
+       "description": "descripteurs à surveiller en lecture (données en attente) ; NULL si inutile"
+      },
+      {
+       "name": "wd",
+       "type": "fd_set *",
+       "description": "descripteurs à surveiller en écriture (prêts à recevoir des données) ; NULL si inutile"
+      },
+      {
+       "name": "xd",
+       "type": "fd_set *",
+       "description": "descripteurs à surveiller pour une condition exceptionnelle ; NULL si inutile"
+      },
+      {
+       "name": "delai",
+       "type": "struct timeval *",
+       "description": "durée maximale d’attente ; NULL si inutile (attente illimitée)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nombre de descripteurs affectés, 0 si la durée est écoulée sans événement",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "FD_ZERO",
+     "declaration": "void FD_ZERO(fd_set *ensemble);",
+     "params": [
+      {
+       "name": "ensemble",
+       "type": "fd_set *",
+       "description": "ensemble dont tous les bits sont mis à 0"
+      }
+     ],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "FD_CLR",
+     "declaration": "void FD_CLR(int desc, fd_set *ensemble);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur dont le bit est mis à 0"
+      },
+      {
+       "name": "ensemble",
+       "type": "fd_set *",
+       "description": "ensemble modifié"
+      }
+     ],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "FD_SET",
+     "declaration": "void FD_SET(int desc, fd_set *ensemble);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur dont le bit est mis à 1"
+      },
+      {
+       "name": "ensemble",
+       "type": "fd_set *",
+       "description": "ensemble modifié"
+      }
+     ],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "FD_ISSET",
+     "declaration": "int FD_ISSET(int desc, fd_set *ensemble);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur dont le bit est testé"
+      },
+      {
+       "name": "ensemble",
+       "type": "fd_set *",
+       "description": "ensemble testé"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "non nul si le bit est positionné, 0 sinon",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `select` attend qu’un des descripteurs spécifiés par `rd` ait des données en attente, qu’un des descripteurs spécifiés par `wd` soit prêt à recevoir des données, qu’un des descripteurs spécifiés par `xd` exhibe une condition exceptionnelle, ou que la durée spécifiée par `delai` soit écoulée.\n\nLa spécification des descripteurs est réalisée par des ensembles de bits. Le descripteur `f` est représenté par le bit `1<<f`. Pour faciliter la manipulation de ces ensembles, il faut utiliser les macros `FD_ZERO` (positionner tous les bits de l’ensemble à 0), `FD_CLR` et `FD_SET` (positionner le bit correspondant au descripteur `desc` respectivement à 0 ou 1) ou `FD_ISSET` (tester la valeur du bit correspondant au descripteur `desc`).\n\nLe nombre de bits à surveiller dans les descripteurs est indiqué par `ndesc` (autrement dit, `ndesc` est égal au maximum des descripteurs + 1, les descripteurs débutant à 0).\n\nSi un descripteur remplit une des conditions ci-dessus, le bit correspondant est laissé à 1 dans le masque correspondant. Sinon, il est remis à 0.\n\nSi un masque ou `delai` n’est pas utile, le pointeur nul peut être transmis à la place.\n\nLa valeur renvoyée est le nombre de descripteurs affectés, 0 si la durée est écoulée sans événement ou -1 en cas d’erreur.\n\nNote : du fait du codage des descripteurs dans le type `fd_set`, `select` impose une limitation sur les numéros de descripteurs. La primitive `poll` (voir page 14), comparable, n’impose pas une telle limitation.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "fd_set impose une limite sur les numéros de descripteurs (FD_SETSIZE) ; poll n’a pas cette limitation.",
+    "select modifie ses ensembles et son délai : les réinitialiser avant chaque appel."
+   ],
+   "see_also": [
+    "poll",
+    "read",
+    "write",
+    "accept",
+    "recv"
+   ],
+   "examples": [
+    {
+     "title": "Attendre l’entrée standard avec délai",
+     "code": "#include <stdio.h>\n#include <sys/select.h>\n#include <unistd.h>\n\nint main(void)\n{\n    fd_set rd;\n    struct timeval delai = { 5, 0 };\n    char buf[128];\n\n    FD_ZERO(&rd);\n    FD_SET(STDIN_FILENO, &rd);\n    int r = select(STDIN_FILENO + 1, &rd, NULL, NULL, &delai);\n    if (r == -1) {\n        perror(\"select\");\n        return 1;\n    }\n    if (r == 0) {\n        printf(\"rien reçu en 5 s\\n\");\n        return 0;\n    }\n    if (FD_ISSET(STDIN_FILENO, &rd)) {\n        ssize_t n = read(STDIN_FILENO, buf, sizeof buf);\n        if (n == -1) {\n            perror(\"read\");\n            return 1;\n        }\n        printf(\"%zd octets lus\\n\", n);\n    }\n    return 0;\n}\n",
+     "explanation": "select modifie les ensembles : à chaque tour de boucle il faut les reconstruire.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "multiplexage",
+    "multiplexing",
+    "attendre un évènement",
+    "fd_set",
+    "FD_SET",
+    "FD_ISSET",
+    "FD_ZERO",
+    "FD_CLR",
+    "timeout",
+    "I/O multiplexée",
+    "surveiller des descripteurs",
+    "poll"
+   ]
+  },
+  {
+   "id": "send",
+   "names": [
+    "send",
+    "sendto"
+   ],
+   "kind": "syscall",
+   "summary": "émission de données",
+   "section": "1.10",
+   "page": 36,
+   "headers": [
+    "sys/socket.h"
+   ],
+   "prototypes": [
+    {
+     "name": "send",
+     "declaration": "ssize_t send(int s, const void *buf, size_t lg, int flags);",
+     "params": [
+      {
+       "name": "s",
+       "type": "int",
+       "description": "socket par laquelle envoyer"
+      },
+      {
+       "name": "buf",
+       "type": "const void *",
+       "description": "message à envoyer"
+      },
+      {
+       "name": "lg",
+       "type": "size_t",
+       "description": "longueur du message"
+      },
+      {
+       "name": "flags",
+       "type": "int",
+       "description": "options d’émission (0 en général)"
+      }
+     ],
+     "returns": {
+      "type": "ssize_t",
+      "success": "nombre d’octets envoyés",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "sendto",
+     "declaration": "ssize_t sendto(int s, const void *buf, size_t lg, int flags, const struct sockaddr *dest, socklen_t lgdest);",
+     "params": [
+      {
+       "name": "s",
+       "type": "int",
+       "description": "socket par laquelle envoyer"
+      },
+      {
+       "name": "buf",
+       "type": "const void *",
+       "description": "message à envoyer"
+      },
+      {
+       "name": "lg",
+       "type": "size_t",
+       "description": "longueur du message"
+      },
+      {
+       "name": "flags",
+       "type": "int",
+       "description": "options d’émission (0 en général)"
+      },
+      {
+       "name": "dest",
+       "type": "const struct sockaddr *",
+       "description": "adresse de destination"
+      },
+      {
+       "name": "lgdest",
+       "type": "socklen_t",
+       "description": "longueur de l’adresse de destination"
+      }
+     ],
+     "returns": {
+      "type": "ssize_t",
+      "success": "nombre d’octets envoyés",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `send` envoie un message spécifié par `buf` et de longueur `lg` par la socket `s`.\n\nLa primitive `sendto` est similaire à la primitive `send` à ceci près que l’adresse de destination est spécifiée.\n\nLa valeur de retour est le nombre d’octets envoyés ou -1 s’il y a eu erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "recv",
+    "recvfrom",
+    "write",
+    "socket",
+    "connect"
+   ],
+   "examples": [
+    {
+     "title": "Envoyer un datagramme UDP",
+     "code": "#include <arpa/inet.h>\n#include <netinet/in.h>\n#include <stdio.h>\n#include <string.h>\n#include <sys/socket.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int s = socket(AF_INET, SOCK_DGRAM, 0);\n    struct sockaddr_in dest;\n    const char *msg = \"bonjour\";\n\n    if (s == -1) {\n        perror(\"socket\");\n        return 1;\n    }\n    memset(&dest, 0, sizeof dest);\n    dest.sin_family = AF_INET;\n    dest.sin_port = htons(5000);\n    if (inet_pton(AF_INET, \"127.0.0.1\", &dest.sin_addr) != 1) {\n        fprintf(stderr, \"adresse invalide\\n\");\n        return 1;\n    }\n    if (sendto(s, msg, strlen(msg), 0, (struct sockaddr *)&dest, sizeof dest) == -1) {\n        perror(\"sendto\");\n        return 1;\n    }\n    close(s);\n    return 0;\n}\n",
+     "explanation": "Sans connect préalable, sendto doit recevoir l’adresse de destination.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "envoyer",
+    "send",
+    "émission",
+    "datagramme",
+    "UDP",
+    "message",
+    "socket",
+    "destination",
+    "write"
+   ]
+  },
+  {
+   "id": "setsockopt",
+   "names": [
+    "setsockopt"
+   ],
+   "kind": "syscall",
+   "summary": "modification des options associées à la socket",
+   "section": "1.10",
+   "page": 36,
+   "headers": [
+    "sys/socket.h"
+   ],
+   "prototypes": [
+    {
+     "name": "setsockopt",
+     "declaration": "int setsockopt(int s, int niveau, int option, const void *valeur, socklen_t longueur);",
+     "params": [
+      {
+       "name": "s",
+       "type": "int",
+       "description": "socket concernée"
+      },
+      {
+       "name": "niveau",
+       "type": "int",
+       "description": "niveau de l’option ; doit être SOL_SOCKET pour manipuler les options au niveau socket"
+      },
+      {
+       "name": "option",
+       "type": "int",
+       "description": "option à modifier (SO_REUSEADDR, SO_KEEPALIVE, SO_RCVBUF, …)"
+      },
+      {
+       "name": "valeur",
+       "type": "const void *",
+       "description": "nouvelle valeur de l’option"
+      },
+      {
+       "name": "longueur",
+       "type": "socklen_t",
+       "description": "taille de la valeur"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 si tout s’est bien passé",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `setsockopt` change les options associées à une socket. Le `niveau` doit être `SOL_SOCKET` pour manipuler les options au niveau socket.\n\nLes options sont définies dans `<sys/socket.h>` et sont décrites ci-dessous :\n- `SO_BURST_IN` (sockets `SOCK_DGRAM` seulement) : nombre de messages pouvant être mémorisés en réception avant d’être rejetés,\n- `SO_BURST_OUT` (sockets `SOCK_DGRAM` seulement) : nombre de messages pouvant être mémorisés en émission avant d’être rejetés,\n- `SO_DONTROUTE` (sockets `SOCK_STREAM` seulement) : pas d’utilisation des tables de routage,\n- `SO_REUSEADDR` (sockets `AF_INET` seulement) : permet la réutilisation des adresses locales,\n- `SO_KEEPALIVE` (sockets `SOCK_STREAM` et `AF_INET` seulement) : force les sockets connectées, mais inactives et sans réponse, à émettre toutes les 45 secondes, jusqu’à 6 minutes,\n- `SO_LINGER` (sockets `SOCK_STREAM` et `AF_INET` seulement) : garde la socket active lors d’un `close` s’il y a des données présentes,\n- `SO_DONTLINGER` (sockets `SOCK_STREAM` et `AF_INET` seulement) : ne garde pas la socket active lors d’un `close`.\n- `SO_RCVBUF` : pour la réception, change la taille du buffer (sockets `SOCK_STREAM`) ou la taille maximum d’un message (sockets `SOCK_DGRAM`),\n- `SO_SNDBUF` : pour l’émission, change la taille du buffer (sockets `SOCK_STREAM`) ou la taille maximum d’un message (sockets `SOCK_DGRAM`),\n\nLa valeur renvoyée est 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+   "tables": [
+    {
+     "title": "Options de niveau socket",
+     "columns": [
+      "Option",
+      "Portée",
+      "Rôle"
+     ],
+     "rows": [
+      [
+       "SO_BURST_IN",
+       "SOCK_DGRAM seulement",
+       "nombre de messages mémorisés en réception avant rejet"
+      ],
+      [
+       "SO_BURST_OUT",
+       "SOCK_DGRAM seulement",
+       "nombre de messages mémorisés en émission avant rejet"
+      ],
+      [
+       "SO_DONTROUTE",
+       "SOCK_STREAM seulement",
+       "pas d’utilisation des tables de routage"
+      ],
+      [
+       "SO_REUSEADDR",
+       "AF_INET seulement",
+       "permet la réutilisation des adresses locales"
+      ],
+      [
+       "SO_KEEPALIVE",
+       "SOCK_STREAM et AF_INET",
+       "force les sockets connectées, inactives et sans réponse, à émettre toutes les 45 secondes, jusqu’à 6 minutes"
+      ],
+      [
+       "SO_LINGER",
+       "SOCK_STREAM et AF_INET",
+       "garde la socket active lors d’un close s’il y a des données présentes"
+      ],
+      [
+       "SO_DONTLINGER",
+       "SOCK_STREAM et AF_INET",
+       "ne garde pas la socket active lors d’un close"
+      ],
+      [
+       "SO_RCVBUF",
+       "toutes",
+       "réception : taille du buffer (SOCK_STREAM) ou taille maximum d’un message (SOCK_DGRAM)"
+      ],
+      [
+       "SO_SNDBUF",
+       "toutes",
+       "émission : taille du buffer (SOCK_STREAM) ou taille maximum d’un message (SOCK_DGRAM)"
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "getsockopt",
+    "socket",
+    "bind",
+    "close"
+   ],
+   "examples": [
+    {
+     "title": "Réutiliser immédiatement une adresse locale",
+     "code": "#include <netinet/in.h>\n#include <stdio.h>\n#include <string.h>\n#include <sys/socket.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int s = socket(AF_INET, SOCK_STREAM, 0);\n    int oui = 1;\n    struct sockaddr_in a;\n\n    if (s == -1) {\n        perror(\"socket\");\n        return 1;\n    }\n    if (setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &oui, sizeof oui) == -1) {\n        perror(\"setsockopt\");\n        return 1;\n    }\n    memset(&a, 0, sizeof a);\n    a.sin_family = AF_INET;\n    a.sin_addr.s_addr = htonl(INADDR_ANY);\n    a.sin_port = htons(8080);\n    if (bind(s, (struct sockaddr *)&a, sizeof a) == -1) {\n        perror(\"bind\");\n        return 1;\n    }\n    printf(\"lié avec SO_REUSEADDR\\n\");\n    close(s);\n    return 0;\n}\n",
+     "explanation": "SO_REUSEADDR évite l’erreur « Address already in use » au redémarrage d’un serveur.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "options de socket",
+    "socket options",
+    "SO_REUSEADDR",
+    "SO_KEEPALIVE",
+    "SO_LINGER",
+    "SO_RCVBUF",
+    "SO_SNDBUF",
+    "SO_DONTROUTE",
+    "SOL_SOCKET",
+    "réutiliser l'adresse",
+    "Address already in use"
+   ]
+  },
+  {
+   "id": "shutdown",
+   "names": [
+    "shutdown"
+   ],
+   "kind": "syscall",
+   "summary": "fermeture de socket",
+   "section": "1.10",
+   "page": 37,
+   "headers": [
+    "sys/socket.h"
+   ],
+   "prototypes": [
+    {
+     "name": "shutdown",
+     "declaration": "int shutdown(int s, int comment);",
+     "params": [
+      {
+       "name": "s",
+       "type": "int",
+       "description": "socket à fermer"
+      },
+      {
+       "name": "comment",
+       "type": "int",
+       "description": "SHUT_RD (réceptions désactivées), SHUT_WR (émissions désactivées) ou SHUT_RDWR (les deux)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 si tout s’est bien passé",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `shutdown` ferme une socket. Le paramètre `comment` spécifie que les réceptions (si `SHUT_RD`), les émissions (si `SHUT_WR`), ou les émissions et les réceptions (si `SHUT_RDWR`) sont désactivées.\n\nLa valeur renvoyée est 0 si tout s’est bien passé ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "close",
+    "socket",
+    "connect"
+   ],
+   "examples": [
+    {
+     "title": "Signaler la fin de l’émission",
+     "code": "#include <stdio.h>\n#include <sys/socket.h>\n\nint fin_emission(int s)\n{\n    if (shutdown(s, SHUT_WR) == -1) {\n        perror(\"shutdown\");\n        return -1;\n    }\n    return 0;\n}\n\nint main(void)\n{\n    /* sur une socket non connectée l'appel échoue : on affiche l'erreur */\n    return fin_emission(0) == 0 ? 0 : 1;\n}\n",
+     "explanation": "SHUT_WR avertit le correspondant qu’il ne recevra plus rien, tout en gardant la réception ouverte.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "fermer une socket",
+    "half-close",
+    "demi-fermeture",
+    "SHUT_RD",
+    "SHUT_WR",
+    "SHUT_RDWR",
+    "fin d'émission",
+    "close socket"
+   ]
+  },
+  {
+   "id": "socket",
+   "names": [
+    "socket"
+   ],
+   "kind": "syscall",
+   "summary": "création de socket",
+   "section": "1.10",
+   "page": 37,
+   "headers": [
+    "sys/socket.h"
+   ],
+   "prototypes": [
+    {
+     "name": "socket",
+     "declaration": "int socket(int domaine, int type, int protocole);",
+     "params": [
+      {
+       "name": "domaine",
+       "type": "int",
+       "description": "domaine de communication : PF_INET (IPv4), PF_INET6 (IPv6), PF_UNIX (chemins d’accès Unix)"
+      },
+      {
+       "name": "type",
+       "type": "int",
+       "description": "sémantique de la connexion : SOCK_STREAM, SOCK_DGRAM ou SOCK_SEQPACKET"
+      },
+      {
+       "name": "protocole",
+       "type": "int",
+       "description": "protocole utilisé ; 0 : le système choisit le mieux adapté"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "descripteur de la socket créée",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `socket` crée une socket, c’est-à-dire une extrémité d’un canal de communication, et renvoie le descripteur associé.\n\nLe paramètre `domaine` spécifie un domaine de communication utilisé pour interpréter les adresses dans les opérations ultérieures. Les domaines courants sont `PF_INET` (IPv4), `PF_INET6` (IPv6) et `PF_UNIX` (chemins d’accès dans l’arborescence Unix).\n\nLe paramètre `type` spécifie la sémantique de la connexion. Le type est `SOCK_STREAM` (mode connecté, ordonné, fiable, bidirectionnel, dont l’unité est l’octet), `SOCK_DGRAM` (mode non connecté, non fiable, dont l’unité est le message) ou `SOCK_SEQPACKET` (mode connecté, ordonné, fiable, bidirectionnel, dont l’unité est le message).\n\nLe paramètre `protocole` désigne le protocole utilisé. Normalement, un seul protocole existe pour un domaine et un type donnés. Toutefois, il pourrait arriver qu’il en existe plusieurs. La valeur 0 signifie que le système choisit le protocole le mieux adapté aux deux paramètres précités.\n\nLa valeur renvoyée est le descripteur de la socket créée, ou -1 en cas d’erreur.",
+   "tables": [
+    {
+     "title": "Types de socket",
+     "columns": [
+      "Type",
+      "Caractéristiques"
+     ],
+     "rows": [
+      [
+       "SOCK_STREAM",
+       "mode connecté, ordonné, fiable, bidirectionnel, unité : l’octet"
+      ],
+      [
+       "SOCK_DGRAM",
+       "mode non connecté, non fiable, unité : le message"
+      ],
+      [
+       "SOCK_SEQPACKET",
+       "mode connecté, ordonné, fiable, bidirectionnel, unité : le message"
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "bind",
+    "listen",
+    "accept",
+    "connect",
+    "close",
+    "socketpair"
+   ],
+   "examples": [
+    {
+     "title": "Créer des sockets TCP et UDP",
+     "code": "#include <stdio.h>\n#include <sys/socket.h>\n#include <unistd.h>\n\nint main(void)\n{\n    int tcp = socket(PF_INET, SOCK_STREAM, 0);\n    int udp = socket(PF_INET, SOCK_DGRAM, 0);\n\n    if (tcp == -1 || udp == -1) {\n        perror(\"socket\");\n        return 1;\n    }\n    printf(\"TCP = descripteur %d, UDP = descripteur %d\\n\", tcp, udp);\n    close(tcp);\n    close(udp);\n    return 0;\n}\n",
+     "explanation": "Protocole 0 : le système choisit TCP pour SOCK_STREAM et UDP pour SOCK_DGRAM.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "créer une socket",
+    "create socket",
+    "TCP",
+    "UDP",
+    "SOCK_STREAM",
+    "SOCK_DGRAM",
+    "SOCK_SEQPACKET",
+    "PF_INET",
+    "PF_INET6",
+    "PF_UNIX",
+    "IPv4",
+    "IPv6",
+    "réseau"
+   ]
+  },
+  {
+   "id": "write-sockets",
+   "names": [
+    "write"
+   ],
+   "kind": "syscall",
+   "summary": "émission de données",
+   "section": "1.10",
+   "page": 37,
+   "headers": [
+    "unistd.h"
+   ],
+   "prototypes": [
+    {
+     "name": "write",
+     "declaration": "ssize_t write(int desc, const void *buf, size_t nombre);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur de la socket"
+      },
+      {
+       "name": "buf",
+       "type": "const void *",
+       "description": "données à envoyer"
+      },
+      {
+       "name": "nombre",
+       "type": "size_t",
+       "description": "nombre d’octets à écrire"
+      }
+     ],
+     "returns": {
+      "type": "ssize_t",
+      "success": "nombre d’octets écrits",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La primitive `write` est étendue aux connexions IP.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "write",
+    "send",
+    "read",
+    "socket"
+   ],
+   "examples": [
+    {
+     "title": "Écrire sur une socket connectée",
+     "code": "#include <stdio.h>\n#include <string.h>\n#include <unistd.h>\n\nint envoyer(int s, const char *msg)\n{\n    if (write(s, msg, strlen(msg)) == -1) {\n        perror(\"write\");\n        return -1;\n    }\n    return 0;\n}\n\nint main(void)\n{\n    return envoyer(1, \"bonjour\\n\") == 0 ? 0 : 1;\n}\n",
+     "explanation": "write s’utilise sur une socket comme sur un fichier (ici démontré sur la sortie standard).",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "écrire sur une socket",
+    "write socket",
+    "connexion IP",
+    "émission",
+    "TCP",
+    "flux"
+   ]
+  },
+  {
+   "id": "msgctl",
+   "names": [
+    "msgctl"
+   ],
+   "kind": "syscall",
+   "summary": "opérations de contrôle d’une file de messages",
+   "section": "1.11",
+   "page": 38,
+   "headers": [
+    "sys/msg.h"
+   ],
+   "prototypes": [
+    {
+     "name": "msgctl",
+     "declaration": "int msgctl(int msqid, int cmd, struct msqid_ds *buf);",
+     "params": [
+      {
+       "name": "msqid",
+       "type": "int",
+       "description": "identificateur de la file de messages"
+      },
+      {
+       "name": "cmd",
+       "type": "int",
+       "description": "action : IPC_STAT, IPC_SET ou IPC_RMID"
+      },
+      {
+       "name": "buf",
+       "type": "struct msqid_ds *",
+       "description": "structure lue ou remplie selon cmd (inutilisée pour IPC_RMID)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 en cas d’opération réussie",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Le paramètre `cmd` de la primitive `msgctl` indique l’action à effectuer sur la file de messages repérée par l’identificateur `msqid` :\n- `IPC_STAT` : place dans la structure pointée par `buf` les paramètres de la file de messages ;\n- `IPC_SET` : initialise les paramètres de la file de messages indiqués par les champs `msg_perm.uid`, `msg_perm.gid`, `msg_perm.mode` et `msg_qbytes` de la structure pointée par `buf` ;\n- `IPC_RMID` : supprime la file de messages si l’utilisateur est le super-utilisateur ou le propriétaire de la file de message.\n\nCette primitive renvoie 0 en cas d’opération réussie ou -1 en cas d’erreur.",
+   "tables": [
+    {
+     "title": "Commandes de msgctl",
+     "columns": [
+      "cmd",
+      "Action"
+     ],
+     "rows": [
+      [
+       "IPC_STAT",
+       "place dans buf les paramètres de la file"
+      ],
+      [
+       "IPC_SET",
+       "initialise msg_perm.uid, msg_perm.gid, msg_perm.mode et msg_qbytes depuis buf"
+      ],
+      [
+       "IPC_RMID",
+       "supprime la file (super-utilisateur ou propriétaire)"
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "msgget",
+    "msgsnd",
+    "msgrcv"
+   ],
+   "examples": [
+    {
+     "title": "Supprimer une file de messages",
+     "code": "#include <stdio.h>\n#include <sys/ipc.h>\n#include <sys/msg.h>\n\nint main(void)\n{\n    int id = msgget(IPC_PRIVATE, IPC_CREAT | 0600);\n    struct msqid_ds info;\n\n    if (id == -1) {\n        perror(\"msgget\");\n        return 1;\n    }\n    if (msgctl(id, IPC_STAT, &info) == -1) {\n        perror(\"msgctl IPC_STAT\");\n        return 1;\n    }\n    printf(\"messages en file : %lu\\n\", (unsigned long)info.msg_qnum);\n    if (msgctl(id, IPC_RMID, NULL) == -1) {\n        perror(\"msgctl IPC_RMID\");\n        return 1;\n    }\n    return 0;\n}\n",
+     "explanation": "IPC_STAT lit l’état de la file, IPC_RMID la supprime.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "file de messages",
+    "message queue",
+    "IPC",
+    "System V",
+    "IPC_RMID",
+    "IPC_STAT",
+    "IPC_SET",
+    "supprimer une file",
+    "msqid_ds",
+    "contrôle"
+   ]
+  },
+  {
+   "id": "msgget",
+   "names": [
+    "msgget"
+   ],
+   "kind": "syscall",
+   "summary": "retourne l’identificateur d’une file de messages",
+   "section": "1.11",
+   "page": 38,
+   "headers": [
+    "sys/msg.h"
+   ],
+   "prototypes": [
+    {
+     "name": "msgget",
+     "declaration": "int msgget(key_t clef, int flags);",
+     "params": [
+      {
+       "name": "clef",
+       "type": "key_t",
+       "description": "clé identifiant la file ; IPC_PRIVATE crée toujours une nouvelle file"
+      },
+      {
+       "name": "flags",
+       "type": "int",
+       "description": "IPC_CREAT, IPC_EXCL et les 9 bits de permissions de la file"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "identificateur de la file (nombre positif ou nul)",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Cette primitive renvoie l’identificateur interne associé à la `clef` fournie en argument.\n\nLa file de message est créée si la clef égale `IPC_PRIVATE` ou si le paramètre `flags` contient le bit `IPC_CREAT`. La file de messages est créée avec des permissions égales aux 9 premiers bits de `flags`.\n\nLa création est refusée si la file existe déjà et si les flags `IPC_CREAT` et `IPC_EXCL` sont positionnés.\n\nCette primitive ne peut renvoyer de file de message déjà créée avec la clef `IPC_PRIVATE`.\n\nCette primitive renvoie un nombre positif ou nul en cas d’opération réussie ou -1 en cas d’erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "msgctl",
+    "msgsnd",
+    "msgrcv",
+    "ftok"
+   ],
+   "examples": [
+    {
+     "title": "Créer ou ouvrir une file de messages",
+     "code": "#include <stdio.h>\n#include <sys/ipc.h>\n#include <sys/msg.h>\n\nint main(void)\n{\n    key_t clef = ftok(\"/tmp\", 'M');\n    int id;\n\n    if (clef == -1) {\n        perror(\"ftok\");\n        return 1;\n    }\n    id = msgget(clef, IPC_CREAT | 0600);\n    if (id == -1) {\n        perror(\"msgget\");\n        return 1;\n    }\n    printf(\"identificateur de file : %d\\n\", id);\n    msgctl(id, IPC_RMID, NULL);\n    return 0;\n}\n",
+     "explanation": "ftok fabrique une clef ; deux processus utilisant la même clef partagent la même file.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "file de messages",
+    "message queue",
+    "IPC",
+    "System V",
+    "clef",
+    "key",
+    "IPC_PRIVATE",
+    "IPC_CREAT",
+    "IPC_EXCL",
+    "ftok",
+    "identificateur"
+   ]
+  },
+  {
+   "id": "msgsnd",
+   "names": [
+    "msgsnd",
+    "msgrcv"
+   ],
+   "kind": "syscall",
+   "summary": "émission et lecture de messages",
+   "section": "1.11",
+   "page": 38,
+   "headers": [
+    "sys/msg.h"
+   ],
+   "prototypes": [
+    {
+     "name": "msgsnd",
+     "declaration": "int msgsnd(int msqid, const void *msgp, size_t taille, int flags);",
+     "params": [
+      {
+       "name": "msqid",
+       "type": "int",
+       "description": "identificateur de la file"
+      },
+      {
+       "name": "msgp",
+       "type": "const void *",
+       "description": "message : un long (type ≥ 1) suivi des données"
+      },
+      {
+       "name": "taille",
+       "type": "size_t",
+       "description": "taille du message à émettre, sans le champ de type long"
+      },
+      {
+       "name": "flags",
+       "type": "int",
+       "description": "IPC_NOWAIT : ne pas attendre si la file est saturée ; 0 sinon"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    },
+    {
+     "name": "msgrcv",
+     "declaration": "int msgrcv(int msqid, void *msgp, size_t taille, long type, int flags);",
+     "params": [
+      {
+       "name": "msqid",
+       "type": "int",
+       "description": "identificateur de la file"
+      },
+      {
+       "name": "msgp",
+       "type": "void *",
+       "description": "zone recevant le message (type long puis données)"
+      },
+      {
+       "name": "taille",
+       "type": "size_t",
+       "description": "taille maximum du message que le processus peut recevoir, sans le champ de type long"
+      },
+      {
+       "name": "type",
+       "type": "long",
+       "description": "sélection : 0 premier message ; > 0 premier message de ce type ; < 0 message de type minimum ≤ |type|"
+      },
+      {
+       "name": "flags",
+       "type": "int",
+       "description": "IPC_NOWAIT : ne pas attendre si aucun message n’est disponible ; 0 sinon"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "taille du message lu (sans le champ de type long)",
+      "error": "-1 en cas d’erreur (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Un message (pointé par `msgp`) est constitué d’un champ de type `long` qui permet à l’utilisateur de spécifier un type (≥ 1) de message et d’une suite d’octets (entre 0 et une limite imposée par le système) formant la donnée du message.\n\nLa primitive `msgsnd` est utilisée pour envoyer un message. Lorsque la file de messages est saturée, le bit `IPC_NOWAIT` du paramètre `flags` spécifie si le processus doit être mis en attente.\n\nLa primitive `msgrcv` est utilisée pour recevoir :\n- le premier message en attente si `type` = 0 ;\n- le premier message de type `type` en attente si `type` > 0 ;\n- le message de type minimum inférieur à la valeur absolue de `type` si `type` ≤ 0.\n\nSi aucun message n’est disponible, le bit `IPC_NOWAIT` du paramètre `flags` spécifie si le processus doit être mis en attente.\n\nLe paramètre `taille` spécifie la taille du message à émettre (pour `msgsnd`) ou la taille maximum du message que le processus peut recevoir (pour `msgrcv`). Cette taille ne comprend pas le champ de type `long`.\n\nEn cas d’opération réussie, `msgsnd` renvoie 0, `msgrcv` renvoie la taille (non compris le champ de type `long`) du message lu. En cas d’erreur, ces primitives renvoient -1.",
+   "tables": [
+    {
+     "title": "Sélection de msgrcv selon type",
+     "columns": [
+      "type",
+      "Message reçu"
+     ],
+     "rows": [
+      [
+       "0",
+       "le premier message en attente"
+      ],
+      [
+       "> 0",
+       "le premier message de type type en attente"
+      ],
+      [
+       "< 0",
+       "le message de type minimum inférieur à la valeur absolue de type"
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "msgget",
+    "msgctl",
+    "pipe"
+   ],
+   "examples": [
+    {
+     "title": "Envoyer puis recevoir un message typé",
+     "code": "#include <stdio.h>\n#include <string.h>\n#include <sys/ipc.h>\n#include <sys/msg.h>\n\nstruct message {\n    long type;\n    char texte[64];\n};\n\nint main(void)\n{\n    int id = msgget(IPC_PRIVATE, IPC_CREAT | 0600);\n    struct message m, r;\n\n    if (id == -1) {\n        perror(\"msgget\");\n        return 1;\n    }\n    m.type = 1;\n    strcpy(m.texte, \"bonjour\");\n    if (msgsnd(id, &m, sizeof m.texte, 0) == -1) {\n        perror(\"msgsnd\");\n        return 1;\n    }\n    if (msgrcv(id, &r, sizeof r.texte, 1, 0) == -1) {\n        perror(\"msgrcv\");\n        return 1;\n    }\n    printf(\"reçu (type %ld) : %s\\n\", r.type, r.texte);\n    msgctl(id, IPC_RMID, NULL);\n    return 0;\n}\n",
+     "explanation": "La taille passée exclut le champ type ; msgrcv avec type = 1 ne retient que les messages de type 1.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "file de messages",
+    "message queue",
+    "envoyer un message",
+    "recevoir un message",
+    "IPC",
+    "System V",
+    "IPC_NOWAIT",
+    "type de message",
+    "msgp",
+    "communication"
+   ]
+  }
+ ]
+}

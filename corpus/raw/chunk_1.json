@@ -1,0 +1,534 @@
+[
+ {
+  "kind": "syscall",
+  "names": [
+   "access"
+  ],
+  "summary": "détermine l’accessibilité d’un fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 12,
+  "raw": "  #include <unistd.h>\n  int access ( const char * chemin , int motif )\nLa primitive access vérifie l’accessibilité du fichier en comparant le motif binaire avec les protections du\nfichier. La comparaison est réalisée avec les identificateurs d’utilisateur et de groupe réels et non avec les iden-\ntificateurs effectifs.\nLe motif binaire est construit à partir des bits suivants :\n       R_OK    04   lecture\n       W_OK    02   écriture\n       X_OK    01   exécution\n       F_OK    00   vérifier que le fichier existe\nPar exemple, access(\"toto\",R_OK|W_OK) teste à la fois l’accessibilité en lecture et en écriture au fichier de\nnom toto.\nCette primitive renvoie 0 si l’accès est permis ou -1 en cas d’erreur.",
+  "id": "access"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "chmod"
+  ],
+  "summary": "change les protections d’un fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 12,
+  "raw": "  #include <sys/stat.h>\n  int chmod ( const char * chemin , mode_t mode )\nLa primitive chmod change les droits d’accès d’un fichier, suivant le motif binaire contenu dans mode :\n       S_ISUID     04000    bit set user id\n       S_ISGID     02000    bit set group id\n       S_ISVTX     01000    bit sticky bit\n       S_IRWXU     00700    droits pour le propriétaire\n       S_IRUSR     00400    lecture pour le propriétaire\n       S_IWUSR     00200    écriture pour le propriétaire\n       S_IXUSR     00100    exécution pour le propriétaire\n       S_IRWXG     00070    lecture, écriture et exécution pour le groupe\n       S_IRGRP     00040    lecture pour le groupe\n       S_IWGRP     00020    écriture pour le groupe\n       S_IXGRP     00010    exécution pour le groupe\n       S_IRWXO     00007    lecture, écriture et exécution pour les autres\n       S_IROTH     00004    lecture pour les autres\n       S_IWOTH     00002    écriture pour les autres\n       S_IXOTH     00001    exécution pour les autres\n\nPar exemple, chmod(\"toto\",S_IRUSR|S_IWUSR|S_IRGRP) est équivalent à chmod(\"toto\",0640). Toutefois,\nl’usage des valeurs numériques est tellement répandu que POSIX a exceptionnellement normalisé ces valeurs.\nSeul le propriétaire du fichier (ou le super-utilisateur) a le droit de modifier les droits d’accès d’un fichier.\nCette primitive renvoie 0 en cas de modification réussie ou -1 en cas d’erreur.",
+  "id": "chmod"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "chown",
+   "lchown"
+  ],
+  "summary": "change le propriétaire d’un fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 13,
+  "raw": "  #include <unistd.h>\n  int chown ( const char * chemin , uid_t proprietaire , gid_t groupe )\n  int lchown ( const char * chemin , uid_t proprietaire , gid_t groupe )\nLa primitive chown change le propriétaire et le groupe d’un fichier. Seul le propriétaire d’un fichier (ou le super\nutilisateur) peut changer ces informations. Passer -1 pour le propriétaire ou pour le groupe indique de ne pas\nchanger la valeur.\nLorsque le chemin passé est un lien symbolique, chown modifie le fichier référencé par le lien, alors que lchown\nmodifie le lien lui-même.\nCes primitives renvoient 0 en cas de modification réussie ou -1 en cas d’erreur.",
+  "id": "chown"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "close"
+  ],
+  "summary": "ferme un fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 13,
+  "raw": "  #include <unistd.h>\n  int close ( int desc )\nLa primitive close ferme le fichier associé au descripteur desc, obtenu par open, creat, dup, fcntl ou pipe.\nCette primitive renvoie 0 en cas de modification réussie ou -1 en cas d’erreur.",
+  "id": "close"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "creat"
+  ],
+  "summary": "crée et ouvre un fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 13,
+  "raw": "  #include <sys/stat.h>\n  #include <fcntl.h>\n  int creat ( const char * chemin , mode_t mode )\nLa fonction creat était autrefois une primitive utilisée pour créer un nouveau fichier et l’ouvrir en écriture.\nElle est aujourd’hui redondante avec open.",
+  "id": "creat"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "dup",
+   "dup2"
+  ],
+  "summary": "duplique un descripteur de fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 13,
+  "raw": "  #include <unistd.h>\n  int dup ( int ancien )\n  int dup2 ( int ancien , int nouveau )\nLa primitive dup duplique le descripteur de fichier ancien (obtenu par open, creat, dup, fcntl ou pipe), et\nretourne le nouveau descripteur, partageant les caractéristiques suivantes avec l’original :\n   — même fichier ouvert,\n   — même offset dans le fichier,\n   — même mode d’accès (lecture, écriture), et\n   — même état de fichier (voir fcntl).\nLe nouveau descripteur retourné est le plus petit disponible, et est marqué comme préservé lors d’un exec.\nLa primitive dup2 duplique le descripteur ancien et l’affecte au descripteur nouveau. Si le descripteur nouveau\nréférençait un fichier ouvert, celui-ci est d’abord fermé.\nCes primitives renvoient le nouveau descripteur de fichier (non négatif) en cas de duplication réussie ou -1 en\ncas d’erreur.",
+  "id": "dup"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "fcntl"
+  ],
+  "summary": "contrôle un fichier ouvert",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 14,
+  "raw": "  #include <fcntl.h>\n  int fcntl ( int desc , int cmd , ...)\nLa primitive fcntl fournit un moyen d’agir sur des fichiers ouverts par l’intermédiaire de desc (obtenu par\nopen, creat, dup, fcntl ou pipe).\nLes principales commandes disponibles sont :\n   — F_DUPFD : renvoie un nouveau descripteur de fichier, de manière comparable à dup.\n   — F_GETFD : renvoie les flags associés au descripteur. Le seul flag défini par POSIX est FD_CLOEXEC (voir\n     O_CLOEXEC avec open, page 16).\n   — F_SETFD : modifie les flags associés au descripteur à partir du troisième argument (de type int). Comme\n     pour F_GETFD, le seul flag défini par POSIX est FD_CLOEXEC.\n   — F_GETFL : renvoie les flags associés au fichier, voir ci-dessous.\n   — F_SETFL : modifie les flags associés au fichier à partir du troisième argument (de type int), voir ci-\n     dessous.\n   — F_GETLK : lit le premier verrou qui bloque l’accès à la portion de fichier décrite par le troisième argument\n     (de type pointeur sur struct flock), et retourne ses caractéristiques à la place.\n   — F_SETLK : pose (ou annule) un verrou sur une portion du fichier, décrite par le troisième argument (de\n     type pointeur sur struct flock). Si le verrou ne peut être modifié immédiatement, fcntl renvoie -1.\n   — F_SETLKW : pose (ou annule) un verrou sur une portion du fichier, décrite par le troisième argument (de\n     type pointeur sur struct flock). Si le verrou ne peut être modifié immédiatement, fcntl attend que le\n     verrou précédent soit libéré.\nLes flags du fichier qui peuvent être lus avec F_GETFL ou modifiés avec F_SETFL sont ceux utilisés avec open\n(page 16), à l’exception pour la modification du sens d’ouverture et des flags utilisés pour la création (O_CREAT,\nO_TRUNC ou O_EXCL).\nLes verrous utilisés avec F_GETLK, F_SETLK ou F_SETLKW sont décrits par une structure flock, dont les champs\nsont les suivants :\n      short     l_type ;         / / F_RDLCK, F_WRLCK ou F_UNLCK\n      short     l_whence ;       / / origine du déplacement : SEEK_SET, SEEK_CUR ou SEEK_END (voir lseek, page 15)\n      off_t     l_start ;        / / déplacement relatif en octets du début de la zone verrouillée (voir lseek)\n      off_t     l_len ;          / / taille de la zone verrouillée, ou tout le fichier si 0\n      pid_t     l_pid ;          / / processus ayant le verrou (F_GETLK)\n\nLa valeur retournée par fcntl dépend de l’action, mais est toujours non négative en cas de réussite, ou -1 en\ncas d’erreur.",
+  "id": "fcntl"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "poll"
+  ],
+  "summary": "attente d’un événement sur un descripteur",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 14,
+  "raw": "  #include <poll.h>\n  int poll ( struct pollfd * fdtab , nfds_t nb , int delai )\nLa primitive poll attend un événement sur au moins un des nb descripteurs indiqués par le tableau fdtab.\nUn événement correspond généralement à un descripteur devenu prêt à émettre ou recevoir une donnée. Les\ndescripteurs concernés sont le plus souvent associés à des tubes, des périphériques ou des sockets, où les\nlectures ou écritures peuvent être bloquantes. Cette primitive est similaire à select (voir page 36).\nLa primitive poll peut se terminer parce qu’un descripteur est prêt, parce qu’un signal l’interrompt ou parce\nque le délai indiqué par le paramètre delai (exprimé en millisecondes) est atteint. Si le délai est nul, poll\nretourne immédiatement. Si le délai est négatif, l’attente n’est alors pas bornée.\nLa structure pollfd utilisée pour indiquer un descripteur à surveiller possède les champs suivants :\n      int fd ;                   / / numéro du descripteur\n      short events ;             / / événements à surveiller (en entrée de poll)\n      short revents ;            / / événements détectés (en sortie de poll)\n\nPour utiliser poll, il faut indiquer le descripteur avec le champ fd ainsi que le ou les événements à surveiller\n(cf. tableau ci-après) avec le champ events. La primitive poll indique en sortie dans le champ revents les\névénements qu’elle a détectés.\nLes événements (en entrée ou en sortie) sont indiqués par la combinaison des bits suivants :\n\n       POLLIN        descripteur disposant de données prêtes à lire\n       POLLRDNORM    descripteur disposant de données normales prêtes à lire\n       POLLRDBAND    descripteur disposant de données prioritaires prêtes à lire\n       POLLPRI       descripteur disposant de données hautement prioritaires prêtes à lire\n       POLLOUT       descripteur prêt à recevoir des données\n       POLLWRNORM    descripteur prêt à recevoir des données normales\n       POLLWRBAND    descripteur prêt à recevoir des données prioritaires\n       POLLERR       poll a détecté une erreur\n       POLLHUP       poll a détecté que le périphérique a été déconnecté\n       POLLNVAL      poll a détecté un numéro de descripteur invalide\n\nEn cas de succès, poll renvoie le nombre de descripteurs pour lesquels un événement a été détecté. Si le délai\nest atteint sans événement, la valeur 0 est renvoyée. Enfin, la valeur -1 est renvoyée en cas d’erreur.",
+  "id": "poll"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "getdirentries"
+  ],
+  "summary": "lit des entrées dans un répertoire",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 15,
+  "raw": "  #include <dirent.h>\n  int getdirentries ( int desc , struct direct * buf , int taille , off_t * offset )\nAttention : cette primitive n’étant pas spécifiée par POSIX, les fonctions opendir, readdir etc. de la biblio-\nthèque doivent être utilisées de préférence (voir page 51). Cette primitive est uniquement citée ici comme\nexemple d’interface de bas niveau pour comprendre l’implémentation des fonctions de la famille opendir.\nCette primitive renvoie des entrées dans un répertoire dans une forme indépendante du format natif du réper-\ntoire ouvert par open. Les entrées sont placées dans un tableau de structures direct, chacune de ces structures\ncontenant :\n   — unsigned long d_fileno : numéro unique du fichier (exemple : numéro d’inode si le fichier est sur un\n     disque local) ;\n   — unsigned short d_reclen : longueur en octets de l’entrée dans le répertoire ;\n   — unsigned short d_namlen : longueur en octets du nom, y compris le caractère nul terminal ;\n   — char d_name : tableau de caractères de longueur MAXNAMELEN+1 contenant le nom, terminé par un ca-\n     ractère nul.\nLe nombre d’entrées dans le tableau buf est déduit de la taille en octets taille de l’ensemble du tableau buf.\nCette taille doit être supérieure ou égale à la taille du bloc du système de fichiers.\nLe paramètre offset contient en retour la position courante du bloc lu.\nLa valeur de retour est le nombre d’octets transférés en cas d’opération réussie, -1 sinon.",
+  "id": "getdirentries"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "link"
+  ],
+  "summary": "établit un nouveau lien sur un fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 15,
+  "raw": "  #include <unistd.h>\n  int link ( const char * chemin , const char * nouveauchemin )\nLa primitive link crée un nouveau lien physique (à ne pas confondre avec les liens symboliques, voir primitive\nsymlink page 20) pour fichier existant de nom chemin. Le nouveau lien (la nouvelle entrée dans le répertoire)\nporte le nom nouveauchemin.\nCette primitive renvoie 0 en cas de liaison réussie ou -1 en cas d’erreur.",
+  "id": "link"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "lseek"
+  ],
+  "summary": "déplace l’offset de lecture/écriture d’un fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 15,
+  "raw": "  #include <unistd.h>\n  off_t lseek ( int desc , off_t deplacement , int apartir )\nLa primitive lseek déplace l’offset dans le fichier repéré par desc (obtenu par open, creat, dup, fcntl ou\npipe). Le déplacement est régi par la valeur de apartir :\n       SEEK_SET     0   à partir du début\n       SEEK_CUR     1   à partir de la position courante\n       SEEK_END     2   à partir de la fin\n\nCette primitive renvoie le nouvel offset en cas de déplacement réussi ou -1 (plus exactement ((off_t)-1)) en\ncas d’erreur.",
+  "id": "lseek"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "mkdir"
+  ],
+  "summary": "crée un répertoire",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 16,
+  "raw": "  #include <sys/stat.h>\n  int mkdir ( const char * chemin , mode_t mode )\nLa primitive mkdir crée le répertoire de nom chemin. Les protections initiales sont spécifiées en binaire avec\nl’argument mode (voir chmod).\nCette primitive renvoie 0 en cas de création réussie ou -1 en cas d’erreur.",
+  "id": "mkdir"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "open"
+  ],
+  "summary": "ouvre un fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 16,
+  "raw": "  #include <sys/stat.h>\n  #include <fcntl.h>\n  int open ( const char * chemin , int flags )\n  int open ( const char * chemin , int flags , mode_t mode )\nLa primitive open ouvre un fichier et renvoie son descripteur. Si le fichier doit être créé, mode spécifie ses\nprotections (voir chmod, page 12).\nL’état du fichier est initialisé à la valeur de flags, construite à partir d’un des trois types d’accès suivants :\n   — O_RDONLY : ouverture en lecture seulement,\n   — O_WRONLY : ouverture en écriture seulement,\n   — O_RDWR : ouverture en lecture et écriture,\nainsi que d’une combinaison des bits suivants pour modifier le comportement des accès :\n   — O_CREAT : le fichier est créé s’il n’existait pas (dans ce cas, il faut utiliser les 3 arguments et le mode est\n     initialisé à partir du paramètre mode),\n   — O_TRUNC : si le fichier existe déjà, sa taille est remise à 0,\n   — O_APPEND : l’offset est déplacé à la fin du fichier,\n   — O_NDELAY : affectera les lectures ou écritures (voir read et write),\n   — O_EXCL : si O_EXCL et O_CREAT sont mis, open échoue si le fichier existe,\n   — O_NOCTTY : si le fichier est un terminal, open n’essaiera pas de l’utiliser comme terminal de contrôle,\n   — O_NONBLOCK : le fichier (spécial ou fifo) est ouvert en mode non bloquant,\n   — O_NOFOLLOW : provoque une erreur si le chemin indique un lien symbolique,\n   — O_CLOEXEC : ferme automatiquement le fichier lors d’un appel à l’une des primitives exec* (page 21).\nCette primitive renvoie le descripteur de fichier (positif ou nul) en cas d’ouverture réussie ou -1 en cas d’erreur.",
+  "id": "open"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "read"
+  ],
+  "summary": "lit dans un fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 16,
+  "raw": "  #include <unistd.h>\n  ssize_t read ( int desc , void * buf , size_t nombre )\nLa primitive read lit nombre octets dans le fichier associé au descripteur desc (retourné par open, creat, dup,\nfcntl ou pipe) et les place à partir de l’adresse buf.\nLa valeur renvoyée est le nombre d’octets lus et stockés dans buf. Cette valeur peut être inférieure à nombre si :\n   — le descripteur desc est associé à une ligne de communication, ou\n   — il ne reste pas assez d’octets dans le fichier pour satisfaire la demande.\nDeux cas spéciaux :\n\n    1. lecture dans un tube vide : si le flag O_NDELAY est spécifié lors de l’ouverture ou avec fcntl, la lecture\n       renverra 0, sinon la lecture sera bloquante jusqu’à ce que le tube ne soit plus vide ou qu’il n’y ait plus\n       de processus qui y écrive.\n    2. lecture d’une ligne de communications sur laquelle il n’y a pas de données : si le flag O_NDELAY est\n       spécifié, la lecture renverra 0, sinon la lecture sera bloquante jusqu’à ce que des données deviennent\n       disponibles.\nCette primitive renvoie le nombre d’octets lus (non négatif) en cas de lecture réussie ou -1 en cas d’erreur.",
+  "id": "read"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "rmdir"
+  ],
+  "summary": "supprime un répertoire",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 17,
+  "raw": "  #include <unistd.h>\n  int rmdir ( const char * chemin )\nLa primitive rmdir supprime le répertoire (qui doit être vide) spécifié par l’argument chemin.\nCette primitive renvoie 0 en cas de suppression réussie ou -1 en cas d’erreur.",
+  "id": "rmdir"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "stat",
+   "lstat",
+   "fstat"
+  ],
+  "summary": "consulte le descripteur d’un fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 17,
+  "raw": "  #include <sys/stat.h>\n  int stat ( const char * chemin , struct stat * buf )\n  int lstat ( const char * chemin , struct stat * buf )\n  int fstat ( int desc , struct stat * buf )\nLes primitives stat, lstat et fstat lisent la partie système d’un fichier (son inode) et placent ces informa-\ntions dans la structure pointée par buf. Le fichier peut être spécifié par son chemin (stat et lstat) ou par le\ndescripteur de fichier qui lui est associé (fstat).\nLorsque le fichier est un lien symbolique (voir la primitive symlink, page 20), stat et fstat renvoient des\ninformations sur la cible du lien alors que lstat renvoie des informations sur le lien lui-même.\nLe contenu de la structure buf est défini comme suit :\n      dev_t       st_dev ;\n      ino_t       st_ino ;\n      mode_t      st_mode ;\n      nlink_t     st_nlink ;\n      uid_t       st_uid ;\n      gid_t       st_gid ;\n      dev_t       st_rdev ;\n      off_t       st_size ;\n      time_t      st_atime ;\n      time_t      st_mtime ;\n      time_t      st_ctime ;\n   — st_dev : le périphérique contenant le fichier,\n   — st_ino : numéro d’inode,\n   — st_mode : type et protections du fichier\n   — st_nlink : nombre de liens,\n   — st_uid et st_gid : numéros de propriétaire et de groupe,\n   — st_rdev : identification du périphérique dans le cas d’un fichier spécial (bloc ou caractère),\n   — st_size : taille du fichier en octets,\n   — st_blksize : taille optimale des entrées/sorties\n   — st_atime : date du dernier accès (creat, mknod, pipe, utime et read).\n   — st_mtime : date de la dernière modification (creat, mknod, pipe, utime et write).\n   — st_ctime : date de la dernière modification de l’état du fichier (chmod, chown, creat, link, mknod, pipe,\n     rmdir, unlink, utime et write).\nLe champ st_mode est composé de :\n   — 12 bits de poids faible pour les droits d’accès au fichier (voir chmod)\n   — plusieurs bits de poids fort pour le type du fichier. Ces bits peuvent être extraits avec le masque binaire\n     S_IFMT (dans stat.h) et comparés avec les valeurs suivantes (les valeurs numériques sont fournies pour\n     l’exemple et ne sont pas valides sur toutes les implémentations) :\n        S_IFREG      0100000    fichier ordinaire\n        S_IFBLK      0060000    fichier périphérique (mode bloc)\n        S_IFCHR      0020000    fichier périphérique (mode caractère)\n        S_IFDIR      0040000    répertoire\n        S_IFIFO      0010000    tube ou tube nommé\n        S_IFLNK      0120000    lien symbolique\n        S_IFSOCK     0140000    socket\n\n       Il est également possible de tester le type du fichier avec :\n        S_ISREG(mode )        fichier ordinaire\n        S_ISBLK(mode )        fichier périphérique (mode bloc)\n        S_ISCHR(mode )        fichier périphérique (mode caractère)\n        S_ISDIR(mode )        répertoire\n        S_ISFIFO(mode )       tube ou tube nommé\n        S_ISLNK(mode )        lien symbolique\n        S_ISSOCK(mode )       socket\nCes primitives renvoient 0 en cas d’accès réussi ou -1 en cas d’erreur.",
+  "id": "stat"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "truncate",
+   "ftruncate"
+  ],
+  "summary": "tronque la longueur d’un fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 18,
+  "raw": "  #include <unistd.h>\n  int truncate ( const char * chemin , off_t lg )\n  int ftruncate ( int desc , off_t lg )\nLes primitives truncate et ftruncate tronquent un fichier à la taille spécifiée par le paramètre lg. Si l’opé-\nration a pour effet de réduire le fichier, les données tronquées sont perdues. Si l’opération a pour effet d’aug-\nmenter la taille du fichier, tout se passe comme si le fichier avait complété avec des octets nuls. Le fichier est\nspécifié par son chemin avec truncate, ou par un descripteur de fichier ouvert pour ftruncate.\nCes primitives renvoient 0 en cas de succès ou -1 en cas d’erreur.",
+  "id": "truncate"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "rename"
+  ],
+  "summary": "renomme un fichier ou un répertoire",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 18,
+  "raw": "  #include <stdio.h>\n  int rename ( const char * chemin , const char * nouveauchemin )\nLa primitive rename renomme le fichier ou répertoire existant de nom chemin. Le nouveau nom est indiqué\npar nouveauchemin.\nCette primitive renvoie 0 en cas de renommage réussi ou -1 en cas d’erreur.",
+  "id": "rename"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "unlink"
+  ],
+  "summary": "supprime le fichier (enlève un lien)",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 18,
+  "raw": "  #include <unistd.h>\n  int unlink ( const char * chemin )\nLa primitive unlink supprime une des entrées de répertoire du fichier. Lorsque toutes les entrées sont suppri-\nmées, c’est-à-dire lorsque le nombre de liens devient nul, le fichier est physiquement effacé et l’espace occupé\nest ainsi libéré.\nCette primitive renvoie 0 en cas de suppression réussie ou -1 en cas d’erreur.",
+  "id": "unlink"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "write"
+  ],
+  "summary": "écrit dans un fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 18,
+  "raw": "  #include <unistd.h>\n  ssize_t write ( int desc , const void * buf , size_t nombre )\nLa primitive write écrit nombre octets à partir de l’adresse pointée par buf dans le fichier associé au descripteur\ndesc (obtenu par open, creat, dup, fcntl ou pipe).\nSi le flag O_APPEND est indiqué lors de l’ouverture, l’offset dans fichier sera positionné à la fin du fichier avant\ntoute écriture.\nLe nombre renvoyé par write est le nombre d’octets réellement écrits dans le fichier. Ce nombre peut être\ninférieur à nombre, si la limite du fichier (voir ulimit) ou du volume est atteinte.\nSi le fichier est un tube et si le flag O_NDELAY est mis, alors l’écriture ne sera pas complète s’il n’y a pas assez de\nplace dans le tube.\nCette primitive renvoie le nombre d’octets écrits (non négatif) en cas d’écriture réussie ou -1 en cas d’erreur.",
+  "id": "write"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "mmap"
+  ],
+  "summary": "projette un fichier en mémoire",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 18,
+  "raw": "  #include <sys/mman.h>\n  void * mmap ( void * adr , size_t lg , int prot , int flags , int desc , int offset )\nLa primitive mmap projette un fichier en mémoire, c’est-à-dire établit une correspondance entre un fichier ouvert\net une zone de mémoire virtuelle : l’octet à l’offset i du fichier est accessible en mémoire à l’adresse indiquée\npar adr+i. Toute lecture mémoire à cette adresse provoquera la lecture dans le fichier à l’offset correspondant,\net toute écriture à cette adresse provoquera une écriture dans le fichier.\nIl est également possible d’utiliser un objet de mémoire partagée POSIX créé avec shm_open (voir page 41) à la\nplace d’un fichier.\nSi le paramètre adr vaut NULL, le système choisit l’adresse où placer la zone de mémoire virtuelle et renvoie\ncette adresse comme valeur de retour. La longueur de la zone est spécifiée par le paramètre lg. Le fichier est\nréférencé par son descripteur desc, et l’offset de début dans le fichier est indiqué par le paramètre offset\n(qui doit être un multiple de la taille d’une page, voir le paramètre SC_PAGE_SIZE de sysconf page 45). Si\nle paramètre lg n’est pas un multiple de la taille d’une page, le système peut étendre la zone jusqu’au plus\nprochain multiple.\nLe paramètre prot spécifie le type d’accès mémoire souhaité, par une combinaison des bits suivants :\n\n       PROT_NONE      aucun accès autorisé\n       PROT_READ      accès en lecture\n       PROT_WRITE     accès en écriture\n       PROT_EXEC      accès en exécution\n\nLe paramètre flags doit obligatoirement inclure l’un des deux bits suivants :\n   — MAP_SHARED : les modifications sont partagées entre tous les processus ayant établi une correspondance\n     avec le fichier ;\n   — MAP_PRIVATE : les modifications effectuées ne sont pas propagées dans le fichier, et ne sont pas visibles\n     par les autres processus ayant établi une correspondance avec le fichier.\nDe plus, le comportement de mmap peut être modifié par des bits supplémentaires dans le paramètre flags,\nparmi lesquels :\n   — MAP_ANONYMOUS : la zone de mémoire n’est pas mise en correspondance avec un fichier (et donc les\n     paramètres desc et offset doivent valoir respectivement -1 et 0). Ceci permet d’avoir une zone de\n     mémoire partagée entre plusieurs processus (ce qui implique l’utilisation du bit MAP_SHARED) ;\n   — MAP_FIXED : avec ce bit, mmap interprète une adresse (paramètre adr) non nulle comme une adresse\n     impérative, et non comme une indication où placer la zone de mémoire virtuelle.\nL’utilisation de tout autre bit pour le paramètre flag est par essence non portable et doit donc être évitée (par\nexemple en ayant recours à d’autres primitives similaires).\nCette primitive renvoie l’adresse de la zone de mémoire virtuelle, ou la valeur MAP_FAILED (-1) en cas d’erreur.",
+  "id": "mmap"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "munmap"
+  ],
+  "summary": "termine la projection d’un fichier en mémoire",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 19,
+  "raw": "  #include <sys/mman.h>\n  int munmap ( void * adr , size_t lg )\nLa primitive munmap termine la projection d’un fichier en mémoire, cest-à-dire supprime une correspondance\nentre un fichier ouvert et une zone de mémoire virtuelle établie par mmap.\nCette primitive renvoie 0 en cas de suppression réussie ou -1 en cas d’erreur.",
+  "id": "munmap"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "lockf"
+  ],
+  "summary": "verrouillage de tout ou partie d’un fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 19,
+  "raw": "  #include <unistd.h>\n  int lockf ( int desc , int action , off_t taille )\nLa primitive lockf demande le verrouillage de tout ou partie d’un fichier. Le verrouillage est consultatif, c’est-\nà-dire qu’un accès au fichier ne sera jamais refusé, mais que toute tentative de verrouillage avec lockf par un\nautre processus sera bloquée. Le fichier concerné est repéré par desc (obtenu par open, creat, dup, fcntl ou\npipe). Le paramètre action peut prendre l’une des valeurs suivantes :\n\n       F_LOCK     verrouiller (en attendant si le fichier est actuellement verrouillé)\n       F_ULOCK    déverrouiller\n       F_TEST     tester si le verrouillage est actif\n       F_TLOCK    tester et verrouiller si possible\n\nL’action demandée concerne la partie du fichier s’étendant sur taille octets à partir de la position courante\ndans le fichier (voir lseek, page 15). Si le paramètre taille égale 0, la partie s’étend jusqu’à la fin du fichier.\nPour verrouiller ou déverrouiller tout un fichier, il suffit donc simplement de l’ouvrir puis d’appeler lockf\navec une taille nulle.\nSi le processus ayant verrouillé le fichier se termine, le fichier est automatiquement déverrouillé. S’il existait\nun processus en attente de verrouillage (avec F_LOCK), l’opération peut alors aboutir.\nCette primitive renvoie 0 en cas d’opération réussie ou -1 en cas d’erreur ou de test négatif avec F_TEST ou\nF_TLOCK.",
+  "id": "lockf"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "symlink"
+  ],
+  "summary": "création d’un lien symbolique",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 20,
+  "raw": "  #include <unistd.h>\n  int symlink ( const char * cible , const char * lien )\nLa primitive symlink crée un lien symbolique nommé lien pointant vers le chemin cible. Les liens symbo-\nliques ne doivent pas être confondus avec les liens physiques (voir la primitive link, page 15).\nLa cible n’est pas obligée d’exister au moment où le lien est créé, cela ne constitue pas une erreur. La plupart\ndes primitives sur les fichiers vont automatiquement suivre les liens : par exemple, lorsque la primitive open\nest appelée sur un lien, elle va automatiquement le suivre et ouvrir la cible. Ainsi, le test d’existence de la cible\nest effectué lors de l’utilisation du lien symbolique et non lors de la création.\nSi la plupart des primitives suivent de manière transparente les liens, la primitive lstat (voir page 17) permet\nde les distinguer.\nCette primitive renvoie 0 en cas d’opération réussie ou -1 en cas d’erreur.",
+  "id": "symlink"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "readlink"
+  ],
+  "summary": "lecture de la cible d’un lien symbolique",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.4",
+  "section_title": "Accès aux fichiers",
+  "page": 20,
+  "raw": "  #include <unistd.h>\n  ssize_t readlink ( const char * lien , char * cible , size_t taille )\nLa primitive readlink récupère la cible d’un lien symbolique nommé lien, et la place dans la zone repérée\npar le pointeur cible et de taille maximum taille, et retourne le nombre d’octets effectivement recopiés.\nLa primitive n’ajoute pas d’octet nul à la fin de la zone mémoire : dans la plupart des cas, l’application doit en\najouter un à la suite. Si la cible du lien fait plus de taille octets, seuls les taille premiers sont recopiés.\nLa taille d’un lien symbolique peut être obtenue avec la struct stat (voir page 17).\nCette primitive renvoie le nombre d’octets effectivement recopiés en cas d’opération réussie ou -1 en cas d’er-\nreur.",
+  "id": "readlink"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "chdir"
+  ],
+  "summary": "change le répertoire courant",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.5",
+  "section_title": "Gestion des processus",
+  "page": 20,
+  "raw": "  #include <unistd.h>\n  int chdir ( const char * chemin )\nLa primitive chdir change le répertoire courant du processus, c’est-à-dire le point de départ des chemins\nrelatifs.\nCette primitive renvoie 0 en cas de changement réussi ou -1 en cas d’erreur.",
+  "id": "chdir"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "chroot"
+  ],
+  "summary": "change le répertoire racine",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.5",
+  "section_title": "Gestion des processus",
+  "page": 20,
+  "raw": "  #include <unistd.h>\n  int chroot ( const char * chemin )\nLa primitive chroot change le répertoire racine du processus, c’est-à-dire le point de départ des chemins ab-\nsolus. Le répertoire courant n’est pas affecté par cette opération.\nL’utilisateur effectif doit être le super utilisateur pour pouvoir utiliser cette primitive.\nCette primitive renvoie 0 en cas de changement réussi ou -1 en cas d’erreur.",
+  "id": "chroot"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "exec"
+  ],
+  "summary": "exécute un fichier",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.5",
+  "section_title": "Gestion des processus",
+  "page": 21,
+  "raw": "  #include <unistd.h>\n  int   execl ( char * chemin , char * arg0 , char * arg1 , ... char * argn , NULL )\n  int   execv ( char * chemin , char * argv [])\n  int   execle ( char * chemin , char * arg0 , char * arg1 , ... char * argn , NULL , char * envp [])\n  int   execve ( char * chemin , char * argv [] , char * envp [])\n  int   execlp ( char * fichier , char * arg0 , char * arg1 , ... char * argn , NULL )\n  int   execvp ( char * fichier , char * argv [])\nLes primitives de la famille exec chargent un programme contenu dans un fichier exécutable, qu’il soit binaire\nou interprétable par un shell.\nLorsqu’un programme C est exécuté, il est appelé comme suit :\n      extern char ** environ ;\n\n      int main ( int argc , char * argv [])\n      {\n          ...\n      }\n\noù argc est le nombre d’arguments, argv est un tableau de pointeurs sur les arguments eux-mêmes. environ\nest une variable globale, tableau de pointeurs sur les variables de l’environnement.\nLes descripteurs de fichiers marqués fermeture lors d’un exec sont fermés automatiquement.\nLes signaux positionnés pour provoquer la terminaison du programme ou pour être ignorés restent inchangés.\nEn revanche, les signaux positionnés pour être attrapés sont remis à leur valeur par défaut.\nSi le bit set user id du fichier exécutable est mis, l’utilisateur effectif est changé en le propriétaire du fichier.\nL’utilisateur réel reste inchangé. Ceci n’est pas valide pour les scripts, pour lesquels le bit set user id est ignoré.\nLes segments de mémoire partagés du programme appelant ne sont pas transmis.\nLa mesure des temps d’exécution par profil est invalidée.\nLe nouveau programme hérite des caractéristiques suivantes :\n   — valeur de nice,\n   — identificateur de processus,\n   — identificateur de groupe de processus,\n   — identificateur de groupe tty (voir exit et signal),\n   — flag de trace (voir ptrace),\n   — durée d’une minuterie (voir alarm et getitimer),\n   — répertoire courant,\n   — répertoire racine,\n   — masque de protections (voir umask),\n   — limites de taille de fichiers (voir ulimit), et\n   — temps d’exécution du processus.\nUn script shell commence par une ligne de la forme #!shell , où #! doivent être les deux premiers caractères.\nLe shell doit être complètement spécifié, il n’y a pas de recherche à l’aide de PATH.\nLes diverses formes de exec permettent de spécifier un fichier sans se soucier de son chemin d’accès complet,\nde passer ou non l’environnement de manière automatique, et de choisir la méthode de passage des para-\nmètres. Le tableau ci-dessous résume les 6 possibilités :\n                   primitive    mode passage      passage environnement     recherche PATH\n                     execl         liste               automatique                non\n                     execv        vecteur              automatique                non\n                    execle         liste                 manuel                   non\n                    execve        vecteur                manuel                   non\n                    execlp         liste               automatique                oui\n                    execvp        vecteur              automatique                oui\n\nSur la plupart des implémentations, seule l’une de ces primitives est implémentée comme une primitive, les 5\nautres sont implémentées sous la forme de fonctions de bibliothèque.\nSi ces primitives retournent à l’appelant, une erreur est arrivée. La valeur renvoyée est donc toujours -1.",
+  "id": "exec"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "exit"
+  ],
+  "summary": "termine un processus",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.5",
+  "section_title": "Gestion des processus",
+  "page": 22,
+  "raw": "  #include <stdlib.h>\n  void exit ( int etat )\nLa primitive exit termine l’exécution du processus appelant et passe l’argument etat au système pour ins-\npection. Cet argument est utilisable par wait. Utiliser return dans la fonction main d’un programme C a le\nmême effet que exit.\nEtat est indéfini si exit n’a pas de paramètre.\nA la terminaison du processus, les actions suivantes sont effectuées :\n   — tous les fichiers sont fermés,\n   — si le processus père est dans la primitive wait, il est réveillé et la valeur de etat (les 8 bits de poids\n     faible) est transmise,\n   — si le processus père n’exécute pas wait et s’il n’ignore pas le signal SIGCLD, le processus fils devient\n     zombie,\n   — le processus 1 devient le père de tous les processus fils du processus appelant,\n   — tous les segments de mémoire partagée sont détachés,\n   — si un des segments du processus était verrouillé en mémoire, il est déverrouillé (voir plock),\n   — une ligne de mesure (voir acct) est écrite si le système de surveillance est mis,\n   — si les identificateurs de processus, de groupe de processus et de groupe de terminal sont égaux, le signal\n     SIGHUP est envoyé à tous les processus partageant le même groupe de processus.\nCette primitive ne renvoie pas de code de retour...",
+  "id": "exit"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "fork"
+  ],
+  "summary": "crée un nouveau processus",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.5",
+  "section_title": "Gestion des processus",
+  "page": 22,
+  "raw": "  #include <unistd.h>\n  pid_t fork ( void )\nLa primitive fork crée un nouveau processus (le processus fils) par duplication du processus appelant (le\nprocessus père). Le fils hérite des caractéristiques suivantes :\n   — environnement,\n   — flags de fermeture lors d’un exec de tous les fichiers,\n   — traitement des signaux,\n   — bits set user id et set group id,\n   — mesure des fonctions (voir profil),\n   — valeur de nice,\n   — tous les segments de mémoire partagée,\n   — identificateur de groupe de processus,\n   — identificateur de groupe de terminaux (voir exit et signal),\n   — flag de trace (voir ptrace),\n   — répertoire courant,\n   — répertoire racine,\n   — masque de protections (voir umask), et\n   — limites de taille de fichiers (voir ulimit).\nLe processus fils diffère du processus père par les points suivants :\n   — le fils a un identificateur de processus unique,\n   — le fils a un identificateur de processus père différent,\n   — le fils a ses propres descripteurs de fichiers, mais partage les offsets dans ces fichiers,\n   — tous les segments du processus sont déverrouillés, et\n   — les temps d’exécution sont mis à 0.\nEn cas de duplication réussie, cette primitive renvoie 0 pour le processus fils, et l’identificateur du processus\nfils pour le père. En cas d’erreur, la valeur -1 est renvoyée.",
+  "id": "fork"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "getpid",
+   "getpgrp",
+   "getppid"
+  ],
+  "summary": "renvoie les process-id",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.5",
+  "section_title": "Gestion des processus",
+  "page": 23,
+  "raw": "  #include <unistd.h>\n  pid_t getpid ( void )\n  pid_t getpgrp ( void )\n  pid_t getppid ( void )\nLa primitive getpid renvoie l’identificateur du processus appelant.\nLa primitive getpgrp renvoie l’identificateur du groupe de processus auquel appartient le processus parent.\nLa primitive getppid renvoie l’identificateur du processus père du processus appelant.",
+  "id": "getpid"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "getuid",
+   "geteuid",
+   "getgid",
+   "getegid"
+  ],
+  "summary": "renvoie l’identificateur de l’utilisateur/du groupe du processus",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.5",
+  "section_title": "Gestion des processus",
+  "page": 23,
+  "raw": "  #include <unistd.h>\n  uid_t   getuid ( void )\n  uid_t   geteuid ( void )\n  gid_t   getgid ( void )\n  gid_t   getegid ( void )\nLa primitive getuid renvoie l’identificateur de l’utilisateur réel du processus.\nLa primitive geteuid renvoie l’identificateur de l’utilisateur effectif du processus.\nLa primitive getgid renvoie l’identificateur du groupe réel du processus.\nLa primitive getegid renvoie l’identificateur du groupe effectif du processus.",
+  "id": "getuid"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "nice"
+  ],
+  "summary": "change la priorité d’un processus",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.5",
+  "section_title": "Gestion des processus",
+  "page": 23,
+  "raw": "  #include <unistd.h>\n  int nice ( int increment )\nLa primitive nice ajoute la valeur de incrément à la valeur de nice du processus appelant. La valeur de\nnice d’un processus est une valeur entière qui indique une priorité CPU d’autant plus faible que la valeur est\ngrande.\nCette valeur est comprise en 0 et 2*NZERO-1 (soit la valeur 39 sur la plupart des systèmes Unix). Toute tenta-\ntive de modification hors de ces valeurs ramènera la valeur à la limite correspondante.\nSeul le super utilisateur a le droit de diminuer la valeur de nice.\nCette primitive renvoie la nouvelle valeur de nice moins 20, ou -1 en cas d’erreur. Il faut noter qu’une certaine\nvaleur de nice renvoie une valeur assimilable au cas d’erreur.",
+  "id": "nice"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "setpgrp",
+   "setsid"
+  ],
+  "summary": "change l’identificateur de session",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.5",
+  "section_title": "Gestion des processus",
+  "page": 23,
+  "raw": "  #include <unistd.h>\n  pid_t setpgrp ( void )\n  pid_t setsid ( void )\nLa primitive setpgrp modifie l’identificateur du groupe de processus et le met à la valeur de l’identificateur\ndu processus appelant.\nLa primitive setsid crée une nouvelle session, et retourne l’identificateur de groupe de processus créé.\nCes primitives renvoient la valeur du nouvel identificateur de groupe de processus ou -1 en cas d’erreur.",
+  "id": "setpgrp"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "setuid",
+   "setgid"
+  ],
+  "summary": "change les identificateurs d’utilisateur et de groupe",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.5",
+  "section_title": "Gestion des processus",
+  "page": 23,
+  "raw": "  #include <unistd.h>\n  int setuid ( uid_t uid )\n  int setgid ( gid_t gid )\nLa primitive setuid change les identificateurs réel, effectif et sauvé (ruid, euid ou suid respectivement) suivant\nles conditions ci-dessous (en fonction de su, l’identificateur du super utilisateur) :\n   — si uid = ruid = su, alors euid := uid,\n   — si uid ̸= su et uid = euid alors ruid := uid,\n   — si uid ̸= su et uid = suid alors euid := uid,\n   — si euid = su alors ruid := euid := suid := uid.\nLa primitive setgid opère de même pour les identificateurs de groupe.\nCes primitives renvoient 0 en cas de modification réussie ou -1 en cas d’erreur.",
+  "id": "setuid"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "seteuid",
+   "setegid"
+  ],
+  "summary": "change les identificateurs effectifs",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.5",
+  "section_title": "Gestion des processus",
+  "page": 24,
+  "raw": "  #include <unistd.h>\n  int seteuid ( uid_t euid )\n  int setegid ( gid_t egid )\nLa primitive seteuid change l’identificateur du propriétaire effectif du processus. Ceci est autorisé dans les\ncas suivants :\n   — si l’utilisateur effectif est actuellement égal à 0 (super-utilisateur)\n   — si la nouvelle valeur est la même que l’utilisateur réel (ruid) ou sauvé (suid)\nLa primitive setegid opère de même pour l’identificateur de groupe effectif.\nCes primitives renvoient 0 en cas de modification réussie ou -1 en cas d’erreur.",
+  "id": "seteuid"
+ },
+ {
+  "kind": "syscall",
+  "names": [
+   "wait",
+   "waitpid"
+  ],
+  "summary": "attend la terminaison d’un processus fils",
+  "chapter": 1,
+  "chapter_title": "Les primitives système",
+  "section": "1.5",
+  "section_title": "Gestion des processus",
+  "page": 24,
+  "raw": "  #include <sys/wait.h>\n  pid_t wait ( int * statut )\n  pid_t waitpid ( pid_t pid , int * statut , int options )\nLa primitive wait suspend l’exécution du processus appelant jusqu’à ce qu’un de ses fils directs se termine ou\nsoit stoppé sur un point d’arrêt.\nCette primitive retourne prématurément à la réception d’un signal. Si un fils avait déjà terminé, le retour est\nimmédiat.\nSi le paramètre statut est non nul, il pointe sur un entier qui contiendra en retour la raison de la terminaison\ndu processus fils.\nHistoriquement, le codage de l’entier pointé par statut consiste en 16 bits d’information stockés dans les 16\nbits de poids faible. Ils servent à distinguer entre un processus stoppé et un processus terminé, de la manière\nsuivante :\n                                               code retour            poids fort                 poids faible\n           processus stoppé en mode trace   pid du processus       num du signal                     0177\n           processus terminé par exit       pid du processus    arg. de exit sur 8 bits                0\n           processus terminé par signal     pid du processus              0               num du signal (+0200 si core)\n           wait interrompue par signal             -1                      ?                           ?\n\nPOSIX a défini la manière portable pour analyser ces codes de retour avec les macros suivantes :\n\n       WIFEXITED(stat_val)       renvoie vrai si le processus s’est terminé par un exit explicite ou implicite\n       WEXITSTATUS(stat_val)     dans le cas précédent, renvoie le code de retour\n       WIFSIGNALED(stat_val)     renvoie vrai si le processus s’est terminé à cause d’un signal\n       WTERMSIG(stat_val)        dans le cas précédent, renvoie le signal en question\n       WIFSTOPPED(stat_val)      renvoie vrai si le processus est stoppé d’un signal\n       WSTOPSIG(stat_val)        dans le cas précédent, renvoie le signal en question\n\nLa primitive waitpid fonctionne de manière analogue à wait, à ceci près qu’elle peut attendre des conditions\nplus spécifiques, selon la valeur du paramètre pid :\n   — pid = −1 : attendre n’importe quel processus (similaire à wait) ;\n   — pid > 0 : attendre le processus spécifié par pid et seulement celui-là ;\n   — pid = 0 : attendre n’importe quel processus du groupe de processus courant ;\n   — pid < −1 : attendre n’importe quel processus du groupe d’identificateur -pid.\nLe paramètre option peut contenir les bits suivants :\n\n  WNOHANG      waitpid n’est pas bloquant, et la valeur 0 est renvoyée si aucun processus fils n’est terminé ou stoppé.\n  WUNTRACED    waitpid détecte les processus stoppés mais non tracés (avec ptrace).\n\nCes primitives renvoient l’identificateur du processus si l’attente s’est bien déroulée, ou -1 en cas d’erreur ou\nd’interruption par un signal.",
+  "id": "wait"
+ }
+]

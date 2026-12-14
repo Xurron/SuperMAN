@@ -1,0 +1,4207 @@
+{
+ "entries": [
+  {
+   "id": "vprintf",
+   "names": [
+    "vprintf",
+    "vdprintf",
+    "vfprintf",
+    "vsprintf",
+    "vsnprintf"
+   ],
+   "kind": "libc",
+   "summary": "écriture formatée avec un nombre variable d’ar-",
+   "section": "2.1",
+   "page": 53,
+   "headers": [
+    "stdarg.h",
+    "stdio.h"
+   ],
+   "prototypes": [
+    {
+     "name": "vprintf",
+     "declaration": "int vprintf(const char *format, va_list ap);",
+     "params": [
+      {
+       "name": "format",
+       "type": "const char *",
+       "description": "chaîne de format, comme pour `printf`"
+      },
+      {
+       "name": "ap",
+       "type": "va_list",
+       "description": "liste d'arguments variables (initialisée par `va_start`)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nombre de caractères écrits",
+      "error": "valeur négative en cas d'erreur",
+      "description": null
+     }
+    },
+    {
+     "name": "vdprintf",
+     "declaration": "int vdprintf(int desc, const char *format, va_list ap);",
+     "params": [
+      {
+       "name": "desc",
+       "type": "int",
+       "description": "descripteur de fichier de sortie"
+      },
+      {
+       "name": "format",
+       "type": "const char *",
+       "description": "chaîne de format"
+      },
+      {
+       "name": "ap",
+       "type": "va_list",
+       "description": "liste d'arguments variables"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nombre de caractères écrits",
+      "error": "valeur négative en cas d'erreur",
+      "description": null
+     }
+    },
+    {
+     "name": "vfprintf",
+     "declaration": "int vfprintf(FILE *flux, const char *format, va_list ap);",
+     "params": [
+      {
+       "name": "flux",
+       "type": "FILE *",
+       "description": "flux de sortie"
+      },
+      {
+       "name": "format",
+       "type": "const char *",
+       "description": "chaîne de format"
+      },
+      {
+       "name": "ap",
+       "type": "va_list",
+       "description": "liste d'arguments variables"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nombre de caractères écrits",
+      "error": "valeur négative en cas d'erreur",
+      "description": null
+     }
+    },
+    {
+     "name": "vsprintf",
+     "declaration": "int vsprintf(char *str, const char *format, va_list ap);",
+     "params": [
+      {
+       "name": "str",
+       "type": "char *",
+       "description": "chaîne destination (doit être assez grande)"
+      },
+      {
+       "name": "format",
+       "type": "const char *",
+       "description": "chaîne de format"
+      },
+      {
+       "name": "ap",
+       "type": "va_list",
+       "description": "liste d'arguments variables"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nombre de caractères écrits (sans l'octet nul)",
+      "error": "valeur négative en cas d'erreur",
+      "description": null
+     }
+    },
+    {
+     "name": "vsnprintf",
+     "declaration": "int vsnprintf(char *str, size_t taille, const char *format, va_list ap);",
+     "params": [
+      {
+       "name": "str",
+       "type": "char *",
+       "description": "chaîne destination"
+      },
+      {
+       "name": "taille",
+       "type": "size_t",
+       "description": "taille maximale de str, octet nul compris"
+      },
+      {
+       "name": "format",
+       "type": "const char *",
+       "description": "chaîne de format"
+      },
+      {
+       "name": "ap",
+       "type": "va_list",
+       "description": "liste d'arguments variables"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nombre de caractères qui auraient été écrits (sans l'octet nul) ; si >= taille, il y a eu troncature",
+      "error": "valeur négative en cas d'erreur",
+      "description": null
+     }
+    }
+   ],
+   "description": "Ces fonctions sont analogues aux fonctions de type `printf`, mais sont appelées avec une liste d'arguments, permettant d'être utilisées à l'intérieur de fonctions prenant un nombre variable d'arguments (avec `stdarg.h`), comme par exemple :\n\n```\n#include <stdarg.h>\n\nvoid erreur(const char *fn, const char *fmt, ...)   // « ... » est la syntaxe C\n{\n    va_list ap;                  // pointeur dans la liste d'arguments\n\n    fprintf(stderr, \"Erreur dans la fonction %s\\n\", fn);\n    va_start(ap, fmt);           // ap pointe sur l'argument après fmt\n    vfprintf(stderr, fmt, ap);\n    va_end(ap);                  // fin d'utilisation de ap\n    exit(1);\n}\n\nint main(int argc, char *argv[])\n{\n    if (argc > 2)\n        erreur(__FUNCTION__, \"usage : %s [n]\\n\", argv[0]);\n    if (atoi(argv[1]) == 0)\n        erreur(__FUNCTION__, \"l'argument ne peut etre nul\\n\");\n    ...\n}\n```\n\nAttention : comme pour `sprintf`, la fonction `vsprintf` peut être dangereuse car elle ne vérifie pas le débordement de la chaîne fournie en paramètre. Il vaut mieux en général utiliser `vsnprintf`, sauf s'il est certain que la place dans `str` est suffisante.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "vsprintf ne vérifie pas le débordement de la chaîne fournie : préférer vsnprintf."
+   ],
+   "see_also": [
+    "printf",
+    "snprintf",
+    "fprintf",
+    "dprintf"
+   ],
+   "examples": [
+    {
+     "title": "Fonction d'erreur à nombre variable d'arguments",
+     "code": "#include <stdarg.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nstatic void erreur(const char *fn, const char *fmt, ...)\n{\n    va_list ap;                       /* pointeur dans la liste d'arguments */\n\n    fprintf(stderr, \"Erreur dans la fonction %s\\n\", fn);\n    va_start(ap, fmt);                /* ap pointe sur l'argument après fmt */\n    vfprintf(stderr, fmt, ap);\n    va_end(ap);                       /* fin d'utilisation de ap */\n    exit(1);\n}\n\nint main(int argc, char *argv[])\n{\n    if (argc != 2)\n        erreur(__FUNCTION__, \"usage : %s n\\n\", argv[0]);\n    if (atoi(argv[1]) == 0)\n        erreur(__FUNCTION__, \"l'argument ne peut etre nul\\n\");\n    printf(\"argument : %s\\n\", argv[1]);\n    return 0;\n}\n",
+     "explanation": "Adaptation de l'exemple du PDF : `va_start`, `vfprintf`, `va_end` dans une fonction variadique.",
+     "origin": "pdf"
+    },
+    {
+     "title": "Formater dans un tampon avec vsnprintf",
+     "code": "#include <stdarg.h>\n#include <stdio.h>\n\nstatic int formater(char *buf, size_t n, const char *fmt, ...)\n{\n    va_list ap;\n    int r;\n\n    va_start(ap, fmt);\n    r = vsnprintf(buf, n, fmt, ap);\n    va_end(ap);\n    return r;\n}\n\nint main(void)\n{\n    char buf[16];\n    int r = formater(buf, sizeof buf, \"valeur = %d, nom = %s\", 42, \"abcdef\");\n\n    if (r < 0) {\n        perror(\"vsnprintf\");\n        return 1;\n    }\n    if ((size_t)r >= sizeof buf)\n        fprintf(stderr, \"troncature : %d caractères nécessaires\\n\", r);\n    printf(\"%s\\n\", buf);\n    return 0;\n}\n",
+     "explanation": "`vsnprintf` ne déborde jamais ; sa valeur de retour permet de détecter une troncature.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "vprintf",
+    "vfprintf",
+    "vsnprintf",
+    "vsprintf",
+    "vdprintf",
+    "va_list",
+    "va_start",
+    "va_end",
+    "stdarg",
+    "variadic",
+    "nombre variable d'arguments",
+    "formatage",
+    "printf avec va_list"
+   ]
+  },
+  {
+   "id": "putc",
+   "names": [
+    "putc",
+    "putchar",
+    "fputc"
+   ],
+   "kind": "libc",
+   "summary": "écrire un caractère sur le flux",
+   "section": "2.1",
+   "page": 54,
+   "headers": [
+    "stdio.h"
+   ],
+   "prototypes": [
+    {
+     "name": "putc",
+     "declaration": "int putc(int c, FILE *flux);",
+     "params": [
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère à écrire"
+      },
+      {
+       "name": "flux",
+       "type": "FILE *",
+       "description": "flux de sortie"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "le caractère écrit",
+      "error": "EOF en cas d'erreur sur le flux",
+      "description": null
+     }
+    },
+    {
+     "name": "putchar",
+     "declaration": "int putchar(int c);",
+     "params": [
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère à écrire sur la sortie standard"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "le caractère écrit",
+      "error": "EOF en cas d'erreur sur le flux",
+      "description": null
+     }
+    },
+    {
+     "name": "fputc",
+     "declaration": "int fputc(int c, FILE *flux);",
+     "params": [
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère à écrire"
+      },
+      {
+       "name": "flux",
+       "type": "FILE *",
+       "description": "flux de sortie"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "le caractère écrit",
+      "error": "EOF en cas d'erreur sur le flux",
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `putc` écrit le caractère `c` sur le flux `flux`, et incrémente l'offset dans le flux.\n\nLa fonction `putchar(c)` est équivalente à `putc(c,stdout)`.\n\nLa fonction `fputc` est identique à `putc`, mais est une fonction et non une macro. Moins rapide, mais plus économique en place occupée.\n\nCes fonctions renvoient `EOF` en cas d'erreur sur le flux, sinon le caractère écrit.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "getc",
+    "puts",
+    "fwrite"
+   ],
+   "examples": [
+    {
+     "title": "Écrire une chaîne caractère par caractère",
+     "code": "#include <stdio.h>\n\nint main(void)\n{\n    const char *s = \"Bonjour\\n\";\n\n    for (; *s != '\\0'; s++) {\n        if (putc(*s, stdout) == EOF) {\n            perror(\"putc\");\n            return 1;\n        }\n    }\n    if (putchar('!') == EOF || fputc('\\n', stdout) == EOF) {\n        perror(\"écriture\");\n        return 1;\n    }\n    return 0;\n}\n",
+     "explanation": "`putc`, `putchar` et `fputc` écrivent un caractère ; on teste `EOF`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "putc",
+    "putchar",
+    "fputc",
+    "écrire un caractère",
+    "write character",
+    "flux",
+    "stdout",
+    "EOF",
+    "macro"
+   ]
+  },
+  {
+   "id": "puts",
+   "names": [
+    "puts",
+    "fputs"
+   ],
+   "kind": "libc",
+   "summary": "écrire une chaîne sur le flux",
+   "section": "2.1",
+   "page": 54,
+   "headers": [
+    "stdio.h"
+   ],
+   "prototypes": [
+    {
+     "name": "puts",
+     "declaration": "int puts(const char *str);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne à écrire sur la sortie standard (un saut de ligne est ajouté)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nombre non négatif",
+      "error": "EOF en cas d'erreur sur le flux",
+      "description": null
+     }
+    },
+    {
+     "name": "fputs",
+     "declaration": "int fputs(const char *str, FILE *flux);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne à écrire"
+      },
+      {
+       "name": "flux",
+       "type": "FILE *",
+       "description": "flux de sortie"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nombre non négatif",
+      "error": "EOF en cas d'erreur sur le flux",
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `fputs` écrit la chaîne de caractères `str` (sans le caractère de terminaison `'\\0'`) sur le flux `flux`.\n\nLa fonction `puts(s)` est équivalente à `fputs(s,stdout)` à la seule différence qu'elle ajoute un caractère de saut de ligne.\n\nCes fonctions renvoient `EOF` en cas d'erreur sur le flux.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "putc",
+    "printf",
+    "fgets"
+   ],
+   "examples": [
+    {
+     "title": "Afficher des chaînes",
+     "code": "#include <stdio.h>\n\nint main(void)\n{\n    if (puts(\"Ligne avec saut de ligne ajouté\") == EOF) {\n        perror(\"puts\");\n        return 1;\n    }\n    if (fputs(\"Message d'erreur sans saut de ligne\\n\", stderr) == EOF) {\n        perror(\"fputs\");\n        return 1;\n    }\n    return 0;\n}\n",
+     "explanation": "`puts` ajoute `\\n`, pas `fputs`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "puts",
+    "fputs",
+    "écrire une chaîne",
+    "write string",
+    "afficher",
+    "print line",
+    "stdout",
+    "EOF"
+   ]
+  },
+  {
+   "id": "scanf",
+   "names": [
+    "scanf",
+    "fscanf",
+    "sscanf"
+   ],
+   "kind": "libc",
+   "summary": "lecture formatée",
+   "section": "2.1",
+   "page": 54,
+   "headers": [
+    "stdio.h"
+   ],
+   "prototypes": [
+    {
+     "name": "scanf",
+     "declaration": "int scanf(const char *format, ...);",
+     "params": [
+      {
+       "name": "format",
+       "type": "const char *",
+       "description": "format de lecture"
+      },
+      {
+       "name": "...",
+       "type": "...",
+       "description": "pointeurs vers les zones mémoire où ranger les objets lus"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nombre d'arguments reconnus",
+      "error": "EOF si la fin du fichier a été détectée",
+      "description": null
+     }
+    },
+    {
+     "name": "fscanf",
+     "declaration": "int fscanf(FILE *flux, const char *format, ...);",
+     "params": [
+      {
+       "name": "flux",
+       "type": "FILE *",
+       "description": "flux d'entrée"
+      },
+      {
+       "name": "format",
+       "type": "const char *",
+       "description": "format de lecture"
+      },
+      {
+       "name": "...",
+       "type": "...",
+       "description": "pointeurs vers les zones mémoire où ranger les objets lus"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nombre d'arguments reconnus",
+      "error": "EOF si la fin du fichier a été détectée",
+      "description": null
+     }
+    },
+    {
+     "name": "sscanf",
+     "declaration": "int sscanf(const char *str, const char *format, ...);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne analysée"
+      },
+      {
+       "name": "format",
+       "type": "const char *",
+       "description": "format de lecture"
+      },
+      {
+       "name": "...",
+       "type": "...",
+       "description": "pointeurs vers les zones mémoire où ranger les objets lus"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "nombre d'arguments reconnus",
+      "error": "EOF si la fin de la chaîne a été détectée",
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `scanf` lit ses données dans l'entrée standard (`stdin`), la fonction `fscanf` lit ses données dans le flux `flux`, et la fonction `sscanf` lit ses données dans la chaîne de caractères `str`.\n\nCes trois fonctions lisent les caractères et les interprètent en fonction du format représenté par la chaîne de caractères `format`. Chacun des arguments suivants doit être un pointeur sur la zone mémoire où sera rangée l'objet lu.\n\nLa chaîne de format peut contenir :\n- des espaces ou des caractères `\\n` pour spécifier un nombre quelconque de blancs,\n- des caractères ordinaires (pas `%`), qui doivent correspondre au caractère lu,\n- et des spécifications de conversion commençant par le caractère `%`. Ces spécifications décrivent une conversion qui doit être effectuée et le résultat doit être rangé dans l'argument suivant, à moins que le caractère `*` soit présent, auquel cas la valeur lue est ignorée.\n\nLes spécifications de conversion sont :\n- `%` : le caractère `%` est attendu, aucune conversion n'est effectuée,\n- `d`, `o`, `x` ou `u` : un nombre en décimal, octal, hexadécimal ou décimal non signé est attendu, et l'argument correspondant doit être un pointeur sur un entier,\n- `e`, `f` ou `g` : un nombre flottant est attendu, et l'argument doit être un pointeur sur un flottant,\n- `s` : une chaîne de caractères non nulle est attendue, l'argument doit être un pointeur sur un tableau de caractères assez grand. Une chaîne vide ne peut être lue par `%s`,\n- `c` : un caractère est attendu, et l'argument doit être un pointeur sur un caractère,\n- `[` : indique une chaîne dont on spécifie les caractères. Par exemple, `%[A-H]` spécifie une chaîne ne contenant que des caractères entre A et H.\n\nLes spécifications `d`, `o`, `u` et `x` peuvent être précédées de la lettre `l` pour indiquer une valeur longue. De même, les spécifications `e`, `f` et `g` précédées de la lettre `l` indiquent que l'argument est un pointeur sur un `double`.\n\nCes fonctions renvoient `EOF` si la fin du fichier a été détectée, ou le nombre d'arguments reconnus.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Les formats %s et %[ ne limitent pas la taille par défaut : préciser une largeur (ex. %31s) pour éviter un débordement."
+   ],
+   "see_also": [
+    "printf",
+    "fgets",
+    "strtol"
+   ],
+   "examples": [
+    {
+     "title": "Lire un entier et un mot avec sscanf",
+     "code": "#include <stdio.h>\n\nint main(void)\n{\n    const char *ligne = \"42 alice 3.5\";\n    int n;\n    char nom[32];\n    double x;\n\n    int r = sscanf(ligne, \"%d %31s %lf\", &n, nom, &x);\n    if (r != 3) {\n        fprintf(stderr, \"%d valeur(s) reconnue(s) sur 3\\n\", r);\n        return 1;\n    }\n    printf(\"n=%d nom=%s x=%g\\n\", n, nom, x);\n    return 0;\n}\n",
+     "explanation": "On vérifie le nombre de conversions réussies ; la largeur `%31s` évite un débordement.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Lire sur l'entrée standard jusqu'à EOF",
+     "code": "#include <stdio.h>\n\nint main(void)\n{\n    int v, somme = 0;\n    int r;\n\n    while ((r = scanf(\"%d\", &v)) == 1)\n        somme += v;\n    if (r == 0) {\n        fprintf(stderr, \"entrée non numérique\\n\");\n        return 1;\n    }\n    printf(\"somme = %d\\n\", somme);\n    return 0;\n}\n",
+     "explanation": "`scanf` renvoie `EOF` en fin d'entrée, 0 si le texte ne correspond pas au format.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "scanf",
+    "fscanf",
+    "sscanf",
+    "lecture formatée",
+    "parse",
+    "analyser une chaîne",
+    "%d",
+    "%s",
+    "%[",
+    "entrée standard",
+    "stdin",
+    "format"
+   ]
+  },
+  {
+   "id": "ungetc",
+   "names": [
+    "ungetc"
+   ],
+   "kind": "libc",
+   "summary": "replace le caractère dans le flux d’entrée",
+   "section": "2.1",
+   "page": 55,
+   "headers": [
+    "stdio.h"
+   ],
+   "prototypes": [
+    {
+     "name": "ungetc",
+     "declaration": "int ungetc(int c, FILE *flux);",
+     "params": [
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère à remettre dans le flux"
+      },
+      {
+       "name": "flux",
+       "type": "FILE *",
+       "description": "flux d'entrée"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "le caractère replacé",
+      "error": "EOF s'il y a eu erreur",
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `ungetc` insère le caractère `c` dans le flux `flux` de telle sorte qu'il soit accessible par les prochaines instructions de lecture.\n\nIl ne peut y avoir retour que d'un seul caractère, qui doit par ailleurs être identique à celui qui existait.\n\nLa fonction renvoie le caractère replacé, ou `EOF` s'il y a eu erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "getc",
+    "fgetc",
+    "scanf"
+   ],
+   "examples": [
+    {
+     "title": "Lire un nombre en regardant le caractère suivant",
+     "code": "#include <ctype.h>\n#include <stdio.h>\n\nint main(void)\n{\n    int c, n = 0;\n\n    while ((c = getchar()) != EOF && isdigit(c))\n        n = n * 10 + (c - '0');\n    if (c != EOF && ungetc(c, stdin) == EOF) {\n        perror(\"ungetc\");\n        return 1;\n    }\n    printf(\"nombre lu : %d\\n\", n);\n    c = getchar();   /* relit le caractère remis */\n    if (c != EOF)\n        printf(\"caractère suivant : '%c'\\n\", c);\n    return 0;\n}\n",
+     "explanation": "On lit un caractère de trop pour détecter la fin du nombre, puis on le remet dans le flux.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "ungetc",
+    "remettre un caractère",
+    "push back",
+    "unget",
+    "flux d'entrée",
+    "lookahead",
+    "getc",
+    "EOF"
+   ]
+  },
+  {
+   "id": "setvbuf",
+   "names": [
+    "setvbuf",
+    "setbuf"
+   ],
+   "kind": "libc",
+   "summary": "modifie le tampon associé à un flux",
+   "section": "2.1",
+   "page": 55,
+   "headers": [
+    "stdio.h"
+   ],
+   "prototypes": [
+    {
+     "name": "setbuf",
+     "declaration": "void setbuf(FILE *flux, char *tampon);",
+     "params": [
+      {
+       "name": "flux",
+       "type": "FILE *",
+       "description": "flux concerné"
+      },
+      {
+       "name": "tampon",
+       "type": "char *",
+       "description": "tampon à utiliser (de taille BUFSIZ), ou NULL pour supprimer la bufferisation"
+      }
+     ],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "setvbuf",
+     "declaration": "int setvbuf(FILE *flux, char *tampon, int mode, size_t taille);",
+     "params": [
+      {
+       "name": "flux",
+       "type": "FILE *",
+       "description": "flux concerné"
+      },
+      {
+       "name": "tampon",
+       "type": "char *",
+       "description": "zone mémoire utilisée comme tampon, ou NULL pour ne modifier que le comportement"
+      },
+      {
+       "name": "mode",
+       "type": "int",
+       "description": "_IOFBF, _IOLBF ou _IONBF"
+      },
+      {
+       "name": "taille",
+       "type": "size_t",
+       "description": "taille du tampon en octets"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0",
+      "error": "valeur différente de 0",
+      "description": null
+     }
+    }
+   ],
+   "description": "Lorsqu'un flux est ouvert, un tampon et un comportement par défaut lui sont associés automatiquement par la bibliothèque standard. Tant qu'aucune opération d'entrée ou de sortie n'a encore été effectuée sur le flux, le tampon et le comportement de bufferisation peuvent être modifiés avec ces deux fonctions.\n\nLa fonction `setvbuf` permet de modifier à la fois la zone de mémoire utilisée pour le tampon et le comportement de bufferisation. Si le paramètre `tampon` est `NULL`, le tampon actuel n'est pas modifié et cette fonction ne fait que modifier le comportement. Si le paramètre `tampon` pointe sur une zone de mémoire dont la taille est indiquée par le paramètre `taille`, alors cette zone sera utilisée comme tampon.\n\nLe paramètre `mode` est utilisé pour indiquer le comportement de bufferisation souhaité (voir le tableau ci-dessous).\n\nLa fonction `setvbuf` renvoie 0 en cas de succès, ou une valeur différente de 0 en cas d'erreur.\n\nLa fonction `setbuf` est une version simplifiée de `setvbuf`. Un appel `setbuf(flux,tampon)` est équivalent à :\n- `setvbuf(flux,tampon,_IOFBF,BUFSIZ)` si `tampon` n'est pas `NULL` : le tampon est modifié et la bufferisation est complètement activée ;\n- `setvbuf(flux,NULL,_IONBF,BUFSIZ)` si `tampon` est `NULL` : aucune bufferisation n'est effectuée.",
+   "tables": [
+    {
+     "title": "Modes de bufferisation (paramètre mode)",
+     "columns": [
+      "Mode",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "_IOFBF",
+       "Bufferisation intégrale (ex : en écriture, le tampon doit être plein pour être transféré vers le fichier)"
+      ],
+      [
+       "_IOLBF",
+       "Bufferisation par ligne (ex : en écriture, un caractère \\n provoque le transfert du tampon). C'est le mode par défaut lorsque le flux correspond à un terminal."
+      ],
+      [
+       "_IONBF",
+       "Pas de bufferisation : toute écriture avec les fonctions d'entrée sortie se fait immédiatement."
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "fflush",
+    "fopen",
+    "setbuf"
+   ],
+   "examples": [
+    {
+     "title": "Désactiver la bufferisation de stdout",
+     "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    if (setvbuf(stdout, NULL, _IONBF, 0) != 0) {\n        fprintf(stderr, \"setvbuf a échoué\\n\");\n        return 1;\n    }\n    printf(\"affiché immédiatement\");\n    sleep(1);\n    printf(\" - suite\\n\");\n    return 0;\n}\n",
+     "explanation": "Avec `_IONBF`, chaque écriture est transmise immédiatement (même sans `\\n`).",
+     "origin": "ajout"
+    },
+    {
+     "title": "Fournir son propre tampon",
+     "code": "#include <stdio.h>\n\nint main(void)\n{\n    static char tampon[BUFSIZ];\n\n    /* à faire avant toute opération sur le flux */\n    if (setvbuf(stdout, tampon, _IOLBF, sizeof tampon) != 0) {\n        fprintf(stderr, \"setvbuf a échoué\\n\");\n        return 1;\n    }\n    printf(\"bufferisation par ligne\\n\");\n    return 0;\n}\n",
+     "explanation": "Le tampon doit rester valide tant que le flux est ouvert (ici `static`).",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "setvbuf",
+    "setbuf",
+    "bufferisation",
+    "buffering",
+    "tampon",
+    "_IOFBF",
+    "_IOLBF",
+    "_IONBF",
+    "BUFSIZ",
+    "flush",
+    "unbuffered"
+   ]
+  },
+  {
+   "id": "free",
+   "names": [
+    "free"
+   ],
+   "kind": "libc",
+   "summary": "libère un espace mémoire",
+   "section": "2.2",
+   "page": 56,
+   "headers": [
+    "stdlib.h"
+   ],
+   "prototypes": [
+    {
+     "name": "free",
+     "declaration": "void free(void *pointeur);",
+     "params": [
+      {
+       "name": "pointeur",
+       "type": "void *",
+       "description": "pointeur renvoyé par malloc, calloc ou realloc (NULL est accepté et ne fait rien)"
+      }
+     ],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `free` libère un espace précédemment alloué par `malloc`. L'espace libéré est à nouveau disponible pour un `malloc` ultérieur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Ne jamais libérer deux fois le même pointeur ni utiliser la zone après free."
+   ],
+   "see_also": [
+    "malloc",
+    "calloc",
+    "realloc"
+   ],
+   "examples": [
+    {
+     "title": "Allouer puis libérer",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void)\n{\n    int *t = malloc(10 * sizeof *t);\n\n    if (t == NULL) {\n        perror(\"malloc\");\n        return 1;\n    }\n    for (int i = 0; i < 10; i++)\n        t[i] = i * i;\n    printf(\"t[9] = %d\\n\", t[9]);\n    free(t);\n    t = NULL;   /* évite une réutilisation accidentelle */\n    return 0;\n}\n",
+     "explanation": "Chaque `malloc` doit être suivi d'un `free` ; on remet le pointeur à `NULL` ensuite.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "free",
+    "libérer la mémoire",
+    "deallocate",
+    "memory leak",
+    "fuite mémoire",
+    "malloc",
+    "tas",
+    "heap",
+    "double free"
+   ]
+  },
+  {
+   "id": "malloc",
+   "names": [
+    "malloc",
+    "calloc"
+   ],
+   "kind": "libc",
+   "summary": "alloue un espace mémoire",
+   "section": "2.2",
+   "page": 56,
+   "headers": [
+    "stdlib.h"
+   ],
+   "prototypes": [
+    {
+     "name": "malloc",
+     "declaration": "void *malloc(size_t taille);",
+     "params": [
+      {
+       "name": "taille",
+       "type": "size_t",
+       "description": "nombre d'octets à allouer (typiquement obtenu avec sizeof)"
+      }
+     ],
+     "returns": {
+      "type": "void *",
+      "success": "pointeur sur l'espace alloué",
+      "error": "NULL s'il n'y a plus de place ou en cas d'erreur",
+      "description": null
+     }
+    },
+    {
+     "name": "calloc",
+     "declaration": "void *calloc(size_t nombre, size_t taille);",
+     "params": [
+      {
+       "name": "nombre",
+       "type": "size_t",
+       "description": "nombre d'éléments du tableau"
+      },
+      {
+       "name": "taille",
+       "type": "size_t",
+       "description": "taille de chaque élément en octets"
+      }
+     ],
+     "returns": {
+      "type": "void *",
+      "success": "pointeur sur l'espace alloué (initialisé à 0)",
+      "error": "NULL s'il n'y a plus de place ou en cas d'erreur",
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `malloc` alloue un espace mémoire de `taille` octets (typiquement obtenu avec l'opérateur `sizeof`), et renvoie un pointeur sur l'espace alloué.\n\nLa fonction `calloc` alloue un espace pour un tableau de `nombre` éléments de taille `taille` chacun. Cet espace est initialisé à 0.\n\nCes deux fonctions renvoient un pointeur sur l'espace alloué, ou `NULL` s'il n'y a plus de place ou s'il y a eu erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "free",
+    "realloc"
+   ],
+   "examples": [
+    {
+     "title": "Tableau dynamique avec malloc et calloc",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void)\n{\n    size_t n = 5;\n    double *a = malloc(n * sizeof *a);     /* contenu indéterminé */\n    int *z = calloc(n, sizeof *z);         /* initialisé à 0 */\n\n    if (a == NULL || z == NULL) {\n        perror(\"allocation\");\n        free(a);\n        free(z);\n        return 1;\n    }\n    for (size_t i = 0; i < n; i++)\n        a[i] = i / 2.0;\n    printf(\"a[4] = %g, z[4] = %d\\n\", a[4], z[4]);\n    free(a);\n    free(z);\n    return 0;\n}\n",
+     "explanation": "`calloc` met la zone à zéro, pas `malloc` ; on teste toujours `NULL`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "malloc",
+    "calloc",
+    "allocation dynamique",
+    "allouer",
+    "allocate memory",
+    "tas",
+    "heap",
+    "sizeof",
+    "NULL",
+    "tableau dynamique"
+   ]
+  },
+  {
+   "id": "realloc",
+   "names": [
+    "realloc"
+   ],
+   "kind": "libc",
+   "summary": "change la taille d’un espace mémoire",
+   "section": "2.2",
+   "page": 56,
+   "headers": [
+    "stdlib.h"
+   ],
+   "prototypes": [
+    {
+     "name": "realloc",
+     "declaration": "void *realloc(void *pointeur, size_t taille);",
+     "params": [
+      {
+       "name": "pointeur",
+       "type": "void *",
+       "description": "zone précédemment allouée (si NULL, realloc se comporte comme malloc)"
+      },
+      {
+       "name": "taille",
+       "type": "size_t",
+       "description": "nouvelle taille exacte en octets"
+      }
+     ],
+     "returns": {
+      "type": "void *",
+      "success": "pointeur sur l'espace mémoire (éventuellement différent de l'ancien)",
+      "error": "NULL s'il n'y a plus de place ou en cas d'erreur",
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `realloc` change la taille de l'espace alloué à exactement `taille` octets. Si l'espace n'est pas extensible, `realloc` en cherche un autre et y copie les données. Si `pointeur` est nul, `realloc` se comporte comme `malloc`.\n\nLa fonction `realloc` renvoie le pointeur sur l'espace mémoire, ou `NULL` s'il n'y a plus de place ou s'il y a eu erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "malloc",
+    "free",
+    "calloc"
+   ],
+   "examples": [
+    {
+     "title": "Agrandir un tableau",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void)\n{\n    size_t n = 2;\n    int *t = malloc(n * sizeof *t);\n\n    if (t == NULL) {\n        perror(\"malloc\");\n        return 1;\n    }\n    t[0] = 1;\n    t[1] = 2;\n    int *tmp = realloc(t, 4 * sizeof *t);\n    if (tmp == NULL) {          /* t est encore valide */\n        perror(\"realloc\");\n        free(t);\n        return 1;\n    }\n    t = tmp;\n    t[2] = 3;\n    t[3] = 4;\n    printf(\"t[3] = %d\\n\", t[3]);\n    free(t);\n    return 0;\n}\n",
+     "explanation": "On range le résultat dans une variable temporaire pour ne pas perdre l'ancien pointeur en cas d'échec.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "realloc",
+    "redimensionner",
+    "resize",
+    "agrandir",
+    "reallocate",
+    "tableau dynamique",
+    "malloc",
+    "NULL"
+   ]
+  },
+  {
+   "id": "memcpy",
+   "names": [
+    "memcpy",
+    "memmove"
+   ],
+   "kind": "libc",
+   "summary": "copie de bloc de mémoire",
+   "section": "2.2",
+   "page": 56,
+   "headers": [
+    "string.h",
+    "strings.h"
+   ],
+   "prototypes": [
+    {
+     "name": "memcpy",
+     "declaration": "void *memcpy(void *bloc1, const void *bloc2, size_t n);",
+     "params": [
+      {
+       "name": "bloc1",
+       "type": "void *",
+       "description": "adresse de destination"
+      },
+      {
+       "name": "bloc2",
+       "type": "const void *",
+       "description": "adresse de la source"
+      },
+      {
+       "name": "n",
+       "type": "size_t",
+       "description": "nombre d'octets à copier"
+      }
+     ],
+     "returns": {
+      "type": "void *",
+      "success": "bloc1 (pas d'erreur possible)",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "memmove",
+     "declaration": "void *memmove(void *bloc1, const void *bloc2, size_t n);",
+     "params": [
+      {
+       "name": "bloc1",
+       "type": "void *",
+       "description": "adresse de destination"
+      },
+      {
+       "name": "bloc2",
+       "type": "const void *",
+       "description": "adresse de la source (les blocs peuvent se chevaucher)"
+      },
+      {
+       "name": "n",
+       "type": "size_t",
+       "description": "nombre d'octets à copier"
+      }
+     ],
+     "returns": {
+      "type": "void *",
+      "success": "bloc1 (pas d'erreur possible)",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "bcopy",
+     "declaration": "void bcopy(const char *bloc2, char *bloc1, int n);",
+     "params": [
+      {
+       "name": "bloc2",
+       "type": "const char *",
+       "description": "adresse de la source"
+      },
+      {
+       "name": "bloc1",
+       "type": "char *",
+       "description": "adresse de destination"
+      },
+      {
+       "name": "n",
+       "type": "int",
+       "description": "nombre d'octets à copier"
+      }
+     ],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `memcpy` copie `n` octets depuis l'adresse `bloc2` jusqu'à l'adresse `bloc1`. Si les deux blocs ont une intersection commune, il faut utiliser `memmove`, plus lente mais plus sûre.\n\nLa valeur de retour de ces deux fonctions est `bloc1` (il n'y a pas d'erreur possible).\n\nLa fonction `bcopy` (déclarée dans `strings.h`) est la version Berkeley (non normalisée par POSIX). Attention, l'ordre de ses arguments est inversé : source puis destination.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "bcopy n'est pas normalisée par POSIX ; prendre l'ordre (source, destination) inverse de memcpy."
+   ],
+   "see_also": [
+    "memset",
+    "strcpy",
+    "memccpy"
+   ],
+   "examples": [
+    {
+     "title": "Copier et déplacer des blocs",
+     "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    char a[] = \"abcdef\";\n    char b[sizeof a];\n\n    memcpy(b, a, sizeof a);              /* blocs disjoints */\n    printf(\"copie : %s\\n\", b);\n    memmove(a + 2, a, 4);                /* blocs qui se chevauchent */\n    a[6] = '\\0';\n    printf(\"décalé : %s\\n\", a);\n    return 0;\n}\n",
+     "explanation": "`memmove` gère correctement le chevauchement, contrairement à `memcpy`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "memcpy",
+    "memmove",
+    "bcopy",
+    "copier un bloc",
+    "copy memory",
+    "chevauchement",
+    "overlap",
+    "octets",
+    "bloc de mémoire"
+   ]
+  },
+  {
+   "id": "memccpy",
+   "names": [
+    "memccpy"
+   ],
+   "kind": "libc",
+   "summary": "copie de bloc de mémoire avec délimiteur",
+   "section": "2.2",
+   "page": 56,
+   "headers": [
+    "string.h"
+   ],
+   "prototypes": [
+    {
+     "name": "memccpy",
+     "declaration": "void *memccpy(void *bloc1, const void *bloc2, int c, size_t n);",
+     "params": [
+      {
+       "name": "bloc1",
+       "type": "void *",
+       "description": "adresse de destination"
+      },
+      {
+       "name": "bloc2",
+       "type": "const void *",
+       "description": "adresse de la source"
+      },
+      {
+       "name": "c",
+       "type": "int",
+       "description": "octet délimiteur (converti en unsigned char)"
+      },
+      {
+       "name": "n",
+       "type": "size_t",
+       "description": "nombre maximal d'octets à copier"
+      }
+     ],
+     "returns": {
+      "type": "void *",
+      "success": "adresse de l'octet suivant c dans la destination bloc1 si c a été trouvé",
+      "error": "pointeur nul si c n'a pas été trouvé dans les n octets à partir de bloc2",
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `memccpy` copie la mémoire pointée par `bloc2` vers la mémoire pointée par `bloc1`. La zone recopiée est délimitée soit par la première occurrence de l'octet `c`, soit par `n` octets.\n\nLa valeur de retour est soit l'adresse de l'octet suivant le caractère `c` dans la zone destination `bloc1` s'il est trouvé, soit un pointeur nul si `c` n'a pas été trouvé dans les `n` octets à partir de `bloc2`.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "memcpy",
+    "memmove",
+    "strchr"
+   ],
+   "examples": [
+    {
+     "title": "Copier jusqu'à un délimiteur",
+     "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    const char *src = \"cle=valeur\";\n    char dst[32];\n    char *suite = memccpy(dst, src, '=', sizeof dst);\n\n    if (suite == NULL) {\n        fprintf(stderr, \"délimiteur non trouvé\\n\");\n        return 1;\n    }\n    suite[-1] = '\\0';   /* remplace '=' par la fin de chaîne */\n    printf(\"clé : %s\\n\", dst);\n    return 0;\n}\n",
+     "explanation": "Le retour pointe juste après le délimiteur copié dans la destination.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "memccpy",
+    "copie avec délimiteur",
+    "copy until byte",
+    "memcpy",
+    "délimiteur",
+    "octet",
+    "bloc de mémoire"
+   ]
+  },
+  {
+   "id": "memset",
+   "names": [
+    "memset"
+   ],
+   "kind": "libc",
+   "summary": "initialisation d’un bloc de mémoire",
+   "section": "2.2",
+   "page": 56,
+   "headers": [
+    "string.h",
+    "strings.h"
+   ],
+   "prototypes": [
+    {
+     "name": "memset",
+     "declaration": "void *memset(void *bloc, int c, size_t n);",
+     "params": [
+      {
+       "name": "bloc",
+       "type": "void *",
+       "description": "adresse du bloc à initialiser"
+      },
+      {
+       "name": "c",
+       "type": "int",
+       "description": "valeur d'octet à écrire"
+      },
+      {
+       "name": "n",
+       "type": "size_t",
+       "description": "nombre d'octets à initialiser"
+      }
+     ],
+     "returns": {
+      "type": "void *",
+      "success": "bloc (pas d'erreur possible)",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "bzero",
+     "declaration": "void bzero(char *bloc, int n);",
+     "params": [
+      {
+       "name": "bloc",
+       "type": "char *",
+       "description": "adresse du bloc à mettre à zéro"
+      },
+      {
+       "name": "n",
+       "type": "int",
+       "description": "nombre d'octets"
+      }
+     ],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `memset` initialise à l'octet `c` les `n` octets à partir de l'adresse `bloc`.\n\nLa valeur de retour est `bloc` (il n'y a pas d'erreur possible).\n\nLa fonction `bzero` (déclarée dans `strings.h`) est la version Berkeley, restreinte à l'initialisation à 0. Cette fonction n'est pas normalisée par POSIX.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "bzero n'est pas normalisée par POSIX : utiliser memset."
+   ],
+   "see_also": [
+    "memcpy",
+    "calloc"
+   ],
+   "examples": [
+    {
+     "title": "Mettre à zéro une structure",
+     "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    char buf[8];\n    struct { int a; double b; } s;\n\n    memset(buf, 'x', sizeof buf - 1);\n    buf[sizeof buf - 1] = '\\0';\n    memset(&s, 0, sizeof s);\n    printf(\"%s %d %g\\n\", buf, s.a, s.b);\n    return 0;\n}\n",
+     "explanation": "`memset(..., 0, sizeof ...)` est l'idiome usuel pour initialiser une structure à zéro.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "memset",
+    "bzero",
+    "initialiser mémoire",
+    "fill memory",
+    "mettre à zéro",
+    "zero",
+    "clear buffer",
+    "octet"
+   ]
+  },
+  {
+   "id": "atof",
+   "names": [
+    "atof",
+    "atoi",
+    "atol"
+   ],
+   "kind": "libc",
+   "summary": "conversion en valeur numérique",
+   "section": "2.3",
+   "page": 57,
+   "headers": [
+    "stdlib.h"
+   ],
+   "prototypes": [
+    {
+     "name": "atof",
+     "declaration": "double atof(const char *str);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne à convertir"
+      }
+     ],
+     "returns": {
+      "type": "double",
+      "success": "valeur flottante convertie",
+      "error": "aucune détection d'erreur",
+      "description": null
+     }
+    },
+    {
+     "name": "atoi",
+     "declaration": "int atoi(const char *str);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne à convertir"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "entier converti",
+      "error": "aucune détection d'erreur",
+      "description": null
+     }
+    },
+    {
+     "name": "atol",
+     "declaration": "long atol(const char *str);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne à convertir"
+      }
+     ],
+     "returns": {
+      "type": "long",
+      "success": "entier long converti",
+      "error": "aucune détection d'erreur",
+      "description": null
+     }
+    }
+   ],
+   "description": "Attention : ces fonctions sont obsolètes car elles ne détectent pas les erreurs comme des nombres mal formés. Si on doit vérifier la syntaxe des nombres, il faut utiliser les fonctions de la famille `strtol` (pour les nombres entiers) ou `strtod` (pour les nombres flottants).\n\nLes fonctions de conversion permettent d'obtenir une valeur numérique en analysant une chaîne de caractères. La fonction inverse est obtenue en utilisant `snprintf`.\n\nLa fonction `atof` traduit la chaîne `str` et en extrait une valeur `double`.\n\nLes fonctions `atoi` et `atol` analysent la chaîne `str` et en extraient respectivement un entier et un entier long.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Obsolètes : aucune détection d'erreur ; utiliser strtol ou strtod."
+   ],
+   "see_also": [
+    "strtol",
+    "strtod",
+    "snprintf"
+   ],
+   "examples": [
+    {
+     "title": "Conversions simples (sans contrôle d'erreur)",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void)\n{\n    printf(\"%d\\n\", atoi(\"123\"));\n    printf(\"%ld\\n\", atol(\"456789\"));\n    printf(\"%g\\n\", atof(\"3.14\"));\n    printf(\"%d\\n\", atoi(\"toto\"));   /* 0, sans signaler d'erreur */\n    return 0;\n}\n",
+     "explanation": "`atoi(\"toto\")` renvoie 0 sans distinguer l'erreur : préférer `strtol`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "atoi",
+    "atof",
+    "atol",
+    "conversion chaîne en nombre",
+    "string to int",
+    "string to number",
+    "obsolète",
+    "parse int",
+    "snprintf"
+   ]
+  },
+  {
+   "id": "strtol",
+   "names": [
+    "strtol",
+    "strtoll"
+   ],
+   "kind": "libc",
+   "summary": "conversion en valeur numérique entière",
+   "section": "2.3",
+   "page": 57,
+   "headers": [
+    "stdlib.h"
+   ],
+   "prototypes": [
+    {
+     "name": "strtol",
+     "declaration": "long strtol(const char *str, char **endp, int base);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne à analyser"
+      },
+      {
+       "name": "endp",
+       "type": "char **",
+       "description": "reçoit l'adresse du premier caractère non reconnu (peut être NULL)"
+      },
+      {
+       "name": "base",
+       "type": "int",
+       "description": "base de numération entre 2 et 36, ou 0 pour détecter le préfixe (0 octal, 0x hexadécimal)"
+      }
+     ],
+     "returns": {
+      "type": "long",
+      "success": "valeur convertie, errno inchangé",
+      "error": "0 avec errno = EINVAL si aucune conversion ; LONG_MIN ou LONG_MAX avec errno = ERANGE en cas de dépassement",
+      "description": null
+     }
+    },
+    {
+     "name": "strtoll",
+     "declaration": "long long strtoll(const char *str, char **endp, int base);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne à analyser"
+      },
+      {
+       "name": "endp",
+       "type": "char **",
+       "description": "reçoit l'adresse du premier caractère non reconnu (peut être NULL)"
+      },
+      {
+       "name": "base",
+       "type": "int",
+       "description": "base de numération entre 2 et 36, ou 0 pour détecter le préfixe"
+      }
+     ],
+     "returns": {
+      "type": "long long",
+      "success": "valeur convertie, errno inchangé",
+      "error": "0 avec errno = EINVAL si aucune conversion ; LLONG_MIN ou LLONG_MAX avec errno = ERANGE en cas de dépassement",
+      "description": null
+     }
+    }
+   ],
+   "description": "Ces fonctions analysent la chaîne de caractères `str` et retournent la valeur trouvée sous forme d'un type `long int` ou `long long int`.\n\nLe paramètre `base` indique la base de numération pour l'analyse, comprise entre 2 et 36. Si cet argument vaut 0, la base est indiquée dans la chaîne par un préfixe suivant la même convention que les nombres en C (`0` pour octal, `0x` pour hexadécimal).\n\nEn fin d'analyse, l'adresse du premier caractère non reconnu est placée dans `endp`. Ceci permet de détecter un nombre invalide (par exemple `5toto`).\n\nEn cas de conversion réussie, la valeur retournée est la valeur convertie et la variable `errno` n'est pas modifiée.\n\nEn cas d'erreur, la valeur retournée est :\n- 0 si aucune conversion n'a pu être effectuée (par exemple `toto`), auquel cas la variable `errno` vaut `EINVAL` ;\n- `LONG_MIN` ou `LONG_MAX` en cas de dépassement des limites d'un `long int` (pour `strtol`), auquel cas la variable `errno` vaut `ERANGE`. Avec `strtoll`, les valeurs de retour sont `LLONG_MIN` ou `LLONG_MAX`.\n\nPour pouvoir détecter ces valeurs, qui peuvent être des valeurs tout à fait normales, il faut remettre `errno` à 0 avant l'appel. Si c'est le cas, le tableau suivant récapitule les différents cas possibles.",
+   "tables": [
+    {
+     "title": "Cas possibles après strtol / strtoll (errno remis à 0 avant l'appel)",
+     "columns": [
+      "errno",
+      "valeur de retour",
+      "**endp",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "0",
+       "peu importe",
+       "la suite normale de la chaîne",
+       "aucune erreur"
+      ],
+      [
+       "EINVAL",
+       "0",
+       "peu importe",
+       "conversion invalide"
+      ],
+      [
+       "ERANGE",
+       "LONG_MIN ou LONG_MAX",
+       "peu importe",
+       "dépassement de limite"
+      ],
+      [
+       "peu importe",
+       "peu importe",
+       "caractère inattendu",
+       "nombre mal terminé"
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [
+    {
+     "name": "EINVAL",
+     "description": "aucune conversion n'a pu être effectuée (valeur retournée : 0)"
+    },
+    {
+     "name": "ERANGE",
+     "description": "dépassement des limites d'un long (LONG_MIN ou LONG_MAX ; LLONG_MIN ou LLONG_MAX pour strtoll)"
+    }
+   ],
+   "notes": [],
+   "see_also": [
+    "atoi",
+    "strtod",
+    "errno"
+   ],
+   "examples": [
+    {
+     "title": "Convertir un argument avec contrôle complet",
+     "code": "#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(int argc, char *argv[])\n{\n    char *fin;\n    long v;\n\n    if (argc != 2) {\n        fprintf(stderr, \"usage : %s nombre\\n\", argv[0]);\n        return 1;\n    }\n    errno = 0;\n    v = strtol(argv[1], &fin, 10);\n    if (errno == ERANGE) {\n        fprintf(stderr, \"dépassement de limite\\n\");\n        return 1;\n    }\n    if (fin == argv[1] || *fin != '\\0') {\n        fprintf(stderr, \"nombre invalide : %s\\n\", argv[1]);\n        return 1;\n    }\n    printf(\"valeur : %ld\\n\", v);\n    return 0;\n}\n",
+     "explanation": "On remet `errno` à 0, puis on teste `ERANGE`, l'absence de conversion et les caractères restants.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "strtol",
+    "strtoll",
+    "conversion",
+    "string to long",
+    "parse integer",
+    "base",
+    "ERANGE",
+    "EINVAL",
+    "LONG_MAX",
+    "endptr",
+    "convertir une chaîne en entier"
+   ]
+  },
+  {
+   "id": "strtod",
+   "names": [
+    "strtod",
+    "strtof",
+    "strtold"
+   ],
+   "kind": "libc",
+   "summary": "conversion en valeur numérique flottante",
+   "section": "2.3",
+   "page": 58,
+   "headers": [
+    "stdlib.h"
+   ],
+   "prototypes": [
+    {
+     "name": "strtod",
+     "declaration": "double strtod(const char *str, char **endp);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne à analyser"
+      },
+      {
+       "name": "endp",
+       "type": "char **",
+       "description": "reçoit l'adresse du premier caractère non reconnu (peut être NULL)"
+      }
+     ],
+     "returns": {
+      "type": "double",
+      "success": "valeur convertie, errno inchangé",
+      "error": "0.0 avec errno = EINVAL si aucune conversion ; +HUGE_VAL ou -HUGE_VAL avec errno = ERANGE en cas de dépassement",
+      "description": null
+     }
+    },
+    {
+     "name": "strtof",
+     "declaration": "float strtof(const char *str, char **endp);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne à analyser"
+      },
+      {
+       "name": "endp",
+       "type": "char **",
+       "description": "reçoit l'adresse du premier caractère non reconnu (peut être NULL)"
+      }
+     ],
+     "returns": {
+      "type": "float",
+      "success": "valeur convertie, errno inchangé",
+      "error": "0.0 avec errno = EINVAL ; +/-HUGE_VALF avec errno = ERANGE",
+      "description": null
+     }
+    },
+    {
+     "name": "strtold",
+     "declaration": "long double strtold(const char *str, char **endp);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne à analyser"
+      },
+      {
+       "name": "endp",
+       "type": "char **",
+       "description": "reçoit l'adresse du premier caractère non reconnu (peut être NULL)"
+      }
+     ],
+     "returns": {
+      "type": "long double",
+      "success": "valeur convertie, errno inchangé",
+      "error": "0.0 avec errno = EINVAL ; +/-HUGE_VALL avec errno = ERANGE",
+      "description": null
+     }
+    }
+   ],
+   "description": "Ces fonctions analysent la chaîne de caractères `str` et retournent la valeur trouvée sous forme d'un type flottant (`double`, `float` ou `long double`).\n\nEn fin d'analyse, l'adresse du premier caractère non reconnu est placée dans `endp`. Ceci permet de détecter un nombre invalide (par exemple `5.0toto`).\n\nEn cas de conversion réussie, la valeur retournée est la valeur convertie et la variable `errno` n'est pas modifiée.\n\nEn cas d'erreur, la valeur retournée est :\n- 0.0 si aucune conversion n'a pu être effectuée (par exemple `toto`), auquel cas la variable `errno` vaut `EINVAL` ;\n- `+HUGE_VAL` ou `-HUGE_VAL` en cas de dépassement des limites d'un `double` (pour `strtod`), auquel cas la variable `errno` vaut `ERANGE`. Avec `strtof`, ces valeurs sont `+/-HUGE_VALF`. Avec `strtold`, ces valeurs sont `+/-HUGE_VALL`.\n\nPour pouvoir détecter ces valeurs, qui peuvent être des valeurs tout à fait normales, il faut remettre `errno` à 0 avant l'appel. Si c'est le cas, le tableau suivant récapitule les différents cas possibles.",
+   "tables": [
+    {
+     "title": "Cas possibles après strtod / strtof / strtold (errno remis à 0 avant l'appel)",
+     "columns": [
+      "errno",
+      "valeur de retour",
+      "**endp",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "0",
+       "peu importe",
+       "la suite normale de la chaîne",
+       "aucune erreur"
+      ],
+      [
+       "EINVAL",
+       "0",
+       "peu importe",
+       "conversion invalide"
+      ],
+      [
+       "ERANGE",
+       "+/-HUGE_VAL",
+       "peu importe",
+       "dépassement de limite"
+      ],
+      [
+       "peu importe",
+       "peu importe",
+       "caractère inattendu",
+       "nombre mal terminé"
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [
+    {
+     "name": "EINVAL",
+     "description": "aucune conversion n'a pu être effectuée (valeur retournée : 0.0)"
+    },
+    {
+     "name": "ERANGE",
+     "description": "dépassement des limites (+/-HUGE_VAL, HUGE_VALF ou HUGE_VALL selon la fonction)"
+    }
+   ],
+   "notes": [],
+   "see_also": [
+    "atof",
+    "strtol",
+    "errno"
+   ],
+   "examples": [
+    {
+     "title": "Convertir un flottant avec contrôle d'erreur",
+     "code": "#include <errno.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(int argc, char *argv[])\n{\n    char *fin;\n    double v;\n\n    if (argc != 2) {\n        fprintf(stderr, \"usage : %s nombre\\n\", argv[0]);\n        return 1;\n    }\n    errno = 0;\n    v = strtod(argv[1], &fin);\n    if (errno == ERANGE) {\n        fprintf(stderr, \"dépassement de limite\\n\");\n        return 1;\n    }\n    if (fin == argv[1] || *fin != '\\0') {\n        fprintf(stderr, \"nombre invalide : %s\\n\", argv[1]);\n        return 1;\n    }\n    printf(\"valeur : %g\\n\", v);\n    return 0;\n}\n",
+     "explanation": "Même démarche que `strtol` : `errno` à 0, puis vérification de `endp`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "strtod",
+    "strtof",
+    "strtold",
+    "string to double",
+    "parse float",
+    "conversion flottant",
+    "HUGE_VAL",
+    "ERANGE",
+    "EINVAL",
+    "endptr"
+   ]
+  },
+  {
+   "id": "isalpha",
+   "names": [
+    "isalpha",
+    "isupper",
+    "islower",
+    "isdigit",
+    "isspace",
+    "ispunct",
+    "isalnum",
+    "isprint",
+    "iscntrl",
+    "isascii"
+   ],
+   "kind": "libc",
+   "summary": "test",
+   "section": "2.3",
+   "page": 58,
+   "headers": [
+    "ctype.h"
+   ],
+   "prototypes": [
+    {
+     "name": "isalpha",
+     "declaration": "int isalpha(int c);",
+     "params": [
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère à tester (valeur d'un unsigned char ou EOF)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "valeur non nulle (vrai) si le caractère vérifie le test",
+      "error": "0 (faux) sinon",
+      "description": null
+     }
+    },
+    {
+     "name": "isupper",
+     "declaration": "int isupper(int c);",
+     "params": [
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère à tester (valeur d'un unsigned char ou EOF)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "valeur non nulle (vrai) si le caractère vérifie le test",
+      "error": "0 (faux) sinon",
+      "description": null
+     }
+    },
+    {
+     "name": "islower",
+     "declaration": "int islower(int c);",
+     "params": [
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère à tester (valeur d'un unsigned char ou EOF)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "valeur non nulle (vrai) si le caractère vérifie le test",
+      "error": "0 (faux) sinon",
+      "description": null
+     }
+    },
+    {
+     "name": "isdigit",
+     "declaration": "int isdigit(int c);",
+     "params": [
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère à tester (valeur d'un unsigned char ou EOF)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "valeur non nulle (vrai) si le caractère vérifie le test",
+      "error": "0 (faux) sinon",
+      "description": null
+     }
+    },
+    {
+     "name": "isspace",
+     "declaration": "int isspace(int c);",
+     "params": [
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère à tester (valeur d'un unsigned char ou EOF)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "valeur non nulle (vrai) si le caractère vérifie le test",
+      "error": "0 (faux) sinon",
+      "description": null
+     }
+    },
+    {
+     "name": "ispunct",
+     "declaration": "int ispunct(int c);",
+     "params": [
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère à tester (valeur d'un unsigned char ou EOF)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "valeur non nulle (vrai) si le caractère vérifie le test",
+      "error": "0 (faux) sinon",
+      "description": null
+     }
+    },
+    {
+     "name": "isalnum",
+     "declaration": "int isalnum(int c);",
+     "params": [
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère à tester (valeur d'un unsigned char ou EOF)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "valeur non nulle (vrai) si le caractère vérifie le test",
+      "error": "0 (faux) sinon",
+      "description": null
+     }
+    },
+    {
+     "name": "isprint",
+     "declaration": "int isprint(int c);",
+     "params": [
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère à tester (valeur d'un unsigned char ou EOF)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "valeur non nulle (vrai) si le caractère vérifie le test",
+      "error": "0 (faux) sinon",
+      "description": null
+     }
+    },
+    {
+     "name": "iscntrl",
+     "declaration": "int iscntrl(int c);",
+     "params": [
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère à tester (valeur d'un unsigned char ou EOF)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "valeur non nulle (vrai) si le caractère vérifie le test",
+      "error": "0 (faux) sinon",
+      "description": null
+     }
+    },
+    {
+     "name": "isascii",
+     "declaration": "int isascii(int c);",
+     "params": [
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère à tester (valeur d'un unsigned char ou EOF)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "valeur non nulle (vrai) si le caractère vérifie le test",
+      "error": "0 (faux) sinon",
+      "description": null
+     }
+    }
+   ],
+   "description": "Ces fonctions testent un caractère et renvoient une valeur vrai ou faux. Elles sont à utiliser de préférence, car elles sont souvent plus rapides que des tests d'intervalle et elles sont indépendantes du jeu de caractères utilisé (ASCII, EBCDIC...).\n\n- La fonction `isalpha` teste si le caractère est une lettre.\n- La fonction `isupper` teste si le caractère est une lettre majuscule.\n- La fonction `islower` teste si le caractère est une lettre minuscule.\n- La fonction `isdigit` teste si le caractère est un chiffre.\n- La fonction `isspace` teste si le caractère est un caractère blanc, c'est-à-dire un espace, une tabulation, un retour chariot, un line feed ou un form feed.\n- La fonction `ispunct` teste si le caractère est un signe de ponctuation, c'est-à-dire ni un caractère de contrôle, ni un caractère alphanumérique.\n- La fonction `isalnum` teste si le caractère est une lettre ou un chiffre.\n- La fonction `isprint` teste si le caractère est imprimable, c'est-à-dire un caractère dont le code dans l'alphabet ASCII est compris entre 33 et 126.\n- La fonction `iscntrl` teste si le caractère est un code de contrôle.\n- La fonction `isascii` teste si le caractère a un code compris entre 0 et 127.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Passer un unsigned char (ou EOF) : une valeur char négative donne un comportement indéfini."
+   ],
+   "see_also": [
+    "toupper",
+    "tolower"
+   ],
+   "examples": [
+    {
+     "title": "Compter les catégories de caractères",
+     "code": "#include <ctype.h>\n#include <stdio.h>\n\nint main(void)\n{\n    const char *s = \"Bonjour, monde 2025 !\";\n    int lettres = 0, chiffres = 0, blancs = 0, ponct = 0;\n\n    for (; *s != '\\0'; s++) {\n        unsigned char c = (unsigned char)*s;\n        if (isalpha(c)) lettres++;\n        else if (isdigit(c)) chiffres++;\n        else if (isspace(c)) blancs++;\n        else if (ispunct(c)) ponct++;\n    }\n    printf(\"lettres=%d chiffres=%d blancs=%d ponctuation=%d\\n\",\n           lettres, chiffres, blancs, ponct);\n    return 0;\n}\n",
+     "explanation": "On convertit en `unsigned char` avant d'appeler les tests pour éviter les valeurs négatives.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "isalpha",
+    "isdigit",
+    "isspace",
+    "isupper",
+    "islower",
+    "ispunct",
+    "isalnum",
+    "isprint",
+    "iscntrl",
+    "isascii",
+    "ctype",
+    "classification de caractères",
+    "character test",
+    "lettre",
+    "chiffre"
+   ]
+  },
+  {
+   "id": "strcat",
+   "names": [
+    "strcat",
+    "strncat"
+   ],
+   "kind": "libc",
+   "summary": "concaténation de chaînes",
+   "section": "2.3",
+   "page": 59,
+   "headers": [
+    "string.h"
+   ],
+   "prototypes": [
+    {
+     "name": "strcat",
+     "declaration": "char *strcat(char *dst, const char *src);",
+     "params": [
+      {
+       "name": "dst",
+       "type": "char *",
+       "description": "chaîne destination (doit contenir assez de place)"
+      },
+      {
+       "name": "src",
+       "type": "const char *",
+       "description": "chaîne à ajouter à la fin de dst"
+      }
+     ],
+     "returns": {
+      "type": "char *",
+      "success": "la chaîne dst",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "strncat",
+     "declaration": "char *strncat(char *dst, const char *src, size_t n);",
+     "params": [
+      {
+       "name": "dst",
+       "type": "char *",
+       "description": "chaîne destination"
+      },
+      {
+       "name": "src",
+       "type": "const char *",
+       "description": "chaîne à ajouter"
+      },
+      {
+       "name": "n",
+       "type": "size_t",
+       "description": "nombre maximal de caractères de src à concaténer"
+      }
+     ],
+     "returns": {
+      "type": "char *",
+      "success": "la chaîne dst",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `strcat` réalise une concaténation de la chaîne `src` à la fin de la chaîne `dst`.\n\nLa fonction `strncat` concatène au plus `n` caractères de `src` dans `dst`.\n\nAttention : ces deux fonctions peuvent être dangereuses. La fonction `strcat` ne vérifie pas le débordement de la chaîne `dst` et ne peut donc être utilisée que s'il est certain que `dst` contient suffisamment de place. La fonction `strncat` quant à elle recopie au plus `n` octets, donc peut ne pas recopier l'octet nul de fin de chaîne et n'indique pas s'il y a eu troncature. À la place de ces deux fonctions, il est suggéré d'utiliser `snprintf` (voir page 52) en vérifiant la valeur retournée.\n\nCes deux fonctions renvoient la chaîne `dst` comme résultat.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "strcat ne vérifie pas le débordement ; strncat ne signale pas la troncature : préférer snprintf."
+   ],
+   "see_also": [
+    "strcpy",
+    "snprintf",
+    "strlen"
+   ],
+   "examples": [
+    {
+     "title": "Concaténer en sécurité avec snprintf",
+     "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    char buf[16] = \"Bon\";\n\n    strncat(buf, \"jour\", sizeof buf - strlen(buf) - 1);\n    printf(\"%s\\n\", buf);\n\n    /* alternative recommandée */\n    char out[16];\n    int r = snprintf(out, sizeof out, \"%s%s\", \"Bon\", \"soir\");\n    if (r < 0 || (size_t)r >= sizeof out) {\n        fprintf(stderr, \"troncature\\n\");\n        return 1;\n    }\n    printf(\"%s\\n\", out);\n    return 0;\n}\n",
+     "explanation": "`snprintf` signale la troncature par sa valeur de retour, contrairement à `strncat`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "strcat",
+    "strncat",
+    "concaténation",
+    "concatenate",
+    "append string",
+    "coller des chaînes",
+    "débordement",
+    "buffer overflow",
+    "snprintf"
+   ]
+  },
+  {
+   "id": "strcmp",
+   "names": [
+    "strcmp",
+    "strncmp"
+   ],
+   "kind": "libc",
+   "summary": "comparaison de chaînes",
+   "section": "2.3",
+   "page": 59,
+   "headers": [
+    "string.h"
+   ],
+   "prototypes": [
+    {
+     "name": "strcmp",
+     "declaration": "int strcmp(const char *str1, const char *str2);",
+     "params": [
+      {
+       "name": "str1",
+       "type": "const char *",
+       "description": "première chaîne"
+      },
+      {
+       "name": "str2",
+       "type": "const char *",
+       "description": "seconde chaîne"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 si les chaînes sont égales ; < 0 si str1 < str2 ; > 0 si str1 > str2",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "strncmp",
+     "declaration": "int strncmp(const char *str1, const char *str2, size_t n);",
+     "params": [
+      {
+       "name": "str1",
+       "type": "const char *",
+       "description": "première chaîne"
+      },
+      {
+       "name": "str2",
+       "type": "const char *",
+       "description": "seconde chaîne"
+      },
+      {
+       "name": "n",
+       "type": "size_t",
+       "description": "nombre maximal de caractères comparés"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0 si égales sur n caractères ; < 0 si str1 < str2 ; > 0 si str1 > str2",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `strcmp` compare les chaînes `str1` et `str2`. La fonction `strncmp` compare au plus les `n` premiers caractères des chaînes `str1` et `str2`.\n\nLe résultat est un entier signifiant :\n- `< 0` : `str1 < str2`\n- `= 0` : `str1 = str2`\n- `> 0` : `str1 > str2`",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "strcpy",
+    "strchr",
+    "memcmp"
+   ],
+   "examples": [
+    {
+     "title": "Comparer des chaînes",
+     "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    const char *a = \"abc\", *b = \"abd\";\n    int r = strcmp(a, b);\n\n    if (r < 0) printf(\"%s < %s\\n\", a, b);\n    else if (r > 0) printf(\"%s > %s\\n\", a, b);\n    else printf(\"%s = %s\\n\", a, b);\n    if (strncmp(a, b, 2) == 0)\n        printf(\"les 2 premiers caractères sont identiques\\n\");\n    return 0;\n}\n",
+     "explanation": "Ne jamais comparer des chaînes avec `==` : on compare les adresses.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "strcmp",
+    "strncmp",
+    "comparer des chaînes",
+    "compare strings",
+    "égalité",
+    "lexicographique",
+    "tri",
+    "qsort"
+   ]
+  },
+  {
+   "id": "strcpy",
+   "names": [
+    "strcpy",
+    "strncpy"
+   ],
+   "kind": "libc",
+   "summary": "copie de chaînes",
+   "section": "2.3",
+   "page": 59,
+   "headers": [
+    "string.h"
+   ],
+   "prototypes": [
+    {
+     "name": "strcpy",
+     "declaration": "char *strcpy(char *dst, const char *src);",
+     "params": [
+      {
+       "name": "dst",
+       "type": "char *",
+       "description": "chaîne destination (doit contenir assez de place)"
+      },
+      {
+       "name": "src",
+       "type": "const char *",
+       "description": "chaîne à copier"
+      }
+     ],
+     "returns": {
+      "type": "char *",
+      "success": "la chaîne dst",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "strncpy",
+     "declaration": "char *strncpy(char *dst, const char *src, size_t n);",
+     "params": [
+      {
+       "name": "dst",
+       "type": "char *",
+       "description": "chaîne destination"
+      },
+      {
+       "name": "src",
+       "type": "const char *",
+       "description": "chaîne à copier"
+      },
+      {
+       "name": "n",
+       "type": "size_t",
+       "description": "nombre maximal de caractères copiés"
+      }
+     ],
+     "returns": {
+      "type": "char *",
+      "success": "la chaîne dst",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "Attention : la fonction `strcpy` peut être dangereuse car elle ne vérifie pas le débordement de la chaîne `dst` fournie en paramètre. Il vaut mieux en général utiliser `strncpy`, sauf s'il est certain que la place dans `dst` est suffisante.\n\nLa fonction `strcpy` copie la chaîne `src` dans la chaîne `dst` (en écrasant l'ancienne valeur de `dst`). La fonction `strncpy` copie au plus `n` caractères.\n\nAttention : ces deux fonctions peuvent être dangereuses. La fonction `strcpy` ne vérifie pas le débordement de la chaîne `dst` et ne peut donc être utilisée que s'il est certain que `dst` contient suffisamment de place. La fonction `strncpy` quant à elle recopie au plus `n` octets, donc peut ne pas recopier l'octet nul de fin de chaîne et n'indique pas s'il y a eu troncature. Il est donc important de savoir si la chaîne `dst` contient suffisamment de place, ou sinon il est préférable d'utiliser la fonction `snprintf` (voir page 52) en vérifiant la valeur retournée.\n\nCes deux fonctions renvoient la chaîne `dst` en résultat.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "strcpy ne vérifie pas le débordement ; strncpy peut omettre l'octet nul final et n'indique pas la troncature : préférer snprintf."
+   ],
+   "see_also": [
+    "strcat",
+    "snprintf",
+    "strdup",
+    "memcpy"
+   ],
+   "examples": [
+    {
+     "title": "Copier une chaîne avec snprintf",
+     "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    char a[8];\n    char b[8];\n\n    strncpy(a, \"abcdefghij\", sizeof a - 1);\n    a[sizeof a - 1] = '\\0';           /* strncpy peut omettre l'octet nul */\n    printf(\"%s\\n\", a);\n\n    int r = snprintf(b, sizeof b, \"%s\", \"abcdefghij\");\n    if (r < 0 || (size_t)r >= sizeof b)\n        fprintf(stderr, \"troncature détectée\\n\");\n    printf(\"%s\\n\", b);\n    return 0;\n}\n",
+     "explanation": "Avec `strncpy` il faut terminer la chaîne soi-même ; `snprintf` termine toujours et permet de détecter la troncature.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "strcpy",
+    "strncpy",
+    "copier une chaîne",
+    "copy string",
+    "débordement",
+    "buffer overflow",
+    "octet nul",
+    "troncature",
+    "snprintf"
+   ]
+  },
+  {
+   "id": "strlen",
+   "names": [
+    "strlen"
+   ],
+   "kind": "libc",
+   "summary": "longueur d’une chaîne",
+   "section": "2.3",
+   "page": 59,
+   "headers": [
+    "string.h"
+   ],
+   "prototypes": [
+    {
+     "name": "strlen",
+     "declaration": "size_t strlen(const char *str);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne terminée par un octet nul"
+      }
+     ],
+     "returns": {
+      "type": "size_t",
+      "success": "longueur de la chaîne (octet nul non compté)",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `strlen` renvoie la longueur de la chaîne.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "strcpy",
+    "strcat",
+    "sizeof"
+   ],
+   "examples": [
+    {
+     "title": "Longueur d'une chaîne",
+     "code": "#include <stdio.h>\n#include <string.h>\n\nint main(int argc, char *argv[])\n{\n    for (int i = 0; i < argc; i++)\n        printf(\"argv[%d] fait %zu caractères\\n\", i, strlen(argv[i]));\n    return 0;\n}\n",
+     "explanation": "`strlen` ne compte pas l'octet nul final.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "strlen",
+    "longueur d'une chaîne",
+    "string length",
+    "taille",
+    "size_t",
+    "octet nul"
+   ]
+  },
+  {
+   "id": "strchr",
+   "names": [
+    "strchr",
+    "strrchr"
+   ],
+   "kind": "libc",
+   "summary": "recherche d’un caractère dans une chaîne",
+   "section": "2.3",
+   "page": 59,
+   "headers": [
+    "string.h"
+   ],
+   "prototypes": [
+    {
+     "name": "strchr",
+     "declaration": "char *strchr(const char *str, int c);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne dans laquelle chercher"
+      },
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère recherché"
+      }
+     ],
+     "returns": {
+      "type": "char *",
+      "success": "pointeur sur la première occurrence de c",
+      "error": "pointeur nul si le caractère n'est pas trouvé",
+      "description": null
+     }
+    },
+    {
+     "name": "strrchr",
+     "declaration": "char *strrchr(const char *str, int c);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne dans laquelle chercher"
+      },
+      {
+       "name": "c",
+       "type": "int",
+       "description": "caractère recherché"
+      }
+     ],
+     "returns": {
+      "type": "char *",
+      "success": "pointeur sur la dernière occurrence de c",
+      "error": "pointeur nul si le caractère n'est pas trouvé",
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `strchr` retourne un pointeur sur la première occurrence (la dernière pour `strrchr`) du caractère `c` dans la chaîne `str`.\n\nCes deux fonctions renvoient un pointeur nul si le caractère n'est pas trouvé.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "strstr",
+    "strlen",
+    "memchr"
+   ],
+   "examples": [
+    {
+     "title": "Extraire l'extension d'un nom de fichier",
+     "code": "#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    const char *nom = \"archive.tar.gz\";\n    const char *premier = strchr(nom, '.');\n    const char *dernier = strrchr(nom, '.');\n\n    if (premier == NULL) {\n        printf(\"pas d'extension\\n\");\n        return 0;\n    }\n    printf(\"à partir du premier point : %s\\n\", premier);\n    printf(\"extension : %s\\n\", dernier + 1);\n    return 0;\n}\n",
+     "explanation": "`strchr` cherche depuis le début, `strrchr` depuis la fin.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "strchr",
+    "strrchr",
+    "chercher un caractère",
+    "find character",
+    "première occurrence",
+    "dernière occurrence",
+    "pointeur nul"
+   ]
+  },
+  {
+   "id": "strdup",
+   "names": [
+    "strdup",
+    "strndup"
+   ],
+   "kind": "libc",
+   "summary": "duplique une chaîne",
+   "section": "2.3",
+   "page": 60,
+   "headers": [
+    "string.h"
+   ],
+   "prototypes": [
+    {
+     "name": "strdup",
+     "declaration": "char *strdup(const char *str);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne à dupliquer"
+      }
+     ],
+     "returns": {
+      "type": "char *",
+      "success": "adresse de la nouvelle chaîne (à libérer avec free)",
+      "error": "NULL en cas d'erreur",
+      "description": null
+     }
+    },
+    {
+     "name": "strndup",
+     "declaration": "char *strndup(const char *str, size_t n);",
+     "params": [
+      {
+       "name": "str",
+       "type": "const char *",
+       "description": "chaîne à dupliquer"
+      },
+      {
+       "name": "n",
+       "type": "size_t",
+       "description": "nombre maximal de caractères copiés"
+      }
+     ],
+     "returns": {
+      "type": "char *",
+      "success": "adresse de la nouvelle chaîne (à libérer avec free)",
+      "error": "NULL en cas d'erreur",
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `strdup` alloue une zone de mémoire avec `malloc` (voir page 56), y duplique la chaîne fournie en argument, et renvoie l'adresse de la zone nouvellement créée. Cette zone devra être libérée avec `free` lorsqu'elle ne sera plus utilisée.\n\nLa fonction `strndup` est similaire, mais copie au plus `n` caractères si la chaîne est plus longue. Même dans ce cas, un octet nul est ajouté à la fin de la nouvelle chaîne (qui occupe donc `n + 1` octets en mémoire).\n\nCes fonctions renvoient l'adresse de la nouvelle chaîne, ou `NULL` en cas d'erreur.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "malloc",
+    "free",
+    "strcpy"
+   ],
+   "examples": [
+    {
+     "title": "Dupliquer une chaîne",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nint main(void)\n{\n    char *a = strdup(\"bonjour le monde\");\n    char *b = strndup(\"bonjour le monde\", 7);\n\n    if (a == NULL || b == NULL) {\n        perror(\"strdup\");\n        free(a);\n        free(b);\n        return 1;\n    }\n    printf(\"%s | %s\\n\", a, b);\n    free(a);\n    free(b);\n    return 0;\n}\n",
+     "explanation": "Les copies sont allouées avec `malloc` : il faut les libérer avec `free`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "strdup",
+    "strndup",
+    "dupliquer une chaîne",
+    "duplicate string",
+    "copie allouée",
+    "malloc",
+    "free"
+   ]
+  },
+  {
+   "id": "ctime",
+   "names": [
+    "ctime"
+   ],
+   "kind": "libc",
+   "summary": "conversion simple de time_t vers une chaîne",
+   "section": "2.4",
+   "page": 60,
+   "headers": [
+    "time.h"
+   ],
+   "prototypes": [
+    {
+     "name": "ctime",
+     "declaration": "char *ctime(const time_t *horloge);",
+     "params": [
+      {
+       "name": "horloge",
+       "type": "const time_t *",
+       "description": "adresse d'une valeur d'horloge telle que renvoyée par time"
+      }
+     ],
+     "returns": {
+      "type": "char *",
+      "success": "chaîne de 26 caractères pointant dans une variable statique interne",
+      "error": "NULL si la date n'est pas représentable",
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `ctime` renvoie une chaîne de 26 caractères (non traduite) ayant la forme suivante :\n\n```\nSun Sep 16 01:03:52 1973\\n\\0\n```\n\nL'argument de `ctime` est la valeur de l'horloge telle que renvoyée par la primitive système `time`. L'adresse renvoyée pointe dans une variable interne (statique) de `ctime`.\n\n```\ntime_t horloge;\n\nhorloge = time(NULL);\nprintf(\"la date courante est : %s\", ctime(&horloge));\n```",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Le résultat pointe dans une variable statique : non réentrant, à copier si nécessaire."
+   ],
+   "see_also": [
+    "time",
+    "asctime",
+    "localtime",
+    "strftime"
+   ],
+   "examples": [
+    {
+     "title": "Afficher la date courante",
+     "code": "#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    time_t horloge = time(NULL);\n\n    if (horloge == (time_t)-1) {\n        perror(\"time\");\n        return 1;\n    }\n    printf(\"la date courante est : %s\", ctime(&horloge));\n    return 0;\n}\n",
+     "explanation": "La chaîne se termine déjà par `\\n`, d'où l'absence de saut de ligne dans le format.",
+     "origin": "pdf"
+    }
+   ],
+   "keywords": [
+    "ctime",
+    "date courante",
+    "current date",
+    "time_t",
+    "chaîne de date",
+    "asctime",
+    "horloge",
+    "statique"
+   ]
+  },
+  {
+   "id": "localtime",
+   "names": [
+    "localtime",
+    "gmtime"
+   ],
+   "kind": "libc",
+   "summary": "décomposition d’une date en éléments simples (struct tm)",
+   "section": "2.4",
+   "page": 60,
+   "headers": [
+    "time.h"
+   ],
+   "prototypes": [
+    {
+     "name": "localtime",
+     "declaration": "struct tm *localtime(const time_t *horloge);",
+     "params": [
+      {
+       "name": "horloge",
+       "type": "const time_t *",
+       "description": "adresse de la date à décomposer"
+      }
+     ],
+     "returns": {
+      "type": "struct tm *",
+      "success": "pointeur sur une structure tm (heure locale, corrigée du fuseau horaire)",
+      "error": "NULL en cas d'erreur",
+      "description": null
+     }
+    },
+    {
+     "name": "gmtime",
+     "declaration": "struct tm *gmtime(const time_t *horloge);",
+     "params": [
+      {
+       "name": "horloge",
+       "type": "const time_t *",
+       "description": "adresse de la date à décomposer"
+      }
+     ],
+     "returns": {
+      "type": "struct tm *",
+      "success": "pointeur sur une structure tm (UTC)",
+      "error": "NULL en cas d'erreur",
+      "description": null
+     }
+    }
+   ],
+   "description": "Les fonctions `localtime` et `gmtime` décomposent une date (au format `time_t`) en éléments simples (heure, minute, jour, mois, etc.) et renvoient un pointeur sur une structure `tm` définie dans `time.h` (voir ci-dessous). La fonction `localtime` corrige l'heure en fonction du fuseau horaire, alors que `gmtime` donne l'heure en « temps universel coordonné » (UTC).",
+   "tables": [],
+   "structs": [
+    {
+     "name": "struct tm",
+     "fields": [
+      {
+       "type": "int",
+       "name": "tm_sec",
+       "description": "secondes [0..60]"
+      },
+      {
+       "type": "int",
+       "name": "tm_min",
+       "description": "minutes [0..59]"
+      },
+      {
+       "type": "int",
+       "name": "tm_hour",
+       "description": "heures [0..23]"
+      },
+      {
+       "type": "int",
+       "name": "tm_mday",
+       "description": "jour dans le mois [1..31]"
+      },
+      {
+       "type": "int",
+       "name": "tm_mon",
+       "description": "mois [0..11]"
+      },
+      {
+       "type": "int",
+       "name": "tm_year",
+       "description": "année (année - 1900)"
+      },
+      {
+       "type": "int",
+       "name": "tm_wday",
+       "description": "jour de la semaine [0..6]"
+      },
+      {
+       "type": "int",
+       "name": "tm_yday",
+       "description": "jour dans l'année [0..365]"
+      },
+      {
+       "type": "int",
+       "name": "tm_isdst",
+       "description": "1 si heure d'été"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [
+    "Le résultat pointe dans une zone statique réutilisée à chaque appel."
+   ],
+   "see_also": [
+    "time",
+    "mktime",
+    "strftime",
+    "timegm"
+   ],
+   "examples": [
+    {
+     "title": "Décomposer la date courante",
+     "code": "#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    time_t horloge = time(NULL);\n    struct tm *tm = localtime(&horloge);\n\n    if (tm == NULL) {\n        perror(\"localtime\");\n        return 1;\n    }\n    printf(\"%02d/%02d/%d %02d:%02d:%02d\\n\", tm->tm_mday, tm->tm_mon + 1,\n           tm->tm_year + 1900, tm->tm_hour, tm->tm_min, tm->tm_sec);\n    return 0;\n}\n",
+     "explanation": "Le mois est dans `[0..11]` et l'année compte depuis 1900.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "localtime",
+    "gmtime",
+    "struct tm",
+    "décomposer une date",
+    "broken-down time",
+    "UTC",
+    "fuseau horaire",
+    "timezone",
+    "tm_year",
+    "tm_mon"
+   ]
+  },
+  {
+   "id": "timegm",
+   "names": [
+    "timegm",
+    "timelocal"
+   ],
+   "kind": "libc",
+   "summary": "inverse de localtime et gmtime",
+   "section": "2.4",
+   "page": 60,
+   "headers": [
+    "time.h"
+   ],
+   "prototypes": [
+    {
+     "name": "timelocal",
+     "declaration": "time_t timelocal(struct tm *tm);",
+     "params": [
+      {
+       "name": "tm",
+       "type": "struct tm *",
+       "description": "date décomposée (heure locale)"
+      }
+     ],
+     "returns": {
+      "type": "time_t",
+      "success": "date au format time_t",
+      "error": "-1 converti en time_t",
+      "description": null
+     }
+    },
+    {
+     "name": "timegm",
+     "declaration": "time_t timegm(struct tm *tm);",
+     "params": [
+      {
+       "name": "tm",
+       "type": "struct tm *",
+       "description": "date décomposée (UTC)"
+      }
+     ],
+     "returns": {
+      "type": "time_t",
+      "success": "date au format time_t",
+      "error": "-1 converti en time_t",
+      "description": null
+     }
+    }
+   ],
+   "description": "Les fonctions `timelocal` et `timegm` font l'inverse de `localtime` et `gmtime` : elles prennent une date décomposée au format `struct tm` (voir `localtime`, page 60) et la convertissent dans le format `time_t`.\n\nEn cas d'erreur, ces fonctions renvoient la valeur -1 convertie en type `time_t`.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "timelocal et timegm ne sont pas dans POSIX (extensions BSD/GNU) ; mktime est l'équivalent portable de timelocal."
+   ],
+   "see_also": [
+    "localtime",
+    "gmtime",
+    "mktime"
+   ],
+   "examples": [
+    {
+     "title": "Reconstruire un time_t depuis une date UTC",
+     "code": "#define _DEFAULT_SOURCE\n#include <stdio.h>\n#include <string.h>\n#include <time.h>\n\nint main(void)\n{\n    struct tm tm;\n    time_t t;\n\n    memset(&tm, 0, sizeof tm);\n    tm.tm_year = 2025 - 1900;\n    tm.tm_mon = 0;          /* janvier */\n    tm.tm_mday = 15;\n    tm.tm_hour = 12;\n    t = timegm(&tm);\n    if (t == (time_t)-1) {\n        fprintf(stderr, \"conversion impossible\\n\");\n        return 1;\n    }\n    printf(\"secondes depuis l'Epoch : %ld\\n\", (long)t);\n    return 0;\n}\n",
+     "explanation": "`timegm` interprète la structure comme de l'UTC ; `timelocal` (ou `mktime`) comme de l'heure locale.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "timegm",
+    "timelocal",
+    "mktime",
+    "struct tm vers time_t",
+    "convert date to timestamp",
+    "epoch",
+    "UTC"
+   ]
+  },
+  {
+   "id": "asctime",
+   "names": [
+    "asctime"
+   ],
+   "kind": "libc",
+   "summary": "conversion de struct tm vers une chaîne",
+   "section": "2.4",
+   "page": 61,
+   "headers": [
+    "time.h"
+   ],
+   "prototypes": [
+    {
+     "name": "asctime",
+     "declaration": "char *asctime(const struct tm *tm);",
+     "params": [
+      {
+       "name": "tm",
+       "type": "const struct tm *",
+       "description": "date décomposée, par exemple renvoyée par localtime"
+      }
+     ],
+     "returns": {
+      "type": "char *",
+      "success": "chaîne de 26 caractères (variable statique interne)",
+      "error": "NULL en cas d'erreur",
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `asctime` traduit une structure `tm` (telle que retournée par la fonction `localtime` par exemple) en une chaîne de 26 caractères, de manière analogue à `ctime`.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Le résultat pointe dans une zone statique ; préférer strftime pour un format maîtrisé."
+   ],
+   "see_also": [
+    "ctime",
+    "localtime",
+    "strftime"
+   ],
+   "examples": [
+    {
+     "title": "Afficher une date décomposée",
+     "code": "#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    time_t horloge = time(NULL);\n    struct tm *tm = localtime(&horloge);\n\n    if (tm == NULL) {\n        perror(\"localtime\");\n        return 1;\n    }\n    printf(\"%s\", asctime(tm));\n    return 0;\n}\n",
+     "explanation": "`asctime` fait pour une `struct tm` ce que `ctime` fait pour un `time_t`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "asctime",
+    "struct tm vers chaîne",
+    "date en texte",
+    "convert tm to string",
+    "ctime",
+    "26 caractères"
+   ]
+  },
+  {
+   "id": "strftime",
+   "names": [
+    "strftime"
+   ],
+   "kind": "libc",
+   "summary": "conversion d’une date en une chaîne de caractères",
+   "section": "2.4",
+   "page": 61,
+   "headers": [
+    "time.h"
+   ],
+   "prototypes": [
+    {
+     "name": "strftime",
+     "declaration": "size_t strftime(char *s, size_t max, const char *format, const struct tm *tm);",
+     "params": [
+      {
+       "name": "s",
+       "type": "char *",
+       "description": "chaîne résultat"
+      },
+      {
+       "name": "max",
+       "type": "size_t",
+       "description": "taille de s en octets"
+      },
+      {
+       "name": "format",
+       "type": "const char *",
+       "description": "format contenant des caractères simples et des conversions commençant par %"
+      },
+      {
+       "name": "tm",
+       "type": "const struct tm *",
+       "description": "date décomposée à convertir"
+      }
+     ],
+     "returns": {
+      "type": "size_t",
+      "success": "nombre d'octets placés dans s (octet nul non compris)",
+      "error": "0 si la conversion n'est pas possible (format invalide ou pas assez de place)",
+      "description": null
+     }
+    }
+   ],
+   "description": "Cette fonction convertit une date fournie sous forme d'une structure `tm` (voir `localtime`, page 60) en une chaîne de caractères `s` (de taille `max` octets), suivant les conversions indiquées par `format`. Comme avec `printf`, le format est une chaîne de caractères qui contient deux sortes d'objets : les caractères simples, qui sont affichés normalement, et les formats de conversion commençant par un caractère `%`, régis par la syntaxe suivante (les éléments entre crochets sont optionnels) :\n\n```\n% [0] [+] [<nombre>] [EO] conversion%\n```\n\n- le caractère `0` indique que le caractère « 0 » doit être utilisé pour atteindre le nombre de caractères minimum spécifié ;\n- le caractère `+` indique comme précédemment que le caractère « 0 » doit être utilisé pour atteindre le nombre de caractères minimum spécifié, mais également que si le nombre converti dépasse la limite (4 pour une année, ou 2 pour une année dans le siècle), un « + » ou un « - » doit être ajouté suivant la valeur ;\n- vient ensuite le nombre de caractères minimum de la valeur convertie, un ajout de « 0 » ou d'espaces étant effectué si la valeur ne remplit pas ce nombre de caractères ;\n- un argument optionnel « E » ou « O » permet de requérir une représentation alternative de la valeur convertie (dépendant de la localisation) ;\n- enfin, le dernier caractère indique la conversion demandée, parmi lesquelles celles du tableau ci-dessous.\n\nPar exemple, pour afficher la date et l'heure courante, on peut utiliser :\n\n```\ntime_t horloge;\nstruct tm *tm;\nchar date[256];\nsize_t n;\n\nhorloge = time(NULL);\ntm = localtime(&horloge);\nn = strftime(date, sizeof date, \"Aujourd'hui : %d/%m/%Y %T\", tm);\nif (n > 0)\n    printf(\"%s\\n\", date);\n```\n\nLa valeur de retour correspond au nombre d'octets (non compris l'octet nul terminal) placés dans la chaîne résultat, ou 0 si la conversion n'est pas possible (format invalide ou pas assez de place).",
+   "tables": [
+    {
+     "title": "Conversions principales de strftime",
+     "columns": [
+      "Conversion",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "a",
+       "jour de la semaine (abrégé)"
+      ],
+      [
+       "A",
+       "jour de la semaine (complet)"
+      ],
+      [
+       "b",
+       "mois (abrégé)"
+      ],
+      [
+       "B",
+       "mois (complet)"
+      ],
+      [
+       "c",
+       "date et heure"
+      ],
+      [
+       "d",
+       "jour du mois [01..31] (sur 2 chiffres)"
+      ],
+      [
+       "H",
+       "heure [00..23] (sur 2 chiffres)"
+      ],
+      [
+       "m",
+       "mois [01..12] (sur 2 chiffres)"
+      ],
+      [
+       "M",
+       "minute [00..59] (sur 2 chiffres)"
+      ],
+      [
+       "S",
+       "seconde [00..60] (sur 2 chiffres)"
+      ],
+      [
+       "T",
+       "équivalent à %H:%M:%S"
+      ],
+      [
+       "Y",
+       "année (sur 4 chiffres)"
+      ],
+      [
+       "%",
+       "affichage d'un caractère %"
+      ]
+     ]
+    }
+   ],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "localtime",
+    "strptime",
+    "ctime",
+    "time"
+   ],
+   "examples": [
+    {
+     "title": "Afficher la date et l'heure courantes",
+     "code": "#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    time_t horloge;\n    struct tm *tm;\n    char date[256];\n    size_t n;\n\n    horloge = time(NULL);\n    tm = localtime(&horloge);\n    if (tm == NULL) {\n        perror(\"localtime\");\n        return 1;\n    }\n    n = strftime(date, sizeof date, \"Aujourd'hui : %d/%m/%Y %T\", tm);\n    if (n > 0)\n        printf(\"%s\\n\", date);\n    return 0;\n}\n",
+     "explanation": "Exemple du PDF rendu complet : `%d/%m/%Y` pour la date, `%T` pour l'heure.",
+     "origin": "pdf"
+    }
+   ],
+   "keywords": [
+    "strftime",
+    "formater une date",
+    "format date",
+    "date to string",
+    "%Y",
+    "%m",
+    "%d",
+    "%H",
+    "%T",
+    "struct tm",
+    "locale"
+   ]
+  },
+  {
+   "id": "strptime",
+   "names": [
+    "strptime"
+   ],
+   "kind": "libc",
+   "summary": "conversion d’une chaîne de caractères en une date",
+   "section": "2.4",
+   "page": 62,
+   "headers": [
+    "time.h"
+   ],
+   "prototypes": [
+    {
+     "name": "strptime",
+     "declaration": "char *strptime(const char *chaine, const char *format, struct tm *tm);",
+     "params": [
+      {
+       "name": "chaine",
+       "type": "const char *",
+       "description": "chaîne contenant la date à analyser"
+      },
+      {
+       "name": "format",
+       "type": "const char *",
+       "description": "format attendu (voir strftime)"
+      },
+      {
+       "name": "tm",
+       "type": "struct tm *",
+       "description": "structure remplie avec la date convertie"
+      }
+     ],
+     "returns": {
+      "type": "char *",
+      "success": "pointeur vers le caractère suivant la date convertie dans chaine",
+      "error": "pointeur nul si la conversion échoue",
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `strptime` convertit une date (telle que saisie par l'utilisateur) de la chaîne de caractères `chaine` vers une date représentée par la structure `tm` (voir définition de la fonction `localtime`, page 60), suivant le format indiqué (voir `strftime` pour les principaux formats).\n\nSi la conversion réussit, la fonction renvoie un pointeur vers le caractère suivant la date convertie (dans `chaine`). Sinon, elle renvoie un pointeur nul.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "strftime",
+    "mktime",
+    "localtime"
+   ],
+   "examples": [
+    {
+     "title": "Lire une date saisie",
+     "code": "#define _XOPEN_SOURCE 700\n#include <stdio.h>\n#include <string.h>\n#include <time.h>\n\nint main(void)\n{\n    struct tm tm;\n    const char *saisie = \"25/12/2025 18:30\";\n    char *fin;\n\n    memset(&tm, 0, sizeof tm);\n    fin = strptime(saisie, \"%d/%m/%Y %H:%M\", &tm);\n    if (fin == NULL) {\n        fprintf(stderr, \"date invalide : %s\\n\", saisie);\n        return 1;\n    }\n    printf(\"jour %d mois %d année %d à %02d:%02d\\n\", tm.tm_mday,\n           tm.tm_mon + 1, tm.tm_year + 1900, tm.tm_hour, tm.tm_min);\n    return 0;\n}\n",
+     "explanation": "`strptime` est l'inverse de `strftime` ; on met la structure à zéro avant.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "strptime",
+    "analyser une date",
+    "parse date",
+    "string to struct tm",
+    "date saisie",
+    "format de date"
+   ]
+  },
+  {
+   "id": "getaddrinfo",
+   "names": [
+    "getaddrinfo",
+    "gai_strerror",
+    "freeaddrinfo"
+   ],
+   "kind": "libc",
+   "summary": "informations nécessaires pour un dialogue IPv4 ou IPv6",
+   "section": "2.5",
+   "page": 62,
+   "headers": [
+    "sys/socket.h",
+    "netdb.h"
+   ],
+   "prototypes": [
+    {
+     "name": "getaddrinfo",
+     "declaration": "int getaddrinfo(const char *nom, const char *service, const struct addrinfo *indic, struct addrinfo **res0);",
+     "params": [
+      {
+       "name": "nom",
+       "type": "const char *",
+       "description": "nom de machine ou adresse IP ; NULL pour un serveur"
+      },
+      {
+       "name": "service",
+       "type": "const char *",
+       "description": "nom de service ou numéro de port"
+      },
+      {
+       "name": "indic",
+       "type": "const struct addrinfo *",
+       "description": "indications sur le type de recherche (ai_flags, ai_family, ai_socktype)"
+      },
+      {
+       "name": "res0",
+       "type": "struct addrinfo **",
+       "description": "reçoit la tête de la liste de résultats"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0",
+      "error": "code d'erreur non nul, convertible avec gai_strerror",
+      "description": null
+     }
+    },
+    {
+     "name": "gai_strerror",
+     "declaration": "const char *gai_strerror(int code);",
+     "params": [
+      {
+       "name": "code",
+       "type": "int",
+       "description": "code d'erreur renvoyé par getaddrinfo"
+      }
+     ],
+     "returns": {
+      "type": "const char *",
+      "success": "chaîne décrivant l'erreur",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "freeaddrinfo",
+     "declaration": "void freeaddrinfo(struct addrinfo *ai);",
+     "params": [
+      {
+       "name": "ai",
+       "type": "struct addrinfo *",
+       "description": "liste renvoyée par getaddrinfo (res0)"
+      }
+     ],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `getaddrinfo` recherche les informations nécessaires (adresses IPv4 et/ou IPv6, numéro de port) pour initier un dialogue à travers le réseau.\n\nDans le cas d'un client, `getaddrinfo` est utilisée pour identifier le service distant (nom de machine ou adresse IP, port TCP ou UDP). Cette fonction renvoie plusieurs résultats (une machine peut avoir plusieurs adresses IPv4 et/ou IPv6), via une liste dont la tête sera pointée en retour par `res0`, destinés à être utilisés avec les primitives `socket` et `connect` (pour TCP) ou `sendto` (pour UDP).\n\nDans le cas d'un serveur, `getaddrinfo` est utilisée pour identifier un service (port TCP ou UDP). Le nom fourni doit être `NULL` dans ce cas. Cette fonction renvoie plusieurs résultats (par exemple un pour IPv4 et un pour IPv6), via une liste dont la tête sera pointée en retour par `res0`. Ces résultats sont destinés à être utilisés avec les primitives `socket` et `bind` (pour TCP) ou `recvfrom` (pour UDP). En présence de plusieurs sockets, le serveur devra utiliser `select` pour attendre les connexions (via `accept`) en parallèle.\n\nLa structure `addrinfo` contient les champs décrits ci-dessous.\n\nLe paramètre `indic` fournit des indications sur le type de recherche demandée :\n- si le bit `AI_PASSIVE` est positionné dans `ai_flags`, `getaddrinfo` fournit des résultats pour un serveur ;\n- le champ `ai_family` est utilisé pour restreindre les adresses à IPv4 (`PF_INET`) ou IPv6 (`PF_INET6`) seulement, ou pour autoriser les deux (`PF_UNSPEC`) ;\n- le champ `ai_socktype` est utilisé pour spécifier si la communication est basée sur une connexion fiable (`SOCK_STREAM`, soit TCP) ou sur le mode datagramme (`SOCK_DGRAM`, soit UDP).\n\nLa fonction `getaddrinfo` renvoie 0 en cas de réussite. Dans le cas d'une erreur, un code est renvoyé qui peut être converti en chaîne de caractères avec la fonction `gai_strerror`.\n\nLa fonction `freeaddrinfo` désalloue la liste retournée par `getaddrinfo` (paramètre `res0`).",
+   "tables": [],
+   "structs": [
+    {
+     "name": "struct addrinfo",
+     "fields": [
+      {
+       "type": "int",
+       "name": "ai_flags",
+       "description": "flags pour le paramètre indic"
+      },
+      {
+       "type": "int",
+       "name": "ai_family",
+       "description": "famille de protocoles pour socket()"
+      },
+      {
+       "type": "int",
+       "name": "ai_socktype",
+       "description": "type de socket (SOCK_STREAM ou SOCK_DGRAM)"
+      },
+      {
+       "type": "int",
+       "name": "ai_protocol",
+       "description": "protocole TCP, UDP, etc. trouvé"
+      },
+      {
+       "type": "socklen_t",
+       "name": "ai_addrlen",
+       "description": "taille de l'adresse trouvée"
+      },
+      {
+       "type": "struct sockaddr *",
+       "name": "ai_addr",
+       "description": "adresse trouvée"
+      },
+      {
+       "type": "char *",
+       "name": "ai_canonname",
+       "description": "nom canonique trouvé"
+      },
+      {
+       "type": "struct addrinfo *",
+       "name": "ai_next",
+       "description": "suivant dans la liste"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "socket",
+    "connect",
+    "bind",
+    "getnameinfo",
+    "select",
+    "accept"
+   ],
+   "examples": [
+    {
+     "title": "Résoudre un serveur et se connecter en TCP",
+     "code": "#include <netdb.h>\n#include <stdio.h>\n#include <string.h>\n#include <sys/socket.h>\n#include <sys/types.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    struct addrinfo indic, *res0, *res;\n    int s = -1, code;\n\n    if (argc != 3) {\n        fprintf(stderr, \"usage : %s machine service\\n\", argv[0]);\n        return 1;\n    }\n    memset(&indic, 0, sizeof indic);\n    indic.ai_family = PF_UNSPEC;\n    indic.ai_socktype = SOCK_STREAM;\n    code = getaddrinfo(argv[1], argv[2], &indic, &res0);\n    if (code != 0) {\n        fprintf(stderr, \"getaddrinfo : %s\\n\", gai_strerror(code));\n        return 1;\n    }\n    for (res = res0; res != NULL; res = res->ai_next) {\n        s = socket(res->ai_family, res->ai_socktype, res->ai_protocol);\n        if (s == -1)\n            continue;\n        if (connect(s, res->ai_addr, res->ai_addrlen) == 0)\n            break;\n        close(s);\n        s = -1;\n    }\n    freeaddrinfo(res0);\n    if (s == -1) {\n        fprintf(stderr, \"connexion impossible\\n\");\n        return 1;\n    }\n    printf(\"connecté\\n\");\n    close(s);\n    return 0;\n}\n",
+     "explanation": "On essaie chaque résultat de la liste jusqu'à ce qu'une connexion réussisse, puis on libère la liste.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Préparer l'adresse d'écoute d'un serveur",
+     "code": "#include <netdb.h>\n#include <stdio.h>\n#include <string.h>\n#include <sys/socket.h>\n#include <sys/types.h>\n#include <unistd.h>\n\nint main(void)\n{\n    struct addrinfo indic, *res0, *res;\n    int s = -1, code;\n\n    memset(&indic, 0, sizeof indic);\n    indic.ai_flags = AI_PASSIVE;        /* serveur */\n    indic.ai_family = PF_UNSPEC;\n    indic.ai_socktype = SOCK_STREAM;\n    code = getaddrinfo(NULL, \"8080\", &indic, &res0);   /* nom = NULL */\n    if (code != 0) {\n        fprintf(stderr, \"getaddrinfo : %s\\n\", gai_strerror(code));\n        return 1;\n    }\n    for (res = res0; res != NULL; res = res->ai_next) {\n        s = socket(res->ai_family, res->ai_socktype, res->ai_protocol);\n        if (s == -1)\n            continue;\n        if (bind(s, res->ai_addr, res->ai_addrlen) == 0)\n            break;\n        close(s);\n        s = -1;\n    }\n    freeaddrinfo(res0);\n    if (s == -1) {\n        perror(\"bind\");\n        return 1;\n    }\n    printf(\"socket prête à écouter (listen/accept)\\n\");\n    close(s);\n    return 0;\n}\n",
+     "explanation": "Avec `AI_PASSIVE` et un nom `NULL`, on obtient des adresses utilisables avec `bind`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "getaddrinfo",
+    "gai_strerror",
+    "freeaddrinfo",
+    "résolution de nom",
+    "DNS",
+    "IPv4",
+    "IPv6",
+    "addrinfo",
+    "AI_PASSIVE",
+    "SOCK_STREAM",
+    "client",
+    "serveur",
+    "socket"
+   ]
+  },
+  {
+   "id": "getnameinfo",
+   "names": [
+    "getnameinfo"
+   ],
+   "kind": "libc",
+   "summary": "traduit une adresse IPv4 ou IPv6 en nom",
+   "section": "2.5",
+   "page": 63,
+   "headers": [
+    "sys/socket.h",
+    "netdb.h"
+   ],
+   "prototypes": [
+    {
+     "name": "getnameinfo",
+     "declaration": "int getnameinfo(const struct sockaddr *adr, socklen_t longadr, char *nom, size_t longnom, char *service, socklen_t longserv, int flags);",
+     "params": [
+      {
+       "name": "adr",
+       "type": "const struct sockaddr *",
+       "description": "adresse à convertir"
+      },
+      {
+       "name": "longadr",
+       "type": "socklen_t",
+       "description": "taille de adr"
+      },
+      {
+       "name": "nom",
+       "type": "char *",
+       "description": "reçoit le nom de machine"
+      },
+      {
+       "name": "longnom",
+       "type": "size_t",
+       "description": "taille du tampon nom"
+      },
+      {
+       "name": "service",
+       "type": "char *",
+       "description": "reçoit le nom de service (s'il est trouvé dans /etc/services)"
+      },
+      {
+       "name": "longserv",
+       "type": "socklen_t",
+       "description": "taille du tampon service"
+      },
+      {
+       "name": "flags",
+       "type": "int",
+       "description": "combinaison de NI_NOFQDN, NI_NUMERICHOST, NI_NAMEREQD, NI_DGRAM"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "0",
+      "error": "code d'erreur non nul, convertible avec gai_strerror",
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `getnameinfo` convertit une structure `sockaddr` (paramètre `adr`) en un nom de machine et un nom de service (s'il est trouvé dans `/etc/services`).\n\nLes bits du paramètre `flags` modifient la manière dont la conversion est effectuée :\n- le bit `NI_NOFQDN` indique que le nom retourné ne doit pas être pleinement qualifié (i.e. sans le domaine) ;\n- le bit `NI_NUMERICHOST` indique que le nom retourné doit être sous forme numérique (comme avec un appel à `inet_ntop`) sans recherche dans le DNS ;\n- le bit `NI_NAMREQD` indique que la recherche DNS doit forcément retourner un nom. Si aucun nom n'existe pour l'adresse contenue dans le paramètre `sa`, une erreur est retournée ;\n- le bit `NI_DGRAM` indique que le service doit être recherché en UDP (et non en TCP par défaut).\n\nLa valeur renvoyée est 0 en cas de réussite. Dans le cas contraire, un code d'erreur est renvoyé qui peut être converti en chaîne de caractères avec la fonction `gai_strerror`.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "getaddrinfo",
+    "gai_strerror",
+    "inet_ntop"
+   ],
+   "examples": [
+    {
+     "title": "Afficher l'adresse numérique d'un résultat de getaddrinfo",
+     "code": "#include <netdb.h>\n#include <stdio.h>\n#include <string.h>\n#include <sys/socket.h>\n#include <sys/types.h>\n\nint main(void)\n{\n    struct addrinfo indic, *res0;\n    char hote[NI_MAXHOST], serv[NI_MAXSERV];\n    int code;\n\n    memset(&indic, 0, sizeof indic);\n    indic.ai_family = PF_UNSPEC;\n    indic.ai_socktype = SOCK_STREAM;\n    code = getaddrinfo(\"localhost\", \"http\", &indic, &res0);\n    if (code != 0) {\n        fprintf(stderr, \"getaddrinfo : %s\\n\", gai_strerror(code));\n        return 1;\n    }\n    code = getnameinfo(res0->ai_addr, res0->ai_addrlen, hote, sizeof hote,\n                       serv, sizeof serv, NI_NUMERICHOST | NI_NUMERICSERV);\n    if (code != 0)\n        fprintf(stderr, \"getnameinfo : %s\\n\", gai_strerror(code));\n    else\n        printf(\"%s port %s\\n\", hote, serv);\n    freeaddrinfo(res0);\n    return 0;\n}\n",
+     "explanation": "`NI_NUMERICHOST` évite toute requête DNS inverse.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "getnameinfo",
+    "adresse en nom",
+    "reverse DNS",
+    "résolution inverse",
+    "sockaddr",
+    "NI_NUMERICHOST",
+    "NI_NAMEREQD",
+    "NI_NOFQDN",
+    "NI_DGRAM",
+    "/etc/services"
+   ]
+  },
+  {
+   "id": "gethostbyname",
+   "names": [
+    "gethostbyname",
+    "gethostbyaddr",
+    "endhostent"
+   ],
+   "kind": "libc",
+   "summary": "obtention de l’adresse IPv4",
+   "section": "2.5",
+   "page": 63,
+   "headers": [
+    "sys/socket.h",
+    "netinet/in.h",
+    "netdb.h"
+   ],
+   "prototypes": [
+    {
+     "name": "gethostbyname",
+     "declaration": "struct hostent *gethostbyname(const char *nom);",
+     "params": [
+      {
+       "name": "nom",
+       "type": "const char *",
+       "description": "nom de la machine"
+      }
+     ],
+     "returns": {
+      "type": "struct hostent *",
+      "success": "pointeur sur une structure hostent",
+      "error": "NULL si le nom requis n'existe pas",
+      "description": null
+     }
+    },
+    {
+     "name": "gethostbyaddr",
+     "declaration": "struct hostent *gethostbyaddr(const void *adresse, socklen_t longueur, int type);",
+     "params": [
+      {
+       "name": "adresse",
+       "type": "const void *",
+       "description": "adresse de la machine (struct in_addr)"
+      },
+      {
+       "name": "longueur",
+       "type": "socklen_t",
+       "description": "longueur de l'adresse en octets"
+      },
+      {
+       "name": "type",
+       "type": "int",
+       "description": "type d'adresse, toujours AF_INET"
+      }
+     ],
+     "returns": {
+      "type": "struct hostent *",
+      "success": "pointeur sur une structure hostent",
+      "error": "NULL si l'adresse requise n'est pas trouvée",
+      "description": null
+     }
+    },
+    {
+     "name": "endhostent",
+     "declaration": "void endhostent(void);",
+     "params": [],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": "Le PDF indique int ; la déclaration moderne retourne void."
+     }
+    }
+   ],
+   "description": "Attention : ces fonctions sont obsolètes car elles ne gèrent que des adresses IPv4. Il faut utiliser `getaddrinfo` et `getnameinfo` à la place.\n\nLa fonction `gethostbyname` ouvre le fichier `/etc/hosts` ou accède au serveur de noms (système de nommage DNS), selon la configuration, et obtient la ou les adresses de la machine de nom `nom`. Le résultat est placé dans une structure `hostent` (voir ci-dessous).\n\nLes tableaux pointés par `h_aliases` et `h_addr_list` sont terminés par une case nulle pour signaler la fin. Si le nom requis n'existe pas, la valeur `NULL` est retournée.\n\nLa fonction `gethostbyaddr` ouvre le fichier `/etc/hosts` ou accède au serveur de noms (système de nommage DNS), selon la configuration, et obtient le nom de la machine d'adresse `adresse` (la longueur de l'adresse est `longueur` octets et le type d'adresse `type` est toujours `AF_INET`). Le résultat est placé dans une structure `hostent`. Si l'adresse requise n'est pas trouvée, la valeur `NULL` est retournée.\n\nLa fonction `endhostent` ferme le fichier `/etc/hosts` ou clôt la connexion avec le serveur de noms s'il est configuré.",
+   "tables": [],
+   "structs": [
+    {
+     "name": "struct hostent",
+     "fields": [
+      {
+       "type": "char *",
+       "name": "h_name",
+       "description": "nom de la machine"
+      },
+      {
+       "type": "char **",
+       "name": "h_aliases",
+       "description": "accès aux aliases par h_aliases[i]"
+      },
+      {
+       "type": "int",
+       "name": "h_addrtype",
+       "description": "toujours AF_INET"
+      },
+      {
+       "type": "int",
+       "name": "h_length",
+       "description": "longueur de l'adresse en octets"
+      },
+      {
+       "type": "char **",
+       "name": "h_addr_list",
+       "description": "accès aux adresses par h_addr_list[i]"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [
+    "Obsolètes (IPv4 seulement) : utiliser getaddrinfo et getnameinfo.",
+    "La macro h_addr est définie comme h_addr_list[0] (accès facile à la première adresse)."
+   ],
+   "see_also": [
+    "getaddrinfo",
+    "getnameinfo",
+    "inet_ntoa"
+   ],
+   "examples": [
+    {
+     "title": "Résoudre un nom en adresse IPv4 (obsolète)",
+     "code": "#include <arpa/inet.h>\n#include <netdb.h>\n#include <netinet/in.h>\n#include <stdio.h>\n#include <string.h>\n#include <sys/socket.h>\n\nint main(int argc, char *argv[])\n{\n    struct hostent *h;\n    struct in_addr a;\n\n    if (argc != 2) {\n        fprintf(stderr, \"usage : %s machine\\n\", argv[0]);\n        return 1;\n    }\n    h = gethostbyname(argv[1]);\n    if (h == NULL) {\n        fprintf(stderr, \"%s : machine inconnue\\n\", argv[1]);\n        return 1;\n    }\n    memcpy(&a, h->h_addr_list[0], sizeof a);\n    printf(\"%s -> %s\\n\", h->h_name, inet_ntoa(a));\n    endhostent();\n    return 0;\n}\n",
+     "explanation": "Fonctionne encore mais IPv4 seulement : préférer `getaddrinfo`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "gethostbyname",
+    "gethostbyaddr",
+    "endhostent",
+    "hostent",
+    "/etc/hosts",
+    "DNS",
+    "résolution de nom",
+    "obsolète",
+    "IPv4",
+    "h_addr_list"
+   ]
+  },
+  {
+   "id": "getnetbyname",
+   "names": [
+    "getnetbyname",
+    "getnetbyaddr",
+    "endnetent"
+   ],
+   "kind": "libc",
+   "summary": "lecture de /etc/networks",
+   "section": "2.5",
+   "page": 63,
+   "headers": [
+    "sys/socket.h",
+    "netdb.h"
+   ],
+   "prototypes": [
+    {
+     "name": "getnetbyname",
+     "declaration": "struct netent *getnetbyname(const char *nom);",
+     "params": [
+      {
+       "name": "nom",
+       "type": "const char *",
+       "description": "nom du réseau"
+      }
+     ],
+     "returns": {
+      "type": "struct netent *",
+      "success": "pointeur sur une structure netent",
+      "error": "NULL si non trouvé",
+      "description": null
+     }
+    },
+    {
+     "name": "getnetbyaddr",
+     "declaration": "struct netent *getnetbyaddr(uint32_t reseau, int type);",
+     "params": [
+      {
+       "name": "reseau",
+       "type": "uint32_t",
+       "description": "numéro de réseau"
+      },
+      {
+       "name": "type",
+       "type": "int",
+       "description": "type d'adresse, constante AF_INET"
+      }
+     ],
+     "returns": {
+      "type": "struct netent *",
+      "success": "pointeur sur une structure netent",
+      "error": "NULL si le numéro de réseau n'est pas trouvé",
+      "description": null
+     }
+    },
+    {
+     "name": "endnetent",
+     "declaration": "void endnetent(void);",
+     "params": [],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": "Le PDF indique int ; la déclaration moderne retourne void."
+     }
+    }
+   ],
+   "description": "Attention : ces fonctions sont obsolètes car elles ne gèrent que des adresses IPv4.\n\nLa fonction `getnetbyname` ouvre le fichier `/etc/networks` et obtient le numéro du réseau de nom `nom`. Le résultat est placé dans une structure `netent` (voir ci-dessous).\n\nLa fonction `getnetbyaddr` ouvre le fichier `/etc/networks` et obtient le nom du réseau de numéro `reseau` (le type d'adresse `type` doit être la constante `AF_INET`). Le résultat est placé dans une structure `netent`. Si le numéro de réseau demandé n'est pas trouvé, la valeur `NULL` est retournée.\n\nLa fonction `endnetent` ferme le fichier `/etc/networks`.",
+   "tables": [],
+   "structs": [
+    {
+     "name": "struct netent",
+     "fields": [
+      {
+       "type": "char *",
+       "name": "n_name",
+       "description": "nom officiel du réseau"
+      },
+      {
+       "type": "char **",
+       "name": "n_aliases",
+       "description": "accès aux aliases par n_aliases[i]"
+      },
+      {
+       "type": "int",
+       "name": "n_addrtype",
+       "description": "toujours AF_INET"
+      },
+      {
+       "type": "uint32_t",
+       "name": "n_net",
+       "description": "numéro de réseau"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [
+    "Obsolètes : adresses IPv4 uniquement.",
+    "Dans le PDF, le champ n_net est écrit « uint32_t long » (coquille) ; le type est uint32_t."
+   ],
+   "see_also": [
+    "getprotobyname",
+    "getservbyname",
+    "gethostbyname"
+   ],
+   "examples": [
+    {
+     "title": "Chercher un réseau par son nom",
+     "code": "#include <netdb.h>\n#include <stdio.h>\n#include <stdint.h>\n#include <sys/socket.h>\n\nint main(int argc, char *argv[])\n{\n    struct netent *n;\n\n    if (argc != 2) {\n        fprintf(stderr, \"usage : %s reseau\\n\", argv[0]);\n        return 1;\n    }\n    n = getnetbyname(argv[1]);\n    if (n == NULL) {\n        fprintf(stderr, \"%s : réseau inconnu\\n\", argv[1]);\n        return 1;\n    }\n    printf(\"%s : numéro %lu\\n\", n->n_name, (unsigned long)n->n_net);\n    endnetent();\n    return 0;\n}\n",
+     "explanation": "Lit `/etc/networks` ; IPv4 uniquement.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "getnetbyname",
+    "getnetbyaddr",
+    "endnetent",
+    "netent",
+    "/etc/networks",
+    "numéro de réseau",
+    "network name",
+    "obsolète"
+   ]
+  },
+  {
+   "id": "getprotobyname",
+   "names": [
+    "getprotobyname",
+    "getprotobynumber",
+    "endprotoent"
+   ],
+   "kind": "libc",
+   "summary": "lecture de /etc/protocols",
+   "section": "2.5",
+   "page": 64,
+   "headers": [
+    "netdb.h"
+   ],
+   "prototypes": [
+    {
+     "name": "getprotobyname",
+     "declaration": "struct protoent *getprotobyname(const char *nom);",
+     "params": [
+      {
+       "name": "nom",
+       "type": "const char *",
+       "description": "nom du protocole"
+      }
+     ],
+     "returns": {
+      "type": "struct protoent *",
+      "success": "pointeur sur une structure protoent",
+      "error": "NULL si non trouvé",
+      "description": null
+     }
+    },
+    {
+     "name": "getprotobynumber",
+     "declaration": "struct protoent *getprotobynumber(int proto);",
+     "params": [
+      {
+       "name": "proto",
+       "type": "int",
+       "description": "numéro du protocole"
+      }
+     ],
+     "returns": {
+      "type": "struct protoent *",
+      "success": "pointeur sur une structure protoent",
+      "error": "NULL si le numéro demandé n'est pas trouvé",
+      "description": null
+     }
+    },
+    {
+     "name": "endprotoent",
+     "declaration": "void endprotoent(void);",
+     "params": [],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": "Le PDF indique int ; la déclaration moderne retourne void."
+     }
+    }
+   ],
+   "description": "La fonction `getprotobyname` ouvre le fichier `/etc/protocols` et obtient le numéro du protocole de nom `nom`. Le résultat est placé dans une structure `protoent` (voir ci-dessous).\n\nLa fonction `getprotobynumber` ouvre le fichier `/etc/protocols` et obtient le nom du protocole de numéro `proto`. Le résultat est placé dans une structure `protoent`. Si le numéro demandé n'est pas trouvé, la valeur `NULL` est retournée.\n\nLa fonction `endprotoent` ferme le fichier `/etc/protocols`.",
+   "tables": [],
+   "structs": [
+    {
+     "name": "struct protoent",
+     "fields": [
+      {
+       "type": "char *",
+       "name": "p_name",
+       "description": "nom officiel du protocole"
+      },
+      {
+       "type": "char **",
+       "name": "p_aliases",
+       "description": "accès aux aliases par p_aliases[i]"
+      },
+      {
+       "type": "int",
+       "name": "p_proto",
+       "description": "numéro de protocole"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "getservbyname",
+    "getnetbyname",
+    "getaddrinfo"
+   ],
+   "examples": [
+    {
+     "title": "Numéro du protocole TCP",
+     "code": "#include <netdb.h>\n#include <stdio.h>\n\nint main(void)\n{\n    struct protoent *p = getprotobyname(\"tcp\");\n\n    if (p == NULL) {\n        fprintf(stderr, \"protocole inconnu\\n\");\n        return 1;\n    }\n    printf(\"%s a le numéro %d\\n\", p->p_name, p->p_proto);\n    p = getprotobynumber(17);\n    if (p != NULL)\n        printf(\"le protocole 17 est %s\\n\", p->p_name);\n    endprotoent();\n    return 0;\n}\n",
+     "explanation": "Lit `/etc/protocols`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "getprotobyname",
+    "getprotobynumber",
+    "endprotoent",
+    "protoent",
+    "/etc/protocols",
+    "numéro de protocole",
+    "tcp",
+    "udp"
+   ]
+  },
+  {
+   "id": "getservbyname",
+   "names": [
+    "getservbyname",
+    "getservbyport",
+    "endservent"
+   ],
+   "kind": "libc",
+   "summary": "lecture de /etc/services",
+   "section": "2.5",
+   "page": 64,
+   "headers": [
+    "netdb.h"
+   ],
+   "prototypes": [
+    {
+     "name": "getservbyname",
+     "declaration": "struct servent *getservbyname(const char *nom, const char *proto);",
+     "params": [
+      {
+       "name": "nom",
+       "type": "const char *",
+       "description": "nom du service"
+      },
+      {
+       "name": "proto",
+       "type": "const char *",
+       "description": "protocole (\"tcp\", \"udp\", ou NULL)"
+      }
+     ],
+     "returns": {
+      "type": "struct servent *",
+      "success": "pointeur sur une structure servent",
+      "error": "NULL si non trouvé",
+      "description": null
+     }
+    },
+    {
+     "name": "getservbyport",
+     "declaration": "struct servent *getservbyport(int port, const char *proto);",
+     "params": [
+      {
+       "name": "port",
+       "type": "int",
+       "description": "numéro de port, en format réseau (htons)"
+      },
+      {
+       "name": "proto",
+       "type": "const char *",
+       "description": "protocole (\"tcp\", \"udp\", ou NULL)"
+      }
+     ],
+     "returns": {
+      "type": "struct servent *",
+      "success": "pointeur sur une structure servent",
+      "error": "NULL si le numéro de port demandé n'est pas trouvé",
+      "description": null
+     }
+    },
+    {
+     "name": "endservent",
+     "declaration": "void endservent(void);",
+     "params": [],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": "Le PDF indique int ; la déclaration moderne retourne void."
+     }
+    }
+   ],
+   "description": "La fonction `getservbyname` ouvre le fichier `/etc/services` et obtient le numéro de port du service de nom `nom` pour le protocole `proto`. Le résultat est placé dans une structure `servent` (voir ci-dessous).\n\nLa fonction `getservbyport` ouvre le fichier `/etc/services` et obtient le nom du service de numéro de port `port`. Le résultat est placé dans une structure `servent`. Si le numéro de port demandé n'est pas trouvé, la valeur `NULL` est retournée.\n\nLa fonction `endservent` ferme le fichier `/etc/services`.",
+   "tables": [],
+   "structs": [
+    {
+     "name": "struct servent",
+     "fields": [
+      {
+       "type": "char *",
+       "name": "s_name",
+       "description": "nom officiel du service"
+      },
+      {
+       "type": "char **",
+       "name": "s_aliases",
+       "description": "accès aux aliases par s_aliases[i]"
+      },
+      {
+       "type": "int",
+       "name": "s_port",
+       "description": "numéro de port du service"
+      },
+      {
+       "type": "char *",
+       "name": "s_proto",
+       "description": "protocole à utiliser"
+      }
+     ]
+    }
+   ],
+   "errors": [],
+   "notes": [
+    "s_port et le paramètre port de getservbyport sont en ordre d'octets réseau (voir htons/ntohs)."
+   ],
+   "see_also": [
+    "getprotobyname",
+    "getaddrinfo",
+    "htons"
+   ],
+   "examples": [
+    {
+     "title": "Port du service http",
+     "code": "#include <arpa/inet.h>\n#include <netdb.h>\n#include <stdio.h>\n\nint main(void)\n{\n    struct servent *s = getservbyname(\"http\", \"tcp\");\n\n    if (s == NULL) {\n        fprintf(stderr, \"service inconnu\\n\");\n        return 1;\n    }\n    printf(\"%s : port %d/%s\\n\", s->s_name, ntohs(s->s_port), s->s_proto);\n    endservent();\n    return 0;\n}\n",
+     "explanation": "`s_port` est en ordre réseau : on le convertit avec `ntohs`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "getservbyname",
+    "getservbyport",
+    "endservent",
+    "servent",
+    "/etc/services",
+    "numéro de port",
+    "port number",
+    "service",
+    "tcp",
+    "udp"
+   ]
+  },
+  {
+   "id": "htonl",
+   "names": [
+    "htonl",
+    "htons",
+    "ntohl",
+    "ntohs"
+   ],
+   "kind": "libc",
+   "summary": "conversions",
+   "section": "2.5",
+   "page": 64,
+   "headers": [
+    "arpa/inet.h"
+   ],
+   "prototypes": [
+    {
+     "name": "htonl",
+     "declaration": "uint32_t htonl(uint32_t l);",
+     "params": [
+      {
+       "name": "l",
+       "type": "uint32_t",
+       "description": "entier 32 bits au format host"
+      }
+     ],
+     "returns": {
+      "type": "uint32_t",
+      "success": "valeur au format network",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "htons",
+     "declaration": "uint16_t htons(uint16_t s);",
+     "params": [
+      {
+       "name": "s",
+       "type": "uint16_t",
+       "description": "entier 16 bits au format host"
+      }
+     ],
+     "returns": {
+      "type": "uint16_t",
+      "success": "valeur au format network",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "ntohl",
+     "declaration": "uint32_t ntohl(uint32_t l);",
+     "params": [
+      {
+       "name": "l",
+       "type": "uint32_t",
+       "description": "entier 32 bits au format network"
+      }
+     ],
+     "returns": {
+      "type": "uint32_t",
+      "success": "valeur au format host",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "ntohs",
+     "declaration": "uint16_t ntohs(uint16_t s);",
+     "params": [
+      {
+       "name": "s",
+       "type": "uint16_t",
+       "description": "entier 16 bits au format network"
+      }
+     ],
+     "returns": {
+      "type": "uint16_t",
+      "success": "valeur au format host",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "Ces fonctions convertissent des nombres de 16 ou 32 bits de format host (suivant le type de processeur) en format network (bit le plus significatif en premier) et réciproquement. Ces routines sont fréquemment utilisées avec les fonctions `gethost*` et `getserv*` pour écrire des programmes portables.\n\nLorsque les formats host et network sont équivalents, ces fonctions (ou macros) sont toujours définies, mais elles renvoient leur argument tel quel.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "getservbyname",
+    "gethostbyname",
+    "bind"
+   ],
+   "examples": [
+    {
+     "title": "Convertir un port et une adresse",
+     "code": "#include <arpa/inet.h>\n#include <stdint.h>\n#include <stdio.h>\n\nint main(void)\n{\n    uint16_t port = 8080;\n    uint32_t adr = 0x7f000001;     /* 127.0.0.1 */\n    uint16_t reseau_port = htons(port);\n    uint32_t reseau_adr = htonl(adr);\n\n    printf(\"port : %u -> 0x%04x -> %u\\n\", port, reseau_port, ntohs(reseau_port));\n    printf(\"adr : 0x%08x -> 0x%08x -> 0x%08x\\n\", adr, reseau_adr, ntohl(reseau_adr));\n    return 0;\n}\n",
+     "explanation": "`h` = host, `n` = network, `s` = short (16 bits), `l` = long (32 bits).",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "htonl",
+    "htons",
+    "ntohl",
+    "ntohs",
+    "ordre des octets",
+    "byte order",
+    "endianness",
+    "big endian",
+    "little endian",
+    "host to network",
+    "format réseau"
+   ]
+  },
+  {
+   "id": "inet_ntop",
+   "names": [
+    "inet_ntop",
+    "inet_pton"
+   ],
+   "kind": "libc",
+   "summary": "conversion d’adresse IPv4 ou IPv6",
+   "section": "2.5",
+   "page": 65,
+   "headers": [
+    "arpa/inet.h"
+   ],
+   "prototypes": [
+    {
+     "name": "inet_ntop",
+     "declaration": "const char *inet_ntop(int famille, const void *src, char *dst, socklen_t max);",
+     "params": [
+      {
+       "name": "famille",
+       "type": "int",
+       "description": "AF_INET ou AF_INET6"
+      },
+      {
+       "name": "src",
+       "type": "const void *",
+       "description": "adresse au format réseau (typiquement l'adresse d'une structure in_addr ou in6_addr)"
+      },
+      {
+       "name": "dst",
+       "type": "char *",
+       "description": "tampon recevant la chaîne"
+      },
+      {
+       "name": "max",
+       "type": "socklen_t",
+       "description": "taille maximale du tampon (ex : INET_ADDRSTRLEN ou INET6_ADDRSTRLEN)"
+      }
+     ],
+     "returns": {
+      "type": "const char *",
+      "success": "pointeur vers la chaîne dst",
+      "error": "pointeur nul, errno indique la raison",
+      "description": null
+     }
+    },
+    {
+     "name": "inet_pton",
+     "declaration": "int inet_pton(int famille, const char *src, void *dst);",
+     "params": [
+      {
+       "name": "famille",
+       "type": "int",
+       "description": "AF_INET ou AF_INET6"
+      },
+      {
+       "name": "src",
+       "type": "const char *",
+       "description": "adresse au format présentation (chaîne)"
+      },
+      {
+       "name": "dst",
+       "type": "void *",
+       "description": "reçoit l'adresse au format réseau (typiquement l'adresse d'une structure in_addr ou in6_addr)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "1 si la conversion a réussi",
+      "error": "0 si src n'est pas une adresse valide, -1 si la famille n'est pas gérée (errno positionné)",
+      "description": null
+     }
+    }
+   ],
+   "description": "La fonction `inet_ntop` convertit, dans la famille indiquée par le paramètre `famille` (soit `AF_INET` ou `AF_INET6`) une adresse du format « réseau » (indiquée par le paramètre `src`, typiquement l'adresse d'une structure `in_addr` ou `in_addr6`) vers le format « présentation », c'est-à-dire sous forme d'une chaîne de caractères. Celle-ci est placée à l'adresse indiquée par le paramètre `dst` et la taille maximum (ex : `INET_ADDRSTRLEN` ou `INET6_ADDRSTRLEN`) est indiquée par le paramètre `max`. Cette fonction renvoie le pointeur nul en cas d'erreur (auquel cas la variable `errno` indique la raison de l'erreur), ou le pointeur vers la chaîne `dst` en cas de réussite.\n\nLa fonction `inet_pton` convertit une adresse numérique fournie en format « présentation » (chaîne de caractères indiquée par le paramètre `src`) vers le format « réseau », placée à l'adresse indiquée par le paramètre `dst` (typiquement l'adresse d'une structure `in_addr` ou `in_addr6`). Le paramètre `famille` vaut `AF_INET` ou `AF_INET6`.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Le PDF cite « in_addr6 » ; la structure s'appelle in6_addr."
+   ],
+   "see_also": [
+    "inet_addr",
+    "getnameinfo",
+    "getaddrinfo"
+   ],
+   "examples": [
+    {
+     "title": "Aller-retour texte / binaire pour IPv4 et IPv6",
+     "code": "#include <arpa/inet.h>\n#include <netinet/in.h>\n#include <stdio.h>\n#include <sys/socket.h>\n\nint main(void)\n{\n    struct in_addr a4;\n    struct in6_addr a6;\n    char txt[INET6_ADDRSTRLEN];\n\n    if (inet_pton(AF_INET, \"192.168.1.10\", &a4) != 1) {\n        fprintf(stderr, \"adresse IPv4 invalide\\n\");\n        return 1;\n    }\n    if (inet_pton(AF_INET6, \"::1\", &a6) != 1) {\n        fprintf(stderr, \"adresse IPv6 invalide\\n\");\n        return 1;\n    }\n    if (inet_ntop(AF_INET, &a4, txt, sizeof txt) == NULL) {\n        perror(\"inet_ntop\");\n        return 1;\n    }\n    printf(\"IPv4 : %s\\n\", txt);\n    if (inet_ntop(AF_INET6, &a6, txt, sizeof txt) == NULL) {\n        perror(\"inet_ntop\");\n        return 1;\n    }\n    printf(\"IPv6 : %s\\n\", txt);\n    return 0;\n}\n",
+     "explanation": "`inet_pton` : texte vers binaire ; `inet_ntop` : binaire vers texte. Version moderne et IPv6 de `inet_addr`/`inet_ntoa`.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "inet_ntop",
+    "inet_pton",
+    "adresse IP",
+    "IP address",
+    "présentation",
+    "réseau",
+    "IPv4",
+    "IPv6",
+    "in_addr",
+    "in6_addr",
+    "INET_ADDRSTRLEN",
+    "INET6_ADDRSTRLEN"
+   ]
+  },
+  {
+   "id": "inet_addr",
+   "names": [
+    "inet_addr",
+    "inet_network",
+    "inet_makeaddr",
+    "inet_lnaof",
+    "inet_netof"
+   ],
+   "kind": "libc",
+   "summary": "manipulation d’adresses",
+   "section": "2.5",
+   "page": 65,
+   "headers": [
+    "arpa/inet.h"
+   ],
+   "prototypes": [
+    {
+     "name": "inet_addr",
+     "declaration": "in_addr_t inet_addr(const char *chaine);",
+     "params": [
+      {
+       "name": "chaine",
+       "type": "const char *",
+       "description": "adresse IPv4 en notation pointée (ex : 127.0.0.1)"
+      }
+     ],
+     "returns": {
+      "type": "in_addr_t",
+      "success": "adresse au format network",
+      "error": "INADDR_NONE (-1) si la chaîne est invalide",
+      "description": null
+     }
+    },
+    {
+     "name": "inet_network",
+     "declaration": "in_addr_t inet_network(const char *chaine);",
+     "params": [
+      {
+       "name": "chaine",
+       "type": "const char *",
+       "description": "numéro de réseau IPv4 en notation pointée"
+      }
+     ],
+     "returns": {
+      "type": "in_addr_t",
+      "success": "numéro de réseau au format host",
+      "error": "-1 si la chaîne est invalide",
+      "description": null
+     }
+    },
+    {
+     "name": "inet_ntoa",
+     "declaration": "char *inet_ntoa(struct in_addr in);",
+     "params": [
+      {
+       "name": "in",
+       "type": "struct in_addr",
+       "description": "adresse IPv4 au format network"
+      }
+     ],
+     "returns": {
+      "type": "char *",
+      "success": "chaîne en notation pointée (zone statique)",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "inet_makeaddr",
+     "declaration": "struct in_addr inet_makeaddr(in_addr_t net, in_addr_t lna);",
+     "params": [
+      {
+       "name": "net",
+       "type": "in_addr_t",
+       "description": "numéro de réseau"
+      },
+      {
+       "name": "lna",
+       "type": "in_addr_t",
+       "description": "numéro de machine dans le réseau"
+      }
+     ],
+     "returns": {
+      "type": "struct in_addr",
+      "success": "adresse IPv4 construite, au format network",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "inet_lnaof",
+     "declaration": "in_addr_t inet_lnaof(struct in_addr in);",
+     "params": [
+      {
+       "name": "in",
+       "type": "struct in_addr",
+       "description": "adresse IPv4"
+      }
+     ],
+     "returns": {
+      "type": "in_addr_t",
+      "success": "partie « numéro de machine dans le réseau »",
+      "error": null,
+      "description": null
+     }
+    },
+    {
+     "name": "inet_netof",
+     "declaration": "in_addr_t inet_netof(struct in_addr in);",
+     "params": [
+      {
+       "name": "in",
+       "type": "struct in_addr",
+       "description": "adresse IPv4"
+      }
+     ],
+     "returns": {
+      "type": "in_addr_t",
+      "success": "partie « numéro de réseau »",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "Attention : ces fonctions sont obsolètes car elles ne gèrent que des adresses IPv4. Il faut utiliser `inet_ntop` et `inet_pton` à la place.\n\nLes fonctions `inet_addr` et `inet_network` prennent en entrée une spécification d'adresse ou de réseau IPv4 sous la forme de nombres séparés par des points (par exemple : `127.0.0.1`), et renvoient des nombres utilisables dans des structures `in_addr`. Par exemple :\n\n```\nstruct in_addr a;\na.s_addr = inet_addr(\"127.0.0.1\");\n```\n\nLa fonction `inet_ntoa` fait la conversion inverse.\n\nLa fonction `inet_makeaddr` construit, à partir du numéro de réseau `net` et du numéro de machine dans le réseau `lna`, l'adresse IPv4 de la machine correspondante. Cette adresse est retournée dans le format network.\n\nLes fonctions `inet_lnaof` et `inet_netof` décomposent respectivement, à partir d'une adresse IPv4 `in`, l'adresse en partie « numéro de machine dans le réseau » et en partie « numéro de réseau ».",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [
+    "Obsolètes (IPv4 seulement) : utiliser inet_ntop et inet_pton.",
+    "inet_addr renvoie INADDR_NONE (-1) en cas d'erreur, ce qui est aussi 255.255.255.255."
+   ],
+   "see_also": [
+    "inet_ntop",
+    "inet_pton",
+    "htonl"
+   ],
+   "examples": [
+    {
+     "title": "Convertir une adresse IPv4",
+     "code": "#include <arpa/inet.h>\n#include <netinet/in.h>\n#include <stdio.h>\n\nint main(void)\n{\n    struct in_addr a;\n\n    a.s_addr = inet_addr(\"127.0.0.1\");\n    if (a.s_addr == INADDR_NONE) {\n        fprintf(stderr, \"adresse invalide\\n\");\n        return 1;\n    }\n    printf(\"adresse : %s\\n\", inet_ntoa(a));\n    return 0;\n}\n",
+     "explanation": "Exemple du PDF complété par `inet_ntoa` ; en code neuf, utiliser `inet_pton`/`inet_ntop`.",
+     "origin": "pdf"
+    }
+   ],
+   "keywords": [
+    "inet_addr",
+    "inet_ntoa",
+    "inet_network",
+    "inet_makeaddr",
+    "inet_lnaof",
+    "inet_netof",
+    "adresse IPv4",
+    "notation pointée",
+    "dotted decimal",
+    "in_addr",
+    "obsolète"
+   ]
+  },
+  {
+   "id": "openlog",
+   "names": [
+    "openlog",
+    "syslog",
+    "closelog",
+    "setlogmask"
+   ],
+   "kind": "libc",
+   "summary": "messages système",
+   "section": "2.5",
+   "page": 65,
+   "headers": [
+    "syslog.h"
+   ],
+   "prototypes": [
+    {
+     "name": "openlog",
+     "declaration": "void openlog(const char *nom, int options, int categorie);",
+     "params": [
+      {
+       "name": "nom",
+       "type": "const char *",
+       "description": "identifie le programme émetteur dans le log (habituellement le nom du programme)"
+      },
+      {
+       "name": "options",
+       "type": "int",
+       "description": "combinaison d'options, ex : LOG_PID, LOG_CONS"
+      },
+      {
+       "name": "categorie",
+       "type": "int",
+       "description": "catégorie par défaut de tous les messages émis avec syslog"
+      }
+     ],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": "Le PDF indique int ; la déclaration moderne retourne void."
+     }
+    },
+    {
+     "name": "syslog",
+     "declaration": "void syslog(int prio, const char *format, ...);",
+     "params": [
+      {
+       "name": "prio",
+       "type": "int",
+       "description": "priorité du message (ex : LOG_ERR, LOG_INFO)"
+      },
+      {
+       "name": "format",
+       "type": "const char *",
+       "description": "format à la printf ; %m est remplacé par le texte de errno"
+      },
+      {
+       "name": "...",
+       "type": "...",
+       "description": "arguments du format"
+      }
+     ],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": "Le PDF indique int ; la déclaration moderne retourne void."
+     }
+    },
+    {
+     "name": "closelog",
+     "declaration": "void closelog(void);",
+     "params": [],
+     "returns": {
+      "type": "void",
+      "success": "rien",
+      "error": null,
+      "description": "Le PDF indique int ; la déclaration moderne retourne void."
+     }
+    },
+    {
+     "name": "setlogmask",
+     "declaration": "int setlogmask(int masque);",
+     "params": [
+      {
+       "name": "masque",
+       "type": "int",
+       "description": "masque des priorités à prendre en compte (voir LOG_MASK, LOG_UPTO)"
+      }
+     ],
+     "returns": {
+      "type": "int",
+      "success": "ancien masque",
+      "error": null,
+      "description": null
+     }
+    }
+   ],
+   "description": "Ces fonctions permettent de simplifier l'écriture des messages des démons (pas forcément liés aux sockets) via le démon `syslogd`. Chaque démon choisit une catégorie et, pour chaque message, une priorité. Le fichier `syslog.h` contient la liste des catégories et priorités utilisables (le PDF écrit « openlog.h »).\n\nLa fonction `openlog` initialise l'accès à `syslogd`. Le `nom` est une chaîne de caractères qui sert à identifier le programme émetteur des messages dans le log. C'est habituellement le nom du programme. Les `options` permettent notamment d'inscrire avec chaque message le numéro du processus émetteur (option `LOG_PID`), ou alors d'inscrire les messages sur la console du système si `syslogd` ne fonctionne pas (option `LOG_CONS`). La `categorie` correspond à la catégorie par défaut de tous les messages émis avec `syslog`.\n\nLa fonction `syslog` fonctionne de manière similaire à `printf`. Elle écrit le `format` avec tous ses arguments. Les caractères `%m` sont remplacés par le texte correspondant à `errno` s'il y en a un. Le paramètre `prio` (priorité) est la priorité du message.\n\nLa fonction `closelog` clôt l'accès à `syslogd`.\n\nLa fonction `setlogmask` permet de spécifier les priorités qui doivent être prises en compte par `syslog`. Il est ainsi possible de rejeter automatiquement un ou plusieurs niveaux de priorité.",
+   "tables": [],
+   "structs": [],
+   "errors": [],
+   "notes": [],
+   "see_also": [
+    "printf",
+    "perror",
+    "strerror"
+   ],
+   "examples": [
+    {
+     "title": "Journaliser depuis un démon",
+     "code": "#include <stdio.h>\n#include <syslog.h>\n\nint main(void)\n{\n    openlog(\"mondemon\", LOG_PID | LOG_CONS, LOG_DAEMON);\n    setlogmask(LOG_UPTO(LOG_NOTICE));          /* ignore LOG_INFO et LOG_DEBUG */\n    syslog(LOG_NOTICE, \"démarrage du démon\");\n    syslog(LOG_DEBUG, \"ce message est rejeté par le masque\");\n    FILE *f = fopen(\"/fichier/inexistant\", \"r\");\n    if (f == NULL)\n        syslog(LOG_ERR, \"ouverture impossible : %m\");\n    closelog();\n    return 0;\n}\n",
+     "explanation": "`%m` insère le message d'erreur de `errno` ; `setlogmask` filtre les priorités.",
+     "origin": "ajout"
+    }
+   ],
+   "keywords": [
+    "openlog",
+    "syslog",
+    "closelog",
+    "setlogmask",
+    "journal",
+    "log",
+    "syslogd",
+    "démon",
+    "daemon",
+    "LOG_PID",
+    "LOG_CONS",
+    "LOG_ERR",
+    "priorité",
+    "journalisation"
+   ]
+  }
+ ]
+}

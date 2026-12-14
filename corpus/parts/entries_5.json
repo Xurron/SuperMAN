@@ -1,0 +1,4489 @@
+{
+  "entries": [
+    {
+      "id": "ftok",
+      "names": [
+        "ftok"
+      ],
+      "kind": "libc",
+      "summary": "création d’une clef pour les IPC System V",
+      "section": "2.6",
+      "page": 66,
+      "headers": [
+        "sys/ipc.h"
+      ],
+      "prototypes": [
+        {
+          "name": "ftok",
+          "declaration": "key_t ftok(const char *fichier, int id);",
+          "params": [
+            {
+              "name": "fichier",
+              "type": "const char *",
+              "description": "nom d’un fichier existant et accessible"
+            },
+            {
+              "name": "id",
+              "type": "int",
+              "description": "numéro (projet) distinguant plusieurs clefs construites à partir du même fichier"
+            }
+          ],
+          "returns": {
+            "type": "key_t",
+            "success": "la clef IPC construite",
+            "error": "((key_t)-1) si le fichier n’est pas accessible",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `ftok` construit une clef adaptée aux primitives (`msgget`, `semget` et `shmget`) à partir d’un nom de fichier et d’un numéro `id`.\n\nSi le fichier n’est pas accessible, la valeur -1 (ou plus exactement `((key_t)-1)`) est retournée.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "msgget",
+        "semget",
+        "shmget"
+      ],
+      "examples": [
+        {
+          "title": "Construire une clef et créer un segment de mémoire partagée",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <sys/ipc.h>\n#include <sys/shm.h>\n\nint main(void)\n{\n    key_t clef = ftok(\"/tmp\", 'A');\n    if (clef == (key_t)-1) {\n        perror(\"ftok\");\n        return 1;\n    }\n    int shmid = shmget(clef, 4096, IPC_CREAT | 0600);\n    if (shmid == -1) {\n        perror(\"shmget\");\n        return 1;\n    }\n    printf(\"clef = 0x%x, identifiant du segment = %d\\n\", (unsigned)clef, shmid);\n    shmctl(shmid, IPC_RMID, NULL);\n    return 0;\n}\n",
+          "explanation": "La clef dérivée du fichier et du numéro est passée à `shmget` ; le segment est supprimé en fin de programme.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "ftok",
+        "clef",
+        "clé",
+        "key",
+        "IPC",
+        "System V",
+        "msgget",
+        "semget",
+        "shmget",
+        "key_t",
+        "file to key"
+      ]
+    },
+    {
+      "id": "getcwd",
+      "names": [
+        "getcwd"
+      ],
+      "kind": "libc",
+      "summary": "répertoire courant",
+      "section": "2.6",
+      "page": 66,
+      "headers": [
+        "unistd.h"
+      ],
+      "prototypes": [
+        {
+          "name": "getcwd",
+          "declaration": "char *getcwd(char *buffer, size_t taille);",
+          "params": [
+            {
+              "name": "buffer",
+              "type": "char *",
+              "description": "tableau de caractères déclaré par l’appelant, qui reçoit le chemin"
+            },
+            {
+              "name": "taille",
+              "type": "size_t",
+              "description": "nombre maximal de caractères que getcwd peut placer dans le tableau"
+            }
+          ],
+          "returns": {
+            "type": "char *",
+            "success": "l’adresse du premier caractère du tableau",
+            "error": "NULL si le tableau n’est pas assez grand ou en cas d’erreur (errno positionné)",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `getcwd` calcule le chemin du répertoire courant et le place dans le tableau de caractères (déclaré par l’appelant). La fonction `getcwd` n’essayera pas de placer plus de `taille` caractères dans ce tableau.\n\nLa valeur retournée est l’adresse du premier caractère du tableau, ou `NULL` s’il n’est pas assez grand ou s’il y a eu une erreur.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "chdir"
+      ],
+      "examples": [
+        {
+          "title": "Afficher le répertoire courant",
+          "code": "#include <limits.h>\n#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    char chemin[PATH_MAX];\n\n    if (getcwd(chemin, sizeof chemin) == NULL) {\n        perror(\"getcwd\");\n        return 1;\n    }\n    printf(\"Répertoire courant : %s\\n\", chemin);\n    return 0;\n}\n",
+          "explanation": "Le tableau est dimensionné avec `PATH_MAX` ; `NULL` signale un tableau trop petit (ERANGE) ou une autre erreur.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "getcwd",
+        "répertoire courant",
+        "current directory",
+        "working directory",
+        "pwd",
+        "chemin",
+        "path",
+        "PATH_MAX",
+        "cwd"
+      ]
+    },
+    {
+      "id": "getenv",
+      "names": [
+        "getenv"
+      ],
+      "kind": "libc",
+      "summary": "valeur d’une variable shell",
+      "section": "2.6",
+      "page": 66,
+      "headers": [
+        "stdlib.h"
+      ],
+      "prototypes": [
+        {
+          "name": "getenv",
+          "declaration": "char *getenv(const char *var);",
+          "params": [
+            {
+              "name": "var",
+              "type": "const char *",
+              "description": "nom de la variable d’environnement"
+            }
+          ],
+          "returns": {
+            "type": "char *",
+            "success": "pointeur sur le contenu de la variable dans l’environnement courant",
+            "error": "0 (NULL) si la variable n’existe pas",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `getenv` permet de récupérer la valeur d’une variable du shell. Le résultat est un pointeur dans l’environnement courant sur le contenu de la variable, ou 0 si la variable `var` n’existe pas.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "environ",
+        "execve"
+      ],
+      "examples": [
+        {
+          "title": "Lire la variable HOME",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void)\n{\n    const char *home = getenv(\"HOME\");\n\n    if (home == NULL) {\n        fprintf(stderr, \"La variable HOME n’est pas définie\\n\");\n        return 1;\n    }\n    printf(\"Répertoire personnel : %s\\n\", home);\n    return 0;\n}\n",
+          "explanation": "Le résultat pointe dans l’environnement : il ne faut ni le modifier ni le libérer.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "getenv",
+        "variable d’environnement",
+        "environment variable",
+        "environnement",
+        "PATH",
+        "HOME",
+        "shell",
+        "env"
+      ]
+    },
+    {
+      "id": "getlogin",
+      "names": [
+        "getlogin"
+      ],
+      "kind": "libc",
+      "summary": "nom de l’utilisateur réel",
+      "section": "2.6",
+      "page": 66,
+      "headers": [
+        "unistd.h"
+      ],
+      "prototypes": [
+        {
+          "name": "getlogin",
+          "declaration": "char *getlogin(void);",
+          "params": [],
+          "returns": {
+            "type": "char *",
+            "success": "l’adresse d’un tableau alloué statiquement contenant le nom de l’utilisateur",
+            "error": "pointeur nul si l’information ne peut être déterminée",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `getlogin` renvoie le nom de l’utilisateur connecté sur le terminal de contrôle du processus. Cette identité peut être différente de l’identité de l’utilisateur effectif (voir les primitives `getuid` et `geteuid`, page 23).\n\nCette fonction renvoie l’adresse d’un tableau alloué statiquement, ou le pointeur nul si l’information demandée ne peut être déterminée.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "getuid",
+        "geteuid"
+      ],
+      "examples": [
+        {
+          "title": "Afficher le nom de l’utilisateur connecté",
+          "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    const char *nom = getlogin();\n\n    if (nom == NULL) {\n        fprintf(stderr, \"Nom de connexion indéterminé (pas de terminal de contrôle ?)\\n\");\n        return 1;\n    }\n    printf(\"Utilisateur connecté : %s\\n\", nom);\n    return 0;\n}\n",
+          "explanation": "Sans terminal de contrôle (cron, conteneur, redirection), la fonction renvoie `NULL`.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "getlogin",
+        "nom d’utilisateur",
+        "login",
+        "user name",
+        "utilisateur connecté",
+        "terminal de contrôle",
+        "controlling terminal",
+        "uid"
+      ]
+    },
+    {
+      "id": "getopt",
+      "names": [
+        "getopt"
+      ],
+      "kind": "libc",
+      "summary": "analyser les options de la ligne de commande",
+      "section": "2.6",
+      "page": 66,
+      "headers": [
+        "unistd.h"
+      ],
+      "prototypes": [
+        {
+          "name": "getopt",
+          "declaration": "int getopt(int argc, char *const argv[], const char *optstring);",
+          "params": [
+            {
+              "name": "argc",
+              "type": "int",
+              "description": "nombre d’arguments de la ligne de commande (argc de main)"
+            },
+            {
+              "name": "argv",
+              "type": "char *const []",
+              "description": "tableau des arguments (argv de main)"
+            },
+            {
+              "name": "optstring",
+              "type": "const char *",
+              "description": "chaîne décrivant les options valides ; une lettre suivie de « : » désigne une option avec argument ; « + » en première position impose le comportement POSIX"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "le caractère de l’option trouvée ; optind contient l’indice dans argv du prochain argument à traiter",
+            "error": "-1 quand toutes les options sont traitées",
+            "description": "Pour une option inconnue ou un argument manquant, le caractère « ? » est renvoyé."
+          }
+        }
+      ],
+      "description": "La fonction `getopt` facilite l’analyse des arguments de la ligne de commande de manière compatible avec les outils standards :\n\n- options dans n’importe quel ordre ou accolées (par exemple : `-a -b` ou `-ab` ou `-ba`, etc.)\n- options avec un argument séparé ou collé (par exemple : `-o toto` ou `-ototo`)\n- dès qu’un argument ne commence pas par `-`, le traitement des options est terminé\n- la fin des options peut être indiquée explicitement avec `--`\n\nLes variables externes utilisées sont `extern char *optarg; extern int optind, opterr;`.\n\nLa chaîne `optstring` décrit les options valides : une lettre seule décrit une option sans argument, une lettre suivie du caractère « : » est une option qui admet un argument (séparé ou non par des espaces). La variable `optarg` pointe alors sur le texte de l’argument.\n\nNote : la fonction `getopt` d’origine GNU (sur les systèmes Linux en particulier) n’est pas compatible avec POSIX. Pour la rendre compatible, il faut que le paramètre `optstring` commence par le caractère « + ».\n\nLa fonction `getopt` renvoie l’option trouvée et place dans la variable `optind` l’indice dans `argv` du prochain argument à traiter. Quand toutes les options sont traitées, `getopt` renvoie -1.\n\nExemple (du PDF) :\n\n```\nint main(int argc, char *argv[])\n{\n    int c, errflg = 0;\n    extern char *optarg;\n    extern int optind;\n\n    ...\n    while ((c = getopt(argc, argv, \"abf:o:\")) != -1)\n        switch (c)\n        {\n            case 'a':           // option sans argument\n                aflag++;\n                break;\n            case 'b':\n                bflag++;\n                break;\n            case 'f':           // option avec argument\n                input = optarg;\n                break;\n            case 'o':\n                output = optarg;\n                break;\n            default:            // option non reconnue ou argument manquant\n                errflg++;\n                break;\n        }\n    if (errflg)                 // erreur détectée : afficher un message utile\n    {\n        fprintf(stderr, \"usage : %s ....\", argv[0]);\n        exit(1);\n    }\n    for (; optind < argc; optind++)   // traitement des arguments (par exemple)\n    {\n        fp = fopen(argv[optind], \"r\");\n        ...\n    }\n}\n```",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [
+        "La version GNU de getopt n’est pas conforme POSIX : faire commencer optstring par « + » pour obtenir le comportement POSIX."
+      ],
+      "see_also": [
+        "getopt_long"
+      ],
+      "examples": [
+        {
+          "title": "Analyser -a, -b, -f fichier, -o fichier",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <unistd.h>\n\nint main(int argc, char *argv[])\n{\n    int c, errflg = 0, aflag = 0, bflag = 0;\n    const char *input = NULL, *output = NULL;\n\n    while ((c = getopt(argc, argv, \"abf:o:\")) != -1) {\n        switch (c) {\n        case 'a':               /* option sans argument */\n            aflag++;\n            break;\n        case 'b':\n            bflag++;\n            break;\n        case 'f':               /* option avec argument */\n            input = optarg;\n            break;\n        case 'o':\n            output = optarg;\n            break;\n        default:                /* option inconnue ou argument manquant */\n            errflg++;\n            break;\n        }\n    }\n    if (errflg) {\n        fprintf(stderr, \"usage : %s [-a] [-b] [-f entrée] [-o sortie] fichier...\\n\", argv[0]);\n        exit(1);\n    }\n    printf(\"a=%d b=%d entrée=%s sortie=%s\\n\", aflag, bflag,\n           input ? input : \"(aucune)\", output ? output : \"(aucune)\");\n    for (; optind < argc; optind++)\n        printf(\"argument restant : %s\\n\", argv[optind]);\n    return 0;\n}\n",
+          "explanation": "Version complète de l’exemple du PDF : les options sont lues dans une boucle, puis `optind` indexe les arguments restants.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "getopt",
+        "options",
+        "ligne de commande",
+        "command line",
+        "arguments",
+        "optarg",
+        "optind",
+        "opterr",
+        "optstring",
+        "argv",
+        "parse arguments",
+        "analyse des options"
+      ]
+    },
+    {
+      "id": "isatty",
+      "names": [
+        "isatty",
+        "ttyname"
+      ],
+      "kind": "libc",
+      "summary": "nom du terminal",
+      "section": "2.6",
+      "page": 67,
+      "headers": [
+        "unistd.h"
+      ],
+      "prototypes": [
+        {
+          "name": "isatty",
+          "declaration": "int isatty(int descripteur);",
+          "params": [
+            {
+              "name": "descripteur",
+              "type": "int",
+              "description": "descripteur de fichier à tester"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "1 si le descripteur correspond à un terminal",
+            "error": "0 sinon",
+            "description": null
+          }
+        },
+        {
+          "name": "ttyname",
+          "declaration": "char *ttyname(int descripteur);",
+          "params": [
+            {
+              "name": "descripteur",
+              "type": "int",
+              "description": "descripteur de fichier dont on veut le nom de terminal"
+            }
+          ],
+          "returns": {
+            "type": "char *",
+            "success": "pointeur sur une chaîne contenant le nom du terminal (zone statique réutilisée à chaque appel)",
+            "error": "NULL si le descripteur ne correspond à aucune entrée dans /dev",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `isatty` renvoie 1 si `descripteur` correspond à un terminal, 0 sinon.\n\nLa fonction `ttyname` renvoie un pointeur sur une chaîne contenant le nom du terminal associé au descripteur, ou `NULL` si le descripteur ne correspond à aucune entrée dans `/dev`. La chaîne retournée est placée dans une zone statique, réutilisée à chaque appel.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "open",
+        "termios"
+      ],
+      "examples": [
+        {
+          "title": "Savoir si l’entrée standard est un terminal",
+          "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    if (isatty(STDIN_FILENO)) {\n        const char *nom = ttyname(STDIN_FILENO);\n        printf(\"L’entrée standard est un terminal : %s\\n\", nom ? nom : \"(inconnu)\");\n    } else {\n        printf(\"L’entrée standard n’est pas un terminal (redirection ou tube)\\n\");\n    }\n    return 0;\n}\n",
+          "explanation": "Utile pour adapter le comportement (invites, couleurs) selon que l’on est interactif ou non.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "isatty",
+        "ttyname",
+        "terminal",
+        "tty",
+        "nom du terminal",
+        "terminal name",
+        "interactif",
+        "interactive",
+        "/dev",
+        "descripteur"
+      ]
+    },
+    {
+      "id": "mkfifo",
+      "names": [
+        "mkfifo"
+      ],
+      "kind": "libc",
+      "summary": "crée un tube nommé",
+      "section": "2.6",
+      "page": 67,
+      "headers": [
+        "sys/stat.h"
+      ],
+      "prototypes": [
+        {
+          "name": "mkfifo",
+          "declaration": "int mkfifo(const char *chemin, mode_t mode);",
+          "params": [
+            {
+              "name": "chemin",
+              "type": "const char *",
+              "description": "chemin du tube nommé à créer"
+            },
+            {
+              "name": "mode",
+              "type": "mode_t",
+              "description": "permissions initiales (voir chmod), modifiées par le umask"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0 en cas de création réussie",
+            "error": "-1 en cas d’erreur (errno positionné)",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `mkfifo` crée un tube nommé (fifo). Les permissions sont initialisées avec la valeur de `mode` (voir `chmod`).\n\nCette fonction renvoie 0 en cas de création réussie ou -1 en cas d’erreur.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pipe",
+        "open",
+        "chmod",
+        "mknod"
+      ],
+      "examples": [
+        {
+          "title": "Créer un tube nommé",
+          "code": "#include <stdio.h>\n#include <sys/stat.h>\n\nint main(void)\n{\n    if (mkfifo(\"mon_tube\", 0600) == -1) {\n        perror(\"mkfifo\");\n        return 1;\n    }\n    printf(\"Tube nommé « mon_tube » créé\\n\");\n    return 0;\n}\n",
+          "explanation": "Le tube peut ensuite être ouvert en lecture et en écriture par des processus indépendants avec `open`.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "mkfifo",
+        "tube nommé",
+        "named pipe",
+        "fifo",
+        "pipe",
+        "IPC",
+        "communication",
+        "créer un tube"
+      ]
+    },
+    {
+      "id": "mktemp",
+      "names": [
+        "mktemp"
+      ],
+      "kind": "libc",
+      "summary": "nom de fichier unique",
+      "section": "2.6",
+      "page": 68,
+      "headers": [
+        "stdlib.h"
+      ],
+      "prototypes": [
+        {
+          "name": "mktemp",
+          "declaration": "char *mktemp(char *modele);",
+          "params": [
+            {
+              "name": "modele",
+              "type": "char *",
+              "description": "chaîne modifiable : nom de fichier suivi de 6 caractères X, réécrite par la fonction"
+            }
+          ],
+          "returns": {
+            "type": "char *",
+            "success": "l’adresse de la chaîne modele",
+            "error": "chaîne vide (premier caractère \\0) si aucun nom unique ne peut être produit",
+            "description": null
+          }
+        }
+      ],
+      "description": "Cette fonction est obsolète. Il vaut mieux utiliser `tmpfile` (voir page 68), `mkstemp` ou `mkdtemp` (voir page 68).\n\nLa fonction `mktemp` remplace le contenu de la chaîne de caractères `modele` par un nom de fichier unique, et renvoie l’adresse de la chaîne.\n\nLe modèle doit être un nom de fichier suivi de 6 caractères X. La fonction remplace ces 6 X par une lettre et un numéro de telle sorte que le fichier n’ait pas un nom identique à celui d’un fichier existant.\n\nSi `mktemp` ne peut renvoyer de nom de fichier unique, il renvoie la chaîne vide, c’est-à-dire la chaîne dont le premier caractère est `\\0`.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [
+        "Fonction obsolète : utiliser tmpfile, mkstemp ou mkdtemp."
+      ],
+      "see_also": [
+        "tmpfile",
+        "mkstemp",
+        "mkdtemp",
+        "tmpnam"
+      ],
+      "examples": [
+        {
+          "title": "Générer un nom unique (obsolète) puis alternative moderne",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <unistd.h>\n\nint main(void)\n{\n    /* Obsolète : course possible entre le choix du nom et la création */\n    char nom[] = \"/tmp/essaiXXXXXX\";\n    if (mktemp(nom)[0] == '\\0') {\n        fprintf(stderr, \"mktemp : aucun nom unique\\n\");\n        return 1;\n    }\n    printf(\"Nom proposé : %s\\n\", nom);\n\n    /* Préférer mkstemp : le fichier est créé atomiquement */\n    char modele[] = \"/tmp/essaiXXXXXX\";\n    int fd = mkstemp(modele);\n    if (fd == -1) {\n        perror(\"mkstemp\");\n        return 1;\n    }\n    printf(\"Fichier créé : %s\\n\", modele);\n    close(fd);\n    unlink(modele);\n    return 0;\n}\n",
+          "explanation": "`mktemp` ne crée rien : un autre processus peut prendre le nom avant l’ouverture. `mkstemp` crée le fichier avec `O_EXCL`.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "mktemp",
+        "fichier temporaire",
+        "temporary file",
+        "nom unique",
+        "unique name",
+        "obsolète",
+        "deprecated",
+        "XXXXXX",
+        "modèle",
+        "template"
+      ]
+    },
+    {
+      "id": "tmpfile",
+      "names": [
+        "tmpfile"
+      ],
+      "kind": "libc",
+      "summary": "ouvre un fichier unique",
+      "section": "2.6",
+      "page": 68,
+      "headers": [
+        "stdio.h"
+      ],
+      "prototypes": [
+        {
+          "name": "tmpfile",
+          "declaration": "FILE *tmpfile(void);",
+          "params": [],
+          "returns": {
+            "type": "FILE *",
+            "success": "un flux FILE * ouvert sur le fichier temporaire (le PDF parle de descripteur)",
+            "error": "NULL en cas d’erreur (errno positionné)",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `tmpfile` crée un fichier unique, l’ouvre et renvoie son descripteur. Le fichier est automatiquement détruit à la fin de l’exécution du processus.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [
+        "En réalité tmpfile renvoie un FILE * (flux stdio) et non un descripteur entier."
+      ],
+      "see_also": [
+        "mkstemp",
+        "mktemp",
+        "tmpnam"
+      ],
+      "examples": [
+        {
+          "title": "Écrire puis relire dans un fichier temporaire",
+          "code": "#include <stdio.h>\n\nint main(void)\n{\n    FILE *f = tmpfile();\n    char ligne[64];\n\n    if (f == NULL) {\n        perror(\"tmpfile\");\n        return 1;\n    }\n    fputs(\"donnée temporaire\\n\", f);\n    rewind(f);\n    if (fgets(ligne, sizeof ligne, f) != NULL)\n        printf(\"Relu : %s\", ligne);\n    fclose(f);              /* le fichier disparaît */\n    return 0;\n}\n",
+          "explanation": "Le fichier est ouvert en lecture/écriture et détruit automatiquement ; aucun nom à gérer.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "tmpfile",
+        "fichier temporaire",
+        "temporary file",
+        "anonyme",
+        "FILE",
+        "auto-détruit",
+        "automatically deleted",
+        "stdio"
+      ]
+    },
+    {
+      "id": "tmpnam",
+      "names": [
+        "tmpnam",
+        "tempnam"
+      ],
+      "kind": "libc",
+      "summary": "nom de fichier unique",
+      "section": "2.6",
+      "page": 68,
+      "headers": [
+        "stdio.h"
+      ],
+      "prototypes": [
+        {
+          "name": "tmpnam",
+          "declaration": "char *tmpnam(char *adresse);",
+          "params": [
+            {
+              "name": "adresse",
+              "type": "char *",
+              "description": "NULL ou tableau d’au moins L_tmpnam octets recevant le nom"
+            }
+          ],
+          "returns": {
+            "type": "char *",
+            "success": "le nom de fichier unique généré",
+            "error": "NULL si aucun nom ne peut être généré",
+            "description": null
+          }
+        },
+        {
+          "name": "tempnam",
+          "declaration": "char *tempnam(const char *repertoire, const char *prefixe);",
+          "params": [
+            {
+              "name": "repertoire",
+              "type": "const char *",
+              "description": "répertoire où doit être placé le fichier temporaire"
+            },
+            {
+              "name": "prefixe",
+              "type": "const char *",
+              "description": "préfixe d’au plus 5 caractères, début du nom unique"
+            }
+          ],
+          "returns": {
+            "type": "char *",
+            "success": "nom unique alloué avec malloc (à libérer avec free)",
+            "error": "NULL si tempnam ne peut allouer de la place",
+            "description": null
+          }
+        }
+      ],
+      "description": "Ces fonctions sont obsolètes. Il vaut mieux utiliser `tmpfile` (voir page 68), `mkstemp` ou `mkdtemp` (voir page 68).\n\nLa fonction `tmpnam` génère un nom de fichier unique. Ce nom est renvoyé en retour. Si le paramètre `adresse` n’est pas nul, il s’agit d’un tableau d’au moins `L_tmpnam` octets, et le nom est également placé dans ce tableau. Si le paramètre `adresse` vaut `NULL`, le nom est mis dans une chaîne statique réutilisée par chaque nouvel appel.\n\nLa fonction `tempnam` est plus complète : le paramètre `repertoire` indique un répertoire où doit être placé le fichier temporaire, et le paramètre `prefixe` est un préfixe d’au plus 5 caractères utilisés comme début du nom unique. Le nom est placé dans un espace alloué avec `malloc` par `tempnam`. Il faut donc libérer cet espace avec `free` après usage.\n\nSi `tempnam` ne peut allouer de la place, la valeur `NULL` est renvoyée.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [
+        "Fonctions obsolètes : utiliser tmpfile, mkstemp ou mkdtemp."
+      ],
+      "see_also": [
+        "tmpfile",
+        "mkstemp",
+        "mkdtemp",
+        "mktemp"
+      ],
+      "examples": [
+        {
+          "title": "Noms temporaires (obsolète) et alternative mkstemp",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <unistd.h>\n\nint main(void)\n{\n    char nom[L_tmpnam];\n\n    if (tmpnam(nom) == NULL) {\n        fprintf(stderr, \"tmpnam a échoué\\n\");\n        return 1;\n    }\n    printf(\"tmpnam : %s\\n\", nom);\n\n    char *autre = tempnam(\"/tmp\", \"demo\");\n    if (autre == NULL) {\n        perror(\"tempnam\");\n        return 1;\n    }\n    printf(\"tempnam : %s\\n\", autre);\n    free(autre);                    /* alloué par malloc */\n\n    /* Recommandé : mkstemp crée le fichier atomiquement */\n    char modele[] = \"/tmp/demoXXXXXX\";\n    int fd = mkstemp(modele);\n    if (fd == -1) {\n        perror(\"mkstemp\");\n        return 1;\n    }\n    close(fd);\n    unlink(modele);\n    return 0;\n}\n",
+          "explanation": "Ces fonctions ne créent pas le fichier (risque de course) ; `tempnam` alloue son résultat, qu’il faut libérer.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "tmpnam",
+        "tempnam",
+        "fichier temporaire",
+        "temporary file name",
+        "nom unique",
+        "L_tmpnam",
+        "obsolète",
+        "deprecated",
+        "préfixe",
+        "prefix"
+      ]
+    },
+    {
+      "id": "mkstemp",
+      "names": [
+        "mkstemp",
+        "mkdtemp"
+      ],
+      "kind": "libc",
+      "summary": "crée un fichier ou un répertoire temporaire unique",
+      "section": "2.6",
+      "page": 68,
+      "headers": [
+        "stdlib.h"
+      ],
+      "prototypes": [
+        {
+          "name": "mkstemp",
+          "declaration": "int mkstemp(char *modele);",
+          "params": [
+            {
+              "name": "modele",
+              "type": "char *",
+              "description": "chemin modifiable terminé par 6 caractères X, réécrit avec le nom réel (ne pas passer de chaîne constante)"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "le descripteur du fichier créé et ouvert",
+            "error": "-1 en cas d’échec",
+            "description": null
+          }
+        },
+        {
+          "name": "mkdtemp",
+          "declaration": "char *mkdtemp(char *modele);",
+          "params": [
+            {
+              "name": "modele",
+              "type": "char *",
+              "description": "chemin modifiable terminé par 6 caractères X, réécrit avec le nom réel"
+            }
+          ],
+          "returns": {
+            "type": "char *",
+            "success": "l’adresse du paramètre modele",
+            "error": "NULL en cas d’échec",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `mkstemp` remplace le contenu de la chaîne de caractères `modele` par un nom de fichier unique, crée et ouvre le fichier, et renvoie finalement le descripteur du fichier obtenu.\n\nLe modèle doit être un chemin terminé par 6 caractères X. La fonction remplace ces 6 X par une combinaison de caractères de telle sorte que le fichier n’ait pas un nom identique à celui d’un fichier existant. Attention, ce remplacement implique que les caractères pointés par le paramètre `modele` doivent être modifiables par la fonction : il ne faut donc pas lui passer une chaîne de caractères constante.\n\nLe fichier est créé par `open` (voir page 16) avec le flag `O_EXCL` et les permissions 0600. L’utilisation du flag `O_EXCL` permet de garantir que le nom de fichier généré à partir du modèle n’existait pas au moment de sa création, et qu’il est donc bien unique.\n\nSi la fonction `mkstemp` réussit à créer un fichier unique et à l’ouvrir, elle renvoie son descripteur. Sinon, elle renvoie la valeur -1. Le paramètre `modele` est réécrit.\n\nLa fonction `mkdtemp` construit de manière analogue un nom de répertoire unique et le crée avec `mkdir`. Si elle réussit, elle renvoie l’adresse du paramètre `modele`, ou le pointeur `NULL` en cas d’échec.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "open",
+        "mkdir",
+        "tmpfile",
+        "mktemp",
+        "unlink"
+      ],
+      "examples": [
+        {
+          "title": "Créer un fichier et un répertoire temporaires",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n#include <unistd.h>\n\nint main(void)\n{\n    char fichier[] = \"/tmp/demoXXXXXX\";     /* tableau modifiable, pas un littéral */\n    int fd = mkstemp(fichier);\n\n    if (fd == -1) {\n        perror(\"mkstemp\");\n        return 1;\n    }\n    const char *msg = \"bonjour\\n\";\n    if (write(fd, msg, strlen(msg)) == -1)\n        perror(\"write\");\n    printf(\"Fichier temporaire : %s\\n\", fichier);\n    close(fd);\n    unlink(fichier);\n\n    char dossier[] = \"/tmp/demodirXXXXXX\";\n    if (mkdtemp(dossier) == NULL) {\n        perror(\"mkdtemp\");\n        return 1;\n    }\n    printf(\"Répertoire temporaire : %s\\n\", dossier);\n    rmdir(dossier);\n    return 0;\n}\n",
+          "explanation": "Le modèle est un tableau (`char []`) car la fonction le réécrit ; les ressources sont supprimées en fin de programme.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "mkstemp",
+        "mkdtemp",
+        "fichier temporaire",
+        "répertoire temporaire",
+        "temporary file",
+        "temporary directory",
+        "XXXXXX",
+        "O_EXCL",
+        "0600",
+        "nom unique",
+        "secure temp"
+      ]
+    },
+    {
+      "id": "perror",
+      "names": [
+        "perror",
+        "strerror"
+      ],
+      "kind": "libc",
+      "summary": "messages d’erreur du système",
+      "section": "2.6",
+      "page": 69,
+      "headers": [
+        "stdio.h",
+        "string.h",
+        "errno.h"
+      ],
+      "prototypes": [
+        {
+          "name": "perror",
+          "declaration": "void perror(const char *str);",
+          "params": [
+            {
+              "name": "str",
+              "type": "const char *",
+              "description": "chaîne affichée avant le message (typiquement le nom du programme courant)"
+            }
+          ],
+          "returns": {
+            "type": "void",
+            "success": "rien",
+            "error": null,
+            "description": null
+          }
+        },
+        {
+          "name": "strerror",
+          "declaration": "char *strerror(int numero);",
+          "params": [
+            {
+              "name": "numero",
+              "type": "int",
+              "description": "numéro d’erreur (valeur de errno)"
+            }
+          ],
+          "returns": {
+            "type": "char *",
+            "success": "pointeur sur la chaîne contenant le message correspondant (à ne pas modifier)",
+            "error": null,
+            "description": null
+          }
+        }
+      ],
+      "description": "Lorsqu’une erreur survient dans une primitive système (les primitives système peuvent être utilisées par les fonctions de la bibliothèque), la variable externe `errno` (déclarée `extern int errno;`) est initialisée avec le numéro de l’erreur.\n\nLa fonction `perror` affiche sur la sortie d’erreur standard le message correspondant, précédé de la chaîne `str` (qui est typiquement le nom du programme courant).\n\nLa fonction `strerror` retourne un pointeur sur une chaîne de caractères contenant le message correspondant à l’erreur de numéro `numero`. Cette chaîne ne doit pas être modifiée.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [
+        "errno doit être lu immédiatement après l’échec : un autre appel peut le modifier."
+      ],
+      "see_also": [
+        "psignal",
+        "strsignal"
+      ],
+      "examples": [
+        {
+          "title": "Afficher une erreur avec perror et strerror",
+          "code": "#include <errno.h>\n#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    FILE *f = fopen(\"/fichier/inexistant\", \"r\");\n\n    if (f == NULL) {\n        int code = errno;           /* sauvegarder avant tout autre appel */\n        perror(\"fopen\");\n        fprintf(stderr, \"errno = %d : %s\\n\", code, strerror(code));\n        return 1;\n    }\n    fclose(f);\n    return 0;\n}\n",
+          "explanation": "`perror` écrit « préfixe: message » sur stderr ; `strerror` donne le texte pour le formater soi-même.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "perror",
+        "strerror",
+        "errno",
+        "message d’erreur",
+        "error message",
+        "erreur",
+        "error",
+        "stderr",
+        "diagnostic",
+        "ENOENT"
+      ]
+    },
+    {
+      "id": "psignal",
+      "names": [
+        "psignal",
+        "strsignal"
+      ],
+      "kind": "libc",
+      "summary": "messages d’erreur du système",
+      "section": "2.6",
+      "page": 69,
+      "headers": [
+        "signal.h",
+        "string.h"
+      ],
+      "prototypes": [
+        {
+          "name": "psignal",
+          "declaration": "void psignal(int numsig, const char *str);",
+          "params": [
+            {
+              "name": "numsig",
+              "type": "int",
+              "description": "numéro du signal à décrire (nommé signum dans le texte du PDF)"
+            },
+            {
+              "name": "str",
+              "type": "const char *",
+              "description": "chaîne affichée avant la description"
+            }
+          ],
+          "returns": {
+            "type": "void",
+            "success": "rien",
+            "error": null,
+            "description": null
+          }
+        },
+        {
+          "name": "strsignal",
+          "declaration": "char *strsignal(int numsig);",
+          "params": [
+            {
+              "name": "numsig",
+              "type": "int",
+              "description": "numéro du signal (nommé signum dans le texte du PDF)"
+            }
+          ],
+          "returns": {
+            "type": "char *",
+            "success": "pointeur sur la chaîne décrivant le signal (à ne pas modifier)",
+            "error": null,
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `psignal` affiche sur la sortie d’erreur standard une description du signal numéro `signum` précédée de la chaîne `str`.\n\nLa fonction `strsignal` retourne un pointeur sur une chaîne de caractères contenant une description du signal numéro `signum`. Cette chaîne ne doit pas être modifiée.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [
+        "Le prototype du PDF nomme le paramètre numsig, le texte parle de signum : il s’agit du même numéro de signal."
+      ],
+      "see_also": [
+        "perror",
+        "strerror",
+        "signal",
+        "sigaction"
+      ],
+      "examples": [
+        {
+          "title": "Décrire quelques signaux",
+          "code": "#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    printf(\"SIGINT  : %s\\n\", strsignal(SIGINT));\n    printf(\"SIGSEGV : %s\\n\", strsignal(SIGSEGV));\n    psignal(SIGTERM, \"signal reçu\");    /* écrit sur stderr */\n    return 0;\n}\n",
+          "explanation": "`psignal` écrit sur la sortie d’erreur, `strsignal` renvoie le texte.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "psignal",
+        "strsignal",
+        "signal",
+        "description du signal",
+        "signal name",
+        "message",
+        "SIGINT",
+        "SIGTERM",
+        "stderr"
+      ]
+    },
+    {
+      "id": "rand",
+      "names": [
+        "rand",
+        "srand"
+      ],
+      "kind": "libc",
+      "summary": "génération de nombres pseudo-aléatoires",
+      "section": "2.6",
+      "page": 69,
+      "headers": [
+        "stdlib.h"
+      ],
+      "prototypes": [
+        {
+          "name": "rand",
+          "declaration": "int rand(void);",
+          "params": [],
+          "returns": {
+            "type": "int",
+            "success": "valeur pseudo-aléatoire entre 0 et RAND_MAX inclus",
+            "error": null,
+            "description": null
+          }
+        },
+        {
+          "name": "srand",
+          "declaration": "void srand(unsigned int semence);",
+          "params": [
+            {
+              "name": "semence",
+              "type": "unsigned int",
+              "description": "valeur d’initialisation de l’algorithme (1 par défaut)"
+            }
+          ],
+          "returns": {
+            "type": "void",
+            "success": "rien",
+            "error": null,
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `rand` retourne une valeur pseudo-aléatoire comprise entre 0 et `RAND_MAX` inclus. La valeur de `RAND_MAX` peut différer suivant les implémentations, mais elle est au minimum de 2^15 − 1.\n\nLa fonction `srand` initialise la semence de l’algorithme de génération afin de changer la séquence de génération des valeurs. Par défaut, la valeur initiale de `semence` est 1.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "time"
+      ],
+      "examples": [
+        {
+          "title": "Tirer des nombres aléatoires",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <time.h>\n\nint main(void)\n{\n    srand((unsigned int)time(NULL));        /* semence variable */\n    for (int i = 0; i < 5; i++)\n        printf(\"dé : %d\\n\", rand() % 6 + 1);\n    return 0;\n}\n",
+          "explanation": "Sans `srand`, la séquence est toujours la même (semence 1).",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "rand",
+        "srand",
+        "aléatoire",
+        "random",
+        "pseudo-aléatoire",
+        "pseudo-random",
+        "semence",
+        "seed",
+        "RAND_MAX",
+        "nombre aléatoire"
+      ]
+    },
+    {
+      "id": "setjmp",
+      "names": [
+        "setjmp",
+        "longjmp"
+      ],
+      "kind": "libc",
+      "summary": "saut externe à une fonction",
+      "section": "2.6",
+      "page": 69,
+      "headers": [
+        "setjmp.h"
+      ],
+      "prototypes": [
+        {
+          "name": "setjmp",
+          "declaration": "int setjmp(jmp_buf env);",
+          "params": [
+            {
+              "name": "env",
+              "type": "jmp_buf",
+              "description": "tampon recevant le contexte (pointeur programme et pointeur de pile) sauvegardé"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0 lors de l’appel direct ; la valeur discriminant après un longjmp",
+            "error": null,
+            "description": null
+          }
+        },
+        {
+          "name": "longjmp",
+          "declaration": "void longjmp(jmp_buf env, int discriminant);",
+          "params": [
+            {
+              "name": "env",
+              "type": "jmp_buf",
+              "description": "tampon rempli par le setjmp correspondant"
+            },
+            {
+              "name": "discriminant",
+              "type": "int",
+              "description": "valeur qui sera la pseudo-valeur de retour de setjmp"
+            }
+          ],
+          "returns": {
+            "type": "void",
+            "success": "ne retourne pas (l’exécution reprend après le setjmp)",
+            "error": null,
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `setjmp` est assimilable à une étiquette, et `longjmp` à un `goto`. L’avantage de ces routines est que les sauts peuvent intervenir même à l’extérieur d’une procédure ou d’une fonction. La seule condition est qu’un branchement ne peut se faire qu’à un endroit où il y a déjà eu exécution.\n\n`setjmp` sauve l’endroit (pointeur programme et pointeur dans la pile d’exécution) dans le buffer `env`, et renvoie 0.\n\nOn peut alors exécuter `longjmp` avec une valeur `discriminant`. L’exécution reprend alors juste après le `setjmp` correspondant, et la pseudo-valeur de retour de `setjmp` est la valeur `discriminant`.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [
+        "Le branchement ne peut se faire que vers un endroit où il y a déjà eu exécution (la fonction contenant setjmp ne doit pas avoir déjà retourné)."
+      ],
+      "see_also": [
+        "sigsetjmp",
+        "siglongjmp"
+      ],
+      "examples": [
+        {
+          "title": "Sortir d’un appel imbriqué avec longjmp",
+          "code": "#include <setjmp.h>\n#include <stdio.h>\n\nstatic jmp_buf env;\n\nstatic void profond(int n)\n{\n    if (n == 3)\n        longjmp(env, 42);       /* saut vers le setjmp */\n    profond(n + 1);\n}\n\nint main(void)\n{\n    int r = setjmp(env);\n\n    if (r == 0) {\n        printf(\"premier passage\\n\");\n        profond(0);\n    } else {\n        printf(\"retour par longjmp avec la valeur %d\\n\", r);\n    }\n    return 0;\n}\n",
+          "explanation": "`setjmp` renvoie 0 au premier passage, puis la valeur donnée à `longjmp` après le saut.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "setjmp",
+        "longjmp",
+        "saut",
+        "jump",
+        "goto",
+        "non local",
+        "exception",
+        "jmp_buf",
+        "contexte",
+        "gestion d’erreur"
+      ]
+    },
+    {
+      "id": "sigemptyset",
+      "names": [
+        "sigemptyset",
+        "sigfillset",
+        "sigaddset",
+        "sigdelset",
+        "sigismember"
+      ],
+      "kind": "libc",
+      "summary": "manipulation des masques de si-",
+      "section": "2.6",
+      "page": 69,
+      "headers": [
+        "signal.h"
+      ],
+      "prototypes": [
+        {
+          "name": "sigemptyset",
+          "declaration": "int sigemptyset(sigset_t *masque);",
+          "params": [
+            {
+              "name": "masque",
+              "type": "sigset_t *",
+              "description": "ensemble de signaux à initialiser"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0 si l’opération est réussie",
+            "error": "-1 sinon",
+            "description": null
+          }
+        },
+        {
+          "name": "sigfillset",
+          "declaration": "int sigfillset(sigset_t *masque);",
+          "params": [
+            {
+              "name": "masque",
+              "type": "sigset_t *",
+              "description": "ensemble de signaux à initialiser"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0 si l’opération est réussie",
+            "error": "-1 sinon",
+            "description": null
+          }
+        },
+        {
+          "name": "sigaddset",
+          "declaration": "int sigaddset(sigset_t *masque, int sig);",
+          "params": [
+            {
+              "name": "masque",
+              "type": "sigset_t *",
+              "description": "ensemble de signaux à modifier"
+            },
+            {
+              "name": "sig",
+              "type": "int",
+              "description": "signal à ajouter"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0 si l’opération est réussie",
+            "error": "-1 sinon",
+            "description": null
+          }
+        },
+        {
+          "name": "sigdelset",
+          "declaration": "int sigdelset(sigset_t *masque, int sig);",
+          "params": [
+            {
+              "name": "masque",
+              "type": "sigset_t *",
+              "description": "ensemble de signaux à modifier"
+            },
+            {
+              "name": "sig",
+              "type": "int",
+              "description": "signal à supprimer"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0 si l’opération est réussie",
+            "error": "-1 sinon",
+            "description": null
+          }
+        },
+        {
+          "name": "sigismember",
+          "declaration": "int sigismember(const sigset_t *masque, int sig);",
+          "params": [
+            {
+              "name": "masque",
+              "type": "const sigset_t *",
+              "description": "ensemble de signaux à tester"
+            },
+            {
+              "name": "sig",
+              "type": "int",
+              "description": "signal recherché"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "1 si le signal est dans l’ensemble, 0 sinon",
+            "error": null,
+            "description": null
+          }
+        }
+      ],
+      "description": "Ces fonctions manipulent des ensembles (masques) de signaux. Le type `sigset_t` est un type opaque : sa définition n’est pas connue, mais il y a des fonctions pour le manipuler.\n\nLa fonction `sigemptyset` initialise l’ensemble de telle façon qu’aucun signal n’est inclus.\n\nLa fonction `sigfillset` initialise l’ensemble de telle façon que tous les signaux soient inclus.\n\nLes fonctions `sigaddset` (resp. `sigdelset`) ajoutent (resp. suppriment) un signal de l’ensemble.\n\nCes fonctions renvoient 0 si l’opération est réussie, -1 sinon.\n\nLa fonction `sigismember` teste si le signal `sig` est dans l’ensemble. La valeur renvoyée est 1 si le signal est dans l’ensemble ou 0 sinon.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "sigprocmask",
+        "sigaction",
+        "sigwait",
+        "pthread_sigmask"
+      ],
+      "examples": [
+        {
+          "title": "Construire un ensemble et le tester",
+          "code": "#include <signal.h>\n#include <stdio.h>\n\nint main(void)\n{\n    sigset_t ens;\n\n    if (sigemptyset(&ens) == -1) {\n        perror(\"sigemptyset\");\n        return 1;\n    }\n    if (sigaddset(&ens, SIGINT) == -1 || sigaddset(&ens, SIGTERM) == -1) {\n        perror(\"sigaddset\");\n        return 1;\n    }\n    sigdelset(&ens, SIGTERM);\n    printf(\"SIGINT présent : %d\\n\", sigismember(&ens, SIGINT));\n    printf(\"SIGTERM présent : %d\\n\", sigismember(&ens, SIGTERM));\n    return 0;\n}\n",
+          "explanation": "Un `sigset_t` est toujours initialisé avec `sigemptyset` ou `sigfillset` avant usage.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "sigemptyset",
+        "sigfillset",
+        "sigaddset",
+        "sigdelset",
+        "sigismember",
+        "masque de signaux",
+        "signal set",
+        "sigset_t",
+        "ensemble de signaux",
+        "signal mask"
+      ]
+    },
+    {
+      "id": "sigwait",
+      "names": [
+        "sigwait"
+      ],
+      "kind": "libc",
+      "summary": "attend un signal",
+      "section": "2.6",
+      "page": 70,
+      "headers": [
+        "signal.h"
+      ],
+      "prototypes": [
+        {
+          "name": "sigwait",
+          "declaration": "int sigwait(const sigset_t *ensemble, int *recu);",
+          "params": [
+            {
+              "name": "ensemble",
+              "type": "const sigset_t *",
+              "description": "ensemble des signaux attendus"
+            },
+            {
+              "name": "recu",
+              "type": "int *",
+              "description": "adresse où est placé le numéro du signal reçu"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0 en cas d’attente réussie",
+            "error": "valeur strictement supérieure à 0 : numéro d’erreur (non placé dans errno)",
+            "description": null
+          }
+        }
+      ],
+      "description": "Cette fonction suspend le processus (ou le thread) courant en attendant l’un des signaux spécifiés par `ensemble`. Le numéro du signal reçu est placé en retour dans l’entier pointé par `recu`.\n\nLa valeur de retour est soit 0 en cas d’attente réussie, soit une valeur strictement supérieure à 0 pour indiquer le numéro d’erreur.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "sigprocmask",
+        "sigsuspend",
+        "sigemptyset",
+        "pthread_sigmask"
+      ],
+      "examples": [
+        {
+          "title": "Attendre SIGUSR1 ou SIGINT de façon synchrone",
+          "code": "#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    sigset_t ens;\n    int sig;\n\n    sigemptyset(&ens);\n    sigaddset(&ens, SIGUSR1);\n    sigaddset(&ens, SIGINT);\n    /* Les signaux attendus doivent être bloqués */\n    sigprocmask(SIG_BLOCK, &ens, NULL);\n\n    int err = sigwait(&ens, &sig);\n    if (err != 0) {\n        fprintf(stderr, \"sigwait : %s\\n\", strerror(err));\n        return 1;\n    }\n    printf(\"Signal reçu : %d (%s)\\n\", sig, strsignal(sig));\n    return 0;\n}\n",
+          "explanation": "Les signaux sont d’abord bloqués, puis consommés de façon synchrone ; l’erreur est renvoyée, pas placée dans `errno`.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "sigwait",
+        "attendre un signal",
+        "wait for signal",
+        "signal",
+        "synchrone",
+        "synchronous",
+        "sigset_t",
+        "sigtimedwait",
+        "thread dédié"
+      ]
+    },
+    {
+      "id": "sleep",
+      "names": [
+        "sleep"
+      ],
+      "kind": "libc",
+      "summary": "attend un nombre de secondes",
+      "section": "2.6",
+      "page": 70,
+      "headers": [
+        "unistd.h"
+      ],
+      "prototypes": [
+        {
+          "name": "sleep",
+          "declaration": "unsigned int sleep(unsigned int secondes);",
+          "params": [
+            {
+              "name": "secondes",
+              "type": "unsigned int",
+              "description": "durée d’attente en secondes"
+            }
+          ],
+          "returns": {
+            "type": "unsigned int",
+            "success": "0 si sleep s’est terminée normalement",
+            "error": null,
+            "description": "Si elle a été interrompue par un signal, le temps (en secondes) restant est renvoyé."
+          }
+        }
+      ],
+      "description": "La fonction `sleep` met le processus en attente pendant un temps spécifié par le paramètre `secondes`.\n\nLa valeur retournée est 0 si `sleep` s’est terminée normalement sans être interrompue par un signal, ou le temps (en secondes) restant si elle s’est terminée à cause d’un signal.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "usleep",
+        "nanosleep",
+        "alarm",
+        "pause"
+      ],
+      "examples": [
+        {
+          "title": "Attendre deux secondes",
+          "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    printf(\"Attente de 2 secondes...\\n\");\n    unsigned int reste = sleep(2);\n\n    if (reste > 0)\n        printf(\"Interrompu, il restait %u s\\n\", reste);\n    else\n        printf(\"Terminé\\n\");\n    return 0;\n}\n",
+          "explanation": "La valeur de retour non nulle indique une interruption par un signal.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "sleep",
+        "attendre",
+        "wait",
+        "pause",
+        "secondes",
+        "seconds",
+        "délai",
+        "delay",
+        "dormir"
+      ]
+    },
+    {
+      "id": "usleep",
+      "names": [
+        "usleep"
+      ],
+      "kind": "libc",
+      "summary": "attend un nombre de microsecondes",
+      "section": "2.6",
+      "page": 70,
+      "headers": [
+        "unistd.h"
+      ],
+      "prototypes": [
+        {
+          "name": "usleep",
+          "declaration": "int usleep(useconds_t usec);",
+          "params": [
+            {
+              "name": "usec",
+              "type": "useconds_t",
+              "description": "durée d’attente en microsecondes"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0 si usleep s’est terminée normalement sans interruption",
+            "error": "-1 en cas d’erreur (y compris interruption par un signal)",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `usleep` met le processus en attente pendant un temps spécifié par le paramètre `usec` exprimé en nombre de microsecondes.\n\nLa valeur retournée est 0 si `usleep` s’est terminée normalement sans être interrompue par un signal ou -1 en cas d’erreur (incluant le cas d’interruption par un signal).\n\nCette fonction était normalisée dans les premières versions de POSIX, mais ne l’est actuellement plus. La norme recommande d’utiliser dorénavant `nanosleep` à la place.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [
+        "N’est plus normalisée par POSIX : utiliser nanosleep."
+      ],
+      "see_also": [
+        "nanosleep",
+        "sleep"
+      ],
+      "examples": [
+        {
+          "title": "Attendre 250 millisecondes",
+          "code": "#include <stdio.h>\n#include <unistd.h>\n\nint main(void)\n{\n    if (usleep(250000) == -1) {\n        perror(\"usleep\");\n        return 1;\n    }\n    printf(\"250 ms écoulées\\n\");\n    return 0;\n}\n",
+          "explanation": "Préférer `nanosleep` dans du code nouveau.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "usleep",
+        "microsecondes",
+        "microseconds",
+        "attendre",
+        "sleep",
+        "délai",
+        "delay",
+        "obsolète",
+        "pause courte"
+      ]
+    },
+    {
+      "id": "nanosleep",
+      "names": [
+        "nanosleep"
+      ],
+      "kind": "libc",
+      "summary": "attend un nombre de nanosecondes",
+      "section": "2.6",
+      "page": 70,
+      "headers": [
+        "time.h"
+      ],
+      "prototypes": [
+        {
+          "name": "nanosleep",
+          "declaration": "int nanosleep(const struct timespec *duree, struct timespec *reste);",
+          "params": [
+            {
+              "name": "duree",
+              "type": "const struct timespec *",
+              "description": "durée d’attente (struct timespec, voir clock_*)"
+            },
+            {
+              "name": "reste",
+              "type": "struct timespec *",
+              "description": "si non nul, reçoit le temps restant en cas d’interruption par un signal"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0 si nanosleep s’est terminée normalement",
+            "error": "-1 si interrompue ; reste est alors mis à jour (s’il est non nul)",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `nanosleep` met le processus en attente pendant un temps spécifié par le paramètre `duree`. Pour la définition de la structure `timespec`, voir les fonctions `clock_*` (page 29).\n\nLa structure pointée par le paramètre `reste` contient, si `nanosleep` est interrompue par un signal, le temps restant à attendre.\n\nLa valeur retournée est 0 si `nanosleep` s’est terminée normalement sans être interrompue par un signal. Dans le cas contraire, la valeur de retour est -1 et la structure pointée par le paramètre `reste`, s’il est non nul, est mise à jour.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "sleep",
+        "usleep",
+        "clock_gettime"
+      ],
+      "examples": [
+        {
+          "title": "Attendre 1,5 seconde en reprenant après interruption",
+          "code": "#include <errno.h>\n#include <stdio.h>\n#include <time.h>\n\nint main(void)\n{\n    struct timespec duree = { .tv_sec = 1, .tv_nsec = 500000000L };\n    struct timespec reste;\n\n    while (nanosleep(&duree, &reste) == -1) {\n        if (errno != EINTR) {\n            perror(\"nanosleep\");\n            return 1;\n        }\n        duree = reste;          /* reprendre avec le temps restant */\n    }\n    printf(\"Attente terminée\\n\");\n    return 0;\n}\n",
+          "explanation": "En cas d’interruption (`EINTR`), on relance avec le temps restant fourni par `reste`.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "nanosleep",
+        "nanosecondes",
+        "nanoseconds",
+        "timespec",
+        "attendre",
+        "sleep",
+        "délai",
+        "EINTR",
+        "précis"
+      ]
+    },
+    {
+      "id": "system",
+      "names": [
+        "system"
+      ],
+      "kind": "libc",
+      "summary": "appeler une commande shell",
+      "section": "2.6",
+      "page": 70,
+      "headers": [
+        "stdlib.h"
+      ],
+      "prototypes": [
+        {
+          "name": "system",
+          "declaration": "int system(const char *commande);",
+          "params": [
+            {
+              "name": "commande",
+              "type": "const char *",
+              "description": "commande à exécuter, passée au shell"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "l’état de la commande une fois terminée",
+            "error": "valeur négative si la commande n’a pu être lancée",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `system` appelle le shell, et lui passe la commande `commande` comme si elle avait été tapée au terminal. L’exécution est suspendue jusqu’à ce que la commande soit finie.\n\nSi `system` ne peut lancer la commande, une valeur négative est renvoyée.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [
+        "Éviter system avec des données non maîtrisées (injection de commande)."
+      ],
+      "see_also": [
+        "fork",
+        "exec",
+        "wait",
+        "posix_spawn"
+      ],
+      "examples": [
+        {
+          "title": "Lancer une commande shell",
+          "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <sys/wait.h>\n\nint main(void)\n{\n    int etat = system(\"echo bonjour depuis le shell\");\n\n    if (etat < 0) {\n        perror(\"system\");\n        return 1;\n    }\n    if (WIFEXITED(etat))\n        printf(\"Code de sortie : %d\\n\", WEXITSTATUS(etat));\n    return 0;\n}\n",
+          "explanation": "Le programme attend la fin de la commande ; le code de sortie se lit avec `WEXITSTATUS`.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "system",
+        "commande shell",
+        "shell command",
+        "exécuter",
+        "execute",
+        "sh -c",
+        "lancer un programme",
+        "run command"
+      ]
+    },
+    {
+      "id": "posix_spawn",
+      "names": [
+        "posix_spawn",
+        "posix_spawnp"
+      ],
+      "kind": "libc",
+      "summary": "version réduite de fork/exec",
+      "section": "2.6",
+      "page": 71,
+      "headers": [
+        "spawn.h"
+      ],
+      "prototypes": [
+        {
+          "name": "posix_spawn",
+          "declaration": "int posix_spawn(pid_t *pid, const char *chemin, const posix_spawn_file_actions_t *actions, const posix_spawnattr_t *attrp, char *const argv[], char *const envp[]);",
+          "params": [
+            {
+              "name": "pid",
+              "type": "pid_t *",
+              "description": "en retour, identificateur du nouveau processus"
+            },
+            {
+              "name": "chemin",
+              "type": "const char *",
+              "description": "fichier à exécuter, spécifié par son chemin complet"
+            },
+            {
+              "name": "actions",
+              "type": "const posix_spawn_file_actions_t *",
+              "description": "actions sur les ouvertures de fichiers avant l’exécution (ou NULL)"
+            },
+            {
+              "name": "attrp",
+              "type": "const posix_spawnattr_t *",
+              "description": "attributs du nouveau processus (ou NULL)"
+            },
+            {
+              "name": "argv",
+              "type": "char *const []",
+              "description": "tableau des arguments, terminé par un pointeur nul"
+            },
+            {
+              "name": "envp",
+              "type": "char *const []",
+              "description": "environnement, terminé par un pointeur nul"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur > 0 (renvoyé, et non placé dans errno)",
+            "description": null
+          }
+        },
+        {
+          "name": "posix_spawnp",
+          "declaration": "int posix_spawnp(pid_t *pid, const char *fichier, const posix_spawn_file_actions_t *actions, const posix_spawnattr_t *attrp, char *const argv[], char *const envp[]);",
+          "params": [
+            {
+              "name": "pid",
+              "type": "pid_t *",
+              "description": "en retour, identificateur du nouveau processus"
+            },
+            {
+              "name": "fichier",
+              "type": "const char *",
+              "description": "fichier à exécuter, spécifié par son nom (recherche avec PATH comme execvp)"
+            },
+            {
+              "name": "actions",
+              "type": "const posix_spawn_file_actions_t *",
+              "description": "actions sur les ouvertures de fichiers avant l’exécution (ou NULL)"
+            },
+            {
+              "name": "attrp",
+              "type": "const posix_spawnattr_t *",
+              "description": "attributs du nouveau processus (ou NULL)"
+            },
+            {
+              "name": "argv",
+              "type": "char *const []",
+              "description": "tableau des arguments, terminé par un pointeur nul"
+            },
+            {
+              "name": "envp",
+              "type": "char *const []",
+              "description": "environnement, terminé par un pointeur nul"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur > 0 (renvoyé, et non placé dans errno)",
+            "description": null
+          }
+        }
+      ],
+      "description": "Ces deux fonctions sont une version réduite du couple `fork`/`exec` conçues par POSIX pour les systèmes où l’implémentation de ces deux primitives se révèle difficile. Elles créent un nouveau processus et lancent l’exécution du fichier spécifié.\n\nLes paramètres sont :\n\n- `pid` : en retour, contient l’identificateur du nouveau processus créé ;\n- `chemin` ou `fichier` : fichier à exécuter dans le contexte du processus fils, spécifié par son chemin complet (pour `posix_spawn`) ou par son nom (pour `posix_spawnp`, avec une recherche à l’aide de `PATH` comme pour `execvp`) ;\n- `actions` : actions à effectuer sur les ouvertures de fichiers avant de lancer l’exécutable (entre la création du processus et l’appel à `exec`), voir ci-dessous ;\n- `attrp` : attributs à positionner pour le nouveau processus créé, voir ci-dessous ;\n- `argv` : tableau des arguments, terminé par un pointeur nul (voir `execv`, page 21) ;\n- `envp` : environnement, terminé par un pointeur nul (voir `execve`, page 21).\n\nIl est possible de spécifier des actions pour le nouveau processus dès sa création avec l’argument `attrp`, manipulé avec les fonctions `posix_spawnattr_*` (non décrites ici) : modification du masque des signaux, des paramètres d’ordonnancement, etc.\n\nIl est également possible de spécifier des opérations sur les ouvertures de fichiers grâce à l’argument `actions`, manipulé avec les fonctions `posix_spawn_file_actions_*` (non décrites ici : `posix_spawn_file_actions_addopen`, `posix_spawn_file_actions_addclose` et `posix_spawn_file_actions_adddup2`).\n\nLa valeur de retour est soit 0 si tout s’est bien passé ou un numéro d’erreur > 0 en cas d’erreur (attention : le numéro d’erreur est renvoyé, et n’est pas placé dans la variable `errno`).",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "fork",
+        "execv",
+        "execve",
+        "execvp",
+        "waitpid"
+      ],
+      "examples": [
+        {
+          "title": "Lancer « ls -l » avec posix_spawnp et attendre",
+          "code": "#include <spawn.h>\n#include <stdio.h>\n#include <string.h>\n#include <sys/wait.h>\n\nextern char **environ;\n\nint main(void)\n{\n    pid_t pid;\n    char *argv[] = { \"ls\", \"-l\", NULL };\n\n    int err = posix_spawnp(&pid, \"ls\", NULL, NULL, argv, environ);\n    if (err != 0) {\n        fprintf(stderr, \"posix_spawnp : %s\\n\", strerror(err));\n        return 1;\n    }\n    int etat;\n    if (waitpid(pid, &etat, 0) == -1) {\n        perror(\"waitpid\");\n        return 1;\n    }\n    if (WIFEXITED(etat))\n        printf(\"ls terminé avec le code %d\\n\", WEXITSTATUS(etat));\n    return 0;\n}\n",
+          "explanation": "L’erreur est renvoyée directement (pas dans `errno`) ; `posix_spawnp` cherche `ls` dans `PATH`.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "posix_spawn",
+        "posix_spawnp",
+        "créer un processus",
+        "spawn",
+        "fork exec",
+        "lancer un programme",
+        "launch process",
+        "file actions",
+        "PATH",
+        "processus fils"
+      ]
+    },
+    {
+      "id": "pthread_create",
+      "names": [
+        "pthread_create"
+      ],
+      "kind": "pthread",
+      "summary": "crée un thread",
+      "section": "3.1",
+      "page": 73,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_create",
+          "declaration": "int pthread_create(pthread_t *thread, const pthread_attr_t *attr, void *(*fonction)(void *), void *arg);",
+          "params": [
+            {
+              "name": "thread",
+              "type": "pthread_t *",
+              "description": "reçoit l’identification du nouveau thread"
+            },
+            {
+              "name": "attr",
+              "type": "const pthread_attr_t *",
+              "description": "attributs initiaux du nouveau thread (non modifiables a posteriori), ou NULL pour les attributs par défaut"
+            },
+            {
+              "name": "fonction",
+              "type": "void *(*)(void *)",
+              "description": "fonction exécutée par le nouveau thread, à un seul paramètre void *"
+            },
+            {
+              "name": "arg",
+              "type": "void *",
+              "description": "valeur passée en paramètre à la fonction"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "Cette fonction crée un nouveau thread pour exécuter la fonction citée en argument. Cette fonction admet elle-même un seul paramètre de type `void *`, dont la valeur est passée lors de l’appel à `pthread_create`.\n\nL’identification du nouveau thread est placée dans la variable pointée par le paramètre `thread`. Si `attr` vaut `NULL`, les attributs du nouveau thread sont les attributs par défaut, sinon `attr` doit pointer sur une variable contenant les attributs initiaux du nouveau thread (qui ne sont plus modifiables a posteriori).\n\nLe thread existe jusqu’à ce que l’une des conditions suivantes se réalise :\n\n- la fonction spécifiée en paramètre se termine\n- le thread appelle la fonction `pthread_exit`\n- un autre thread appelle la fonction `pthread_cancel`",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_exit",
+        "pthread_join",
+        "pthread_cancel",
+        "pthread_attr_init"
+      ],
+      "examples": [
+        {
+          "title": "Créer un thread et attendre sa fin",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n#include <string.h>\n\nstatic void *travail(void *arg)\n{\n    const char *nom = arg;\n\n    printf(\"Bonjour depuis le thread « %s »\\n\", nom);\n    return NULL;\n}\n\nint main(void)\n{\n    pthread_t t;\n    int err = pthread_create(&t, NULL, travail, \"t1\");\n\n    if (err != 0) {\n        fprintf(stderr, \"pthread_create : %s\\n\", strerror(err));\n        return 1;\n    }\n    pthread_join(t, NULL);\n    return 0;\n}\n",
+          "explanation": "L’erreur est le code retourné (pas `errno`). Compiler avec `-pthread`.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_create",
+        "créer un thread",
+        "create thread",
+        "thread",
+        "fil d’exécution",
+        "pthread_attr_t",
+        "pthread_t",
+        "fonction de thread",
+        "-pthread"
+      ]
+    },
+    {
+      "id": "pthread_exit",
+      "names": [
+        "pthread_exit"
+      ],
+      "kind": "pthread",
+      "summary": "termine le thread courant",
+      "section": "3.1",
+      "page": 73,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_exit",
+          "declaration": "void pthread_exit(void *valretour);",
+          "params": [
+            {
+              "name": "valretour",
+              "type": "void *",
+              "description": "valeur de retour mise à disposition de pthread_join"
+            }
+          ],
+          "returns": {
+            "type": "void",
+            "success": "ne retourne pas",
+            "error": null,
+            "description": null
+          }
+        }
+      ],
+      "description": "Cette fonction termine le thread courant et rend la valeur `valretour` disponible pour le thread qui va utiliser `pthread_join`.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_create",
+        "pthread_join",
+        "pthread_cancel"
+      ],
+      "examples": [
+        {
+          "title": "Terminer un thread en renvoyant une valeur",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nstatic void *calcul(void *arg)\n{\n    (void)arg;\n    pthread_exit((void *)42L);      /* équivalent à return (void *)42L; */\n}\n\nint main(void)\n{\n    pthread_t t;\n    void *res;\n\n    if (pthread_create(&t, NULL, calcul, NULL) != 0) {\n        fprintf(stderr, \"pthread_create a échoué\\n\");\n        return 1;\n    }\n    pthread_join(t, &res);\n    printf(\"Valeur reçue : %ld\\n\", (long)res);\n    return 0;\n}\n",
+          "explanation": "La valeur passée à `pthread_exit` est récupérée par `pthread_join`.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_exit",
+        "terminer un thread",
+        "exit thread",
+        "thread",
+        "valeur de retour",
+        "return value",
+        "pthread_join"
+      ]
+    },
+    {
+      "id": "pthread_join",
+      "names": [
+        "pthread_join"
+      ],
+      "kind": "pthread",
+      "summary": "attend la terminaison d’un thread donné",
+      "section": "3.1",
+      "page": 73,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_join",
+          "declaration": "int pthread_join(pthread_t thread, void **valretour);",
+          "params": [
+            {
+              "name": "thread",
+              "type": "pthread_t",
+              "description": "identité du thread dont on attend la terminaison"
+            },
+            {
+              "name": "valretour",
+              "type": "void **",
+              "description": "si non NULL, reçoit la valeur de retour du thread"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "Cette fonction attend la terminaison du thread indiqué par l’argument `thread`. Le thread désigné n’est pas forcément un fils du thread courant. La valeur de retour indiquée lors de la terminaison (avec `pthread_exit`) est retournée via l’argument `valretour`.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_create",
+        "pthread_exit",
+        "pthread_detach"
+      ],
+      "examples": [
+        {
+          "title": "Attendre plusieurs threads",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n#include <string.h>\n\nstatic void *f(void *arg)\n{\n    long i = (long)arg;\n\n    return (void *)(i * i);\n}\n\nint main(void)\n{\n    pthread_t t[3];\n\n    for (long i = 0; i < 3; i++) {\n        int err = pthread_create(&t[i], NULL, f, (void *)i);\n        if (err != 0) {\n            fprintf(stderr, \"pthread_create : %s\\n\", strerror(err));\n            return 1;\n        }\n    }\n    for (int i = 0; i < 3; i++) {\n        void *res;\n        int err = pthread_join(t[i], &res);\n        if (err != 0) {\n            fprintf(stderr, \"pthread_join : %s\\n\", strerror(err));\n            return 1;\n        }\n        printf(\"thread %d -> %ld\\n\", i, (long)res);\n    }\n    return 0;\n}\n",
+          "explanation": "Chaque `pthread_join` récupère la valeur renvoyée par le thread correspondant.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_join",
+        "attendre un thread",
+        "wait thread",
+        "join",
+        "thread",
+        "terminaison",
+        "valeur de retour",
+        "synchronisation"
+      ]
+    },
+    {
+      "id": "pthread_self",
+      "names": [
+        "pthread_self"
+      ],
+      "kind": "pthread",
+      "summary": "retourne l’identité du thread courant",
+      "section": "3.1",
+      "page": 74,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_self",
+          "declaration": "pthread_t pthread_self(void);",
+          "params": [],
+          "returns": {
+            "type": "pthread_t",
+            "success": "l’identité du thread courant",
+            "error": null,
+            "description": null
+          }
+        }
+      ],
+      "description": "Cette fonction renvoie l’identité du thread courant, c’est-à-dire la valeur pointée par `pthread` à l’issue de la création par la fonction `pthread_create`.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_equal",
+        "pthread_create"
+      ],
+      "examples": [
+        {
+          "title": "Comparer l’identité d’un thread avec la sienne",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nstatic pthread_t principal;\n\nstatic void *f(void *arg)\n{\n    (void)arg;\n    printf(\"Suis-je le thread principal ? %s\\n\",\n           pthread_equal(pthread_self(), principal) ? \"oui\" : \"non\");\n    return NULL;\n}\n\nint main(void)\n{\n    pthread_t t;\n\n    principal = pthread_self();\n    if (pthread_create(&t, NULL, f, NULL) != 0) {\n        fprintf(stderr, \"pthread_create a échoué\\n\");\n        return 1;\n    }\n    pthread_join(t, NULL);\n    return 0;\n}\n",
+          "explanation": "`pthread_self` donne l’identité ; on la compare avec `pthread_equal`.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_self",
+        "identité du thread",
+        "thread id",
+        "thread",
+        "pthread_t",
+        "identifiant"
+      ]
+    },
+    {
+      "id": "pthread_equal",
+      "names": [
+        "pthread_equal"
+      ],
+      "kind": "pthread",
+      "summary": "compare deux identités de threads",
+      "section": "3.1",
+      "page": 74,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_equal",
+          "declaration": "int pthread_equal(pthread_t t1, pthread_t t2);",
+          "params": [
+            {
+              "name": "t1",
+              "type": "pthread_t",
+              "description": "première identité de thread"
+            },
+            {
+              "name": "t2",
+              "type": "pthread_t",
+              "description": "seconde identité de thread"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "valeur différente de 0 si les identités sont identiques",
+            "error": "0 si elles sont différentes",
+            "description": null
+          }
+        }
+      ],
+      "description": "Cette fonction renvoie une valeur différente de 0 si les deux identités de threads sont identiques, ou 0 si elles sont différentes.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_self"
+      ],
+      "examples": [
+        {
+          "title": "Comparer deux identités",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nint main(void)\n{\n    pthread_t moi = pthread_self();\n\n    if (pthread_equal(moi, pthread_self()))\n        printf(\"Mêmes identités\\n\");\n    else\n        printf(\"Identités différentes\\n\");\n    return 0;\n}\n",
+          "explanation": "Ne jamais comparer des `pthread_t` avec `==` : le type est opaque.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_equal",
+        "comparer threads",
+        "compare thread ids",
+        "thread",
+        "pthread_t",
+        "égalité",
+        "equality"
+      ]
+    },
+    {
+      "id": "pthread_detach",
+      "names": [
+        "pthread_detach"
+      ],
+      "kind": "pthread",
+      "summary": "détache un thread",
+      "section": "3.1",
+      "page": 74,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_detach",
+          "declaration": "int pthread_detach(pthread_t thread);",
+          "params": [
+            {
+              "name": "thread",
+              "type": "pthread_t",
+              "description": "thread à détacher"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "Détache le thread spécifié : ceci signifie que lorsque le thread se terminera, ses ressources seront automatiquement libérées sans attendre un appel à `pthread_join`. Un thread détaché ne peut être la cible d’un appel à `pthread_join`.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_join",
+        "pthread_attr_setdetachstate",
+        "pthread_create"
+      ],
+      "examples": [
+        {
+          "title": "Lancer un thread détaché",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n#include <string.h>\n#include <unistd.h>\n\nstatic void *tache(void *arg)\n{\n    (void)arg;\n    printf(\"tâche de fond exécutée\\n\");\n    return NULL;\n}\n\nint main(void)\n{\n    pthread_t t;\n    int err = pthread_create(&t, NULL, tache, NULL);\n\n    if (err != 0) {\n        fprintf(stderr, \"pthread_create : %s\\n\", strerror(err));\n        return 1;\n    }\n    err = pthread_detach(t);\n    if (err != 0) {\n        fprintf(stderr, \"pthread_detach : %s\\n\", strerror(err));\n        return 1;\n    }\n    sleep(1);               /* laisser le temps au thread de s’exécuter */\n    return 0;\n}\n",
+          "explanation": "Un thread détaché libère seul ses ressources ; on ne peut plus le `pthread_join`.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_detach",
+        "détacher un thread",
+        "detached thread",
+        "thread",
+        "ressources",
+        "libération automatique",
+        "pthread_join",
+        "PTHREAD_CREATE_DETACHED"
+      ]
+    },
+    {
+      "id": "pthread_atfork",
+      "names": [
+        "pthread_atfork"
+      ],
+      "kind": "pthread",
+      "summary": "actions à exécuter lors d’un fork",
+      "section": "3.1",
+      "page": 74,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_atfork",
+          "declaration": "int pthread_atfork(void (*prep)(void), void (*papa)(void), void (*fiston)(void));",
+          "params": [
+            {
+              "name": "prep",
+              "type": "void (*)(void)",
+              "description": "fonction appelée avant le fork (ou NULL)"
+            },
+            {
+              "name": "papa",
+              "type": "void (*)(void)",
+              "description": "fonction appelée au retour de fork dans le processus père (ou NULL)"
+            },
+            {
+              "name": "fiston",
+              "type": "void (*)(void)",
+              "description": "fonction appelée au retour de fork dans le processus fils (ou NULL)"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "Lorsqu’un thread d’un processus appelle `fork`, le processus fils ne comprend qu’un seul thread, celui qui a appelé `fork`. Les mécanismes de synchronisation (mutex, barrières, etc.) sont dupliqués dans l’état avant le `fork`. La fonction `pthread_atfork` permet d’enregistrer des fonctions à exécuter lors du `fork`, utilisées par exemple pour mettre les mécanismes de synchronisation dans un état connu.\n\nLes fonctions sont indiquées par leur adresse, ou `NULL` pour indiquer l’absence de fonction. Voir le tableau ci-dessous.\n\nLes appels à `pthread_atfork` sont cumulatifs : si plusieurs fonctions sont enregistrées par plusieurs appels à `pthread_atfork`, les multiples fonctions `papa` et `fiston` sont appelées dans l’ordre où elles ont été enregistrées, et les multiples fonctions `prep` sont appelées dans l’ordre inverse où elles ont été enregistrées.",
+      "tables": [
+        {
+          "title": "Fonctions de pthread_atfork",
+          "columns": [
+            "Fonction",
+            "Appelée..."
+          ],
+          "rows": [
+            [
+              "prep",
+              "avant le fork"
+            ],
+            [
+              "papa",
+              "au retour de fork dans le processus père"
+            ],
+            [
+              "fiston",
+              "au retour de fork dans le processus fils"
+            ]
+          ]
+        }
+      ],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "fork",
+        "pthread_mutex_lock"
+      ],
+      "examples": [
+        {
+          "title": "Verrouiller un mutex autour du fork",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n#include <sys/wait.h>\n#include <unistd.h>\n\nstatic pthread_mutex_t verrou = PTHREAD_MUTEX_INITIALIZER;\n\nstatic void avant(void)  { pthread_mutex_lock(&verrou); }\nstatic void papa(void)   { pthread_mutex_unlock(&verrou); }\nstatic void fiston(void) { pthread_mutex_unlock(&verrou); }\n\nint main(void)\n{\n    if (pthread_atfork(avant, papa, fiston) != 0) {\n        fprintf(stderr, \"pthread_atfork a échoué\\n\");\n        return 1;\n    }\n    pid_t pid = fork();\n    if (pid == -1) {\n        perror(\"fork\");\n        return 1;\n    }\n    if (pid == 0) {\n        pthread_mutex_lock(&verrou);    /* état connu : déverrouillé */\n        printf(\"fils : mutex utilisable\\n\");\n        pthread_mutex_unlock(&verrou);\n        _exit(0);\n    }\n    waitpid(pid, NULL, 0);\n    return 0;\n}\n",
+          "explanation": "Le mutex est verrouillé avant le `fork` puis libéré dans le père et dans le fils : il est dans un état connu des deux côtés.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_atfork",
+        "fork",
+        "thread",
+        "mutex",
+        "prep",
+        "papa",
+        "fiston",
+        "handler",
+        "fork et threads",
+        "état de synchronisation"
+      ]
+    },
+    {
+      "id": "pthread_attr_init",
+      "names": [
+        "pthread_attr_init",
+        "pthread_attr_destroy"
+      ],
+      "kind": "pthread",
+      "summary": "initialise ou détruit les attributs",
+      "section": "3.2",
+      "page": 74,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_attr_init",
+          "declaration": "int pthread_attr_init(pthread_attr_t *attr);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_attr_t *",
+              "description": "objet d’attributs à initialiser"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_attr_destroy",
+          "declaration": "int pthread_attr_destroy(pthread_attr_t *attr);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_attr_t *",
+              "description": "objet d’attributs à détruire"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_attr_init` initialise un objet de type `pthread_attr_t` avec les attributs par défaut. Dès lors, les attributs peuvent être modifiés avec les autres fonctions de cette section.\n\nLa fonction `pthread_attr_destroy` sert à détruire l’objet de type `pthread_attr_t` lorsqu’il n’est plus utilisé (i.e. lorsque le ou les threads ont été créés avec `pthread_create`).",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_create",
+        "pthread_attr_setstacksize",
+        "pthread_attr_setdetachstate"
+      ],
+      "examples": [
+        {
+          "title": "Cycle de vie d’un objet d’attributs",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nstatic void *f(void *arg)\n{\n    (void)arg;\n    return NULL;\n}\n\nint main(void)\n{\n    pthread_attr_t attr;\n    pthread_t t;\n\n    if (pthread_attr_init(&attr) != 0) {\n        fprintf(stderr, \"pthread_attr_init a échoué\\n\");\n        return 1;\n    }\n    /* ... modification des attributs avec pthread_attr_set... */\n    if (pthread_create(&t, &attr, f, NULL) != 0) {\n        fprintf(stderr, \"pthread_create a échoué\\n\");\n        return 1;\n    }\n    pthread_attr_destroy(&attr);        /* inutile une fois le thread créé */\n    pthread_join(t, NULL);\n    return 0;\n}\n",
+          "explanation": "L’objet d’attributs peut être détruit dès que les threads sont créés.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_attr_init",
+        "pthread_attr_destroy",
+        "attributs de thread",
+        "thread attributes",
+        "pthread_attr_t",
+        "thread",
+        "initialiser",
+        "détruire"
+      ]
+    },
+    {
+      "id": "pthread_attr_getstacksize",
+      "names": [
+        "pthread_attr_getstacksize",
+        "pthread_attr_setstacksize"
+      ],
+      "kind": "pthread",
+      "summary": "taille de la pile",
+      "section": "3.2",
+      "page": 75,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_attr_getstacksize",
+          "declaration": "int pthread_attr_getstacksize(const pthread_attr_t *attr, size_t *val);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "const pthread_attr_t *",
+              "description": "objet d’attributs"
+            },
+            {
+              "name": "val",
+              "type": "size_t *",
+              "description": "reçoit la taille de la pile"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_attr_setstacksize",
+          "declaration": "int pthread_attr_setstacksize(pthread_attr_t *attr, size_t val);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_attr_t *",
+              "description": "objet d’attributs à modifier"
+            },
+            {
+              "name": "val",
+              "type": "size_t",
+              "description": "nouvelle taille de la pile (en octets)"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "Chaque thread dispose d’une pile d’exécution dotée d’une taille finie. Ces fonctions récupèrent ou modifient la taille de la pile du thread qui sera créé par `pthread_create`.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_attr_init",
+        "pthread_create"
+      ],
+      "examples": [
+        {
+          "title": "Créer un thread avec une pile de 1 Mio",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n#include <string.h>\n\nstatic void *f(void *arg)\n{\n    (void)arg;\n    return NULL;\n}\n\nint main(void)\n{\n    pthread_attr_t attr;\n    pthread_t t;\n    size_t taille;\n\n    pthread_attr_init(&attr);\n    int err = pthread_attr_setstacksize(&attr, 1024 * 1024);\n    if (err != 0) {\n        fprintf(stderr, \"setstacksize : %s\\n\", strerror(err));\n        return 1;\n    }\n    pthread_attr_getstacksize(&attr, &taille);\n    printf(\"Taille de pile : %zu octets\\n\", taille);\n    err = pthread_create(&t, &attr, f, NULL);\n    if (err != 0) {\n        fprintf(stderr, \"pthread_create : %s\\n\", strerror(err));\n        return 1;\n    }\n    pthread_join(t, NULL);\n    pthread_attr_destroy(&attr);\n    return 0;\n}\n",
+          "explanation": "La taille doit être fixée avant `pthread_create`.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_attr_setstacksize",
+        "pthread_attr_getstacksize",
+        "taille de pile",
+        "stack size",
+        "pile",
+        "stack",
+        "thread",
+        "attribut"
+      ]
+    },
+    {
+      "id": "pthread_attr_getdetachstate",
+      "names": [
+        "pthread_attr_getdetachstate",
+        "pthread_attr_setdetachstate"
+      ],
+      "kind": "pthread",
+      "summary": "attribut « détaché »",
+      "section": "3.2",
+      "page": 75,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_attr_getdetachstate",
+          "declaration": "int pthread_attr_getdetachstate(const pthread_attr_t *attr, int *val);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "const pthread_attr_t *",
+              "description": "objet d’attributs"
+            },
+            {
+              "name": "val",
+              "type": "int *",
+              "description": "reçoit PTHREAD_CREATE_DETACHED ou PTHREAD_CREATE_JOINABLE"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_attr_setdetachstate",
+          "declaration": "int pthread_attr_setdetachstate(pthread_attr_t *attr, int val);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_attr_t *",
+              "description": "objet d’attributs à modifier"
+            },
+            {
+              "name": "val",
+              "type": "int",
+              "description": "PTHREAD_CREATE_DETACHED ou PTHREAD_CREATE_JOINABLE"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "Ces fonctions récupèrent ou modifient l’attribut « détaché » qui sera positionné lors de la création du nouveau thread. Le paramètre `val` peut prendre les valeurs suivantes :\n\n- `PTHREAD_CREATE_DETACHED` : le nouveau thread sera créé dans l’état « détaché », comme s’il y avait eu un appel à `pthread_detach` ;\n- `PTHREAD_CREATE_JOINABLE` : le nouveau thread sera créé dans l’état par défaut, qui autorise ce thread à être la cible d’un appel à `pthread_join`.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_detach",
+        "pthread_join",
+        "pthread_attr_init"
+      ],
+      "examples": [
+        {
+          "title": "Créer directement un thread détaché",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n#include <unistd.h>\n\nstatic void *f(void *arg)\n{\n    (void)arg;\n    printf(\"thread détaché en cours\\n\");\n    return NULL;\n}\n\nint main(void)\n{\n    pthread_attr_t attr;\n    pthread_t t;\n\n    pthread_attr_init(&attr);\n    if (pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED) != 0) {\n        fprintf(stderr, \"setdetachstate a échoué\\n\");\n        return 1;\n    }\n    if (pthread_create(&t, &attr, f, NULL) != 0) {\n        fprintf(stderr, \"pthread_create a échoué\\n\");\n        return 1;\n    }\n    pthread_attr_destroy(&attr);\n    sleep(1);\n    return 0;\n}\n",
+          "explanation": "Équivaut à créer le thread puis appeler `pthread_detach`, sans fenêtre de course.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_attr_setdetachstate",
+        "pthread_attr_getdetachstate",
+        "détaché",
+        "detached",
+        "joinable",
+        "PTHREAD_CREATE_DETACHED",
+        "PTHREAD_CREATE_JOINABLE",
+        "thread",
+        "attribut"
+      ]
+    },
+    {
+      "id": "pthread_kill",
+      "names": [
+        "pthread_kill"
+      ],
+      "kind": "pthread",
+      "summary": "envoie un signal à un thread donné",
+      "section": "3.3",
+      "page": 75,
+      "headers": [
+        "signal.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_kill",
+          "declaration": "int pthread_kill(pthread_t thread, int signal);",
+          "params": [
+            {
+              "name": "thread",
+              "type": "pthread_t",
+              "description": "thread destinataire"
+            },
+            {
+              "name": "signal",
+              "type": "int",
+              "description": "signal à envoyer ; 0 pour seulement tester l’existence du thread"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "Cette fonction envoie le signal `signal` au thread indiqué par le paramètre `thread`. Si `signal` vaut 0, aucun signal n’est envoyé au thread, cette fonction sert alors à tester l’existence du thread.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_sigmask",
+        "kill",
+        "sigaction"
+      ],
+      "examples": [
+        {
+          "title": "Envoyer SIGUSR1 à un thread",
+          "code": "#include <pthread.h>\n#include <signal.h>\n#include <stdio.h>\n#include <unistd.h>\n\nstatic void gestionnaire(int sig)\n{\n    (void)sig;\n    const char msg[] = \"SIGUSR1 reçu par le thread\\n\";\n    write(STDOUT_FILENO, msg, sizeof msg - 1);\n}\n\nstatic void *f(void *arg)\n{\n    (void)arg;\n    pause();\n    return NULL;\n}\n\nint main(void)\n{\n    pthread_t t;\n    struct sigaction sa = { .sa_handler = gestionnaire };\n\n    sigemptyset(&sa.sa_mask);\n    sigaction(SIGUSR1, &sa, NULL);\n    if (pthread_create(&t, NULL, f, NULL) != 0) {\n        fprintf(stderr, \"pthread_create a échoué\\n\");\n        return 1;\n    }\n    sleep(1);\n    if (pthread_kill(t, SIGUSR1) != 0) {\n        fprintf(stderr, \"pthread_kill a échoué\\n\");\n        return 1;\n    }\n    pthread_join(t, NULL);\n    return 0;\n}\n",
+          "explanation": "Le signal est délivré au thread ciblé, ce qui interrompt son `pause`.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_kill",
+        "signal à un thread",
+        "send signal to thread",
+        "thread",
+        "signal",
+        "tester l’existence",
+        "SIGUSR1"
+      ]
+    },
+    {
+      "id": "pthread_sigmask",
+      "names": [
+        "pthread_sigmask"
+      ],
+      "kind": "pthread",
+      "summary": "manipulation du masque de signaux",
+      "section": "3.3",
+      "page": 75,
+      "headers": [
+        "signal.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_sigmask",
+          "declaration": "int pthread_sigmask(int comment, const sigset_t *nouveau, sigset_t *ancien);",
+          "params": [
+            {
+              "name": "comment",
+              "type": "int",
+              "description": "manière de modifier le masque (SIG_BLOCK, SIG_UNBLOCK ou SIG_SETMASK, comme sigprocmask)"
+            },
+            {
+              "name": "nouveau",
+              "type": "const sigset_t *",
+              "description": "ensemble de signaux à appliquer (ou NULL)"
+            },
+            {
+              "name": "ancien",
+              "type": "sigset_t *",
+              "description": "si non NULL, reçoit l’ancien masque"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "L’utilisation de cette fonction est similaire à celle de la primitive `sigprocmask` (voir page 26), mais ne modifie que le masque du thread courant dans un contexte multithreadé.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "sigprocmask",
+        "pthread_kill",
+        "sigwait"
+      ],
+      "examples": [
+        {
+          "title": "Bloquer SIGINT dans le thread courant",
+          "code": "#include <pthread.h>\n#include <signal.h>\n#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    sigset_t ens, ancien;\n\n    sigemptyset(&ens);\n    sigaddset(&ens, SIGINT);\n    int err = pthread_sigmask(SIG_BLOCK, &ens, &ancien);\n    if (err != 0) {\n        fprintf(stderr, \"pthread_sigmask : %s\\n\", strerror(err));\n        return 1;\n    }\n    printf(\"SIGINT bloqué dans ce thread\\n\");\n    pthread_sigmask(SIG_SETMASK, &ancien, NULL);\n    return 0;\n}\n",
+          "explanation": "Même usage que `sigprocmask`, mais limité au thread appelant.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_sigmask",
+        "masque de signaux",
+        "signal mask",
+        "thread",
+        "bloquer un signal",
+        "block signal",
+        "SIG_BLOCK",
+        "sigprocmask"
+      ]
+    },
+    {
+      "id": "pthread_mutex_init",
+      "names": [
+        "pthread_mutex_init",
+        "pthread_mutex_destroy"
+      ],
+      "kind": "pthread",
+      "summary": "initialise ou détruit un mutex",
+      "section": "3.4",
+      "page": 75,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_mutex_init",
+          "declaration": "int pthread_mutex_init(pthread_mutex_t *mutex, const pthread_mutexattr_t *attr);",
+          "params": [
+            {
+              "name": "mutex",
+              "type": "pthread_mutex_t *",
+              "description": "mutex à initialiser"
+            },
+            {
+              "name": "attr",
+              "type": "const pthread_mutexattr_t *",
+              "description": "attributs du mutex, ou NULL pour les attributs par défaut"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_mutex_destroy",
+          "declaration": "int pthread_mutex_destroy(pthread_mutex_t *mutex);",
+          "params": [
+            {
+              "name": "mutex",
+              "type": "pthread_mutex_t *",
+              "description": "mutex à détruire"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_mutex_init` initialise le verrou exclusif (mutex) indiqué par le paramètre `mutex`, et le place dans l’état « non verrouillé ». Le paramètre `attr` indique les attributs éventuels du mutex, ou vaut `NULL` si les attributs par défaut doivent être utilisés.\n\nLa fonction `pthread_mutex_destroy` détruit le mutex spécifié.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_mutex_lock",
+        "pthread_mutex_unlock",
+        "pthread_mutexattr_init"
+      ],
+      "examples": [
+        {
+          "title": "Initialiser et détruire un mutex",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nint main(void)\n{\n    pthread_mutex_t m;\n\n    if (pthread_mutex_init(&m, NULL) != 0) {\n        fprintf(stderr, \"pthread_mutex_init a échoué\\n\");\n        return 1;\n    }\n    pthread_mutex_lock(&m);\n    printf(\"section critique\\n\");\n    pthread_mutex_unlock(&m);\n    pthread_mutex_destroy(&m);\n    return 0;\n}\n",
+          "explanation": "Un mutex doit être déverrouillé avant d’être détruit.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_mutex_init",
+        "pthread_mutex_destroy",
+        "mutex",
+        "verrou",
+        "lock",
+        "exclusion mutuelle",
+        "mutual exclusion",
+        "thread",
+        "PTHREAD_MUTEX_INITIALIZER"
+      ]
+    },
+    {
+      "id": "pthread_mutex_lock",
+      "names": [
+        "pthread_mutex_lock",
+        "pthread_mutex_timedlock",
+        "pthread_mutex_trylock"
+      ],
+      "kind": "pthread",
+      "summary": "verrouille un mu-",
+      "section": "3.4",
+      "page": 76,
+      "headers": [
+        "pthread.h",
+        "time.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_mutex_lock",
+          "declaration": "int pthread_mutex_lock(pthread_mutex_t *mutex);",
+          "params": [
+            {
+              "name": "mutex",
+              "type": "pthread_mutex_t *",
+              "description": "mutex à verrouiller"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_mutex_timedlock",
+          "declaration": "int pthread_mutex_timedlock(pthread_mutex_t *mutex, const struct timespec *habs);",
+          "params": [
+            {
+              "name": "mutex",
+              "type": "pthread_mutex_t *",
+              "description": "mutex à verrouiller"
+            },
+            {
+              "name": "habs",
+              "type": "const struct timespec *",
+              "description": "heure absolue limite d’attente (struct timespec)"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "ETIMEDOUT si le délai expire sans obtenir le verrou ; autre numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_mutex_trylock",
+          "declaration": "int pthread_mutex_trylock(pthread_mutex_t *mutex);",
+          "params": [
+            {
+              "name": "mutex",
+              "type": "pthread_mutex_t *",
+              "description": "mutex à verrouiller"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "EBUSY si le verrou ne peut être obtenu ; autre numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_mutex_lock` attend, si besoin est, que le verrou indiqué par le paramètre devienne libre, et le verrouille. Si le verrou est déjà verrouillé par ce thread, le comportement (erreur, récursif ou non défini) est fonction du type du verrou (voir `pthread_mutex_settype`, page 76).\n\nLa fonction `pthread_mutex_timedlock` fonctionne de même, mais attend au plus jusqu’à l’heure spécifiée par `habs`, qui doit être une heure absolue (et non une durée relative à l’heure courante). Voir les fonctions `clock_*` (page 29) pour la définition de la structure `timespec`.\n\nLa fonction `pthread_mutex_trylock` tente de verrouiller le mutex indiqué par le paramètre sans attendre. Si l’opération n’est pas possible, cette fonction retourne une erreur.\n\nSi `pthread_mutex_timedlock` se termine à l’expiration du délai sans obtenir le verrou, l’erreur retournée est `ETIMEDOUT`. De même, si `pthread_mutex_trylock` ne peut obtenir le verrou, l’erreur retournée est `EBUSY`.",
+      "tables": [],
+      "structs": [],
+      "errors": [
+        {
+          "name": "ETIMEDOUT",
+          "description": "pthread_mutex_timedlock : délai expiré sans obtenir le verrou"
+        },
+        {
+          "name": "EBUSY",
+          "description": "pthread_mutex_trylock : le verrou ne peut être obtenu"
+        }
+      ],
+      "notes": [],
+      "see_also": [
+        "pthread_mutex_unlock",
+        "pthread_mutex_init",
+        "pthread_mutexattr_settype",
+        "clock_gettime"
+      ],
+      "examples": [
+        {
+          "title": "Protéger un compteur partagé, avec trylock et timedlock",
+          "code": "#include <errno.h>\n#include <pthread.h>\n#include <stdio.h>\n#include <string.h>\n#include <time.h>\n\nstatic pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;\nstatic int compteur;\n\nstatic void *incremente(void *arg)\n{\n    (void)arg;\n    for (int i = 0; i < 100000; i++) {\n        pthread_mutex_lock(&m);\n        compteur++;\n        pthread_mutex_unlock(&m);\n    }\n    return NULL;\n}\n\nint main(void)\n{\n    pthread_t t1, t2;\n\n    pthread_create(&t1, NULL, incremente, NULL);\n    pthread_create(&t2, NULL, incremente, NULL);\n    pthread_join(t1, NULL);\n    pthread_join(t2, NULL);\n    printf(\"compteur = %d\\n\", compteur);\n\n    pthread_mutex_lock(&m);\n    if (pthread_mutex_trylock(&m) == EBUSY)\n        printf(\"trylock : déjà verrouillé\\n\");\n    struct timespec limite;\n    clock_gettime(CLOCK_REALTIME, &limite);\n    limite.tv_sec += 1;                 /* heure ABSOLUE */\n    int err = pthread_mutex_timedlock(&m, &limite);\n    if (err == ETIMEDOUT)\n        printf(\"timedlock : délai expiré\\n\");\n    else if (err != 0)\n        fprintf(stderr, \"timedlock : %s\\n\", strerror(err));\n    pthread_mutex_unlock(&m);\n    return 0;\n}\n",
+          "explanation": "Le délai de `pthread_mutex_timedlock` est une heure absolue ; `trylock` renvoie `EBUSY` sans attendre.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_mutex_lock",
+        "pthread_mutex_trylock",
+        "pthread_mutex_timedlock",
+        "verrouiller",
+        "mutex",
+        "lock",
+        "ETIMEDOUT",
+        "EBUSY",
+        "section critique",
+        "critical section",
+        "thread"
+      ]
+    },
+    {
+      "id": "pthread_mutex_unlock",
+      "names": [
+        "pthread_mutex_unlock"
+      ],
+      "kind": "pthread",
+      "summary": "déverrouille un mutex",
+      "section": "3.4",
+      "page": 76,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_mutex_unlock",
+          "declaration": "int pthread_mutex_unlock(pthread_mutex_t *mutex);",
+          "params": [
+            {
+              "name": "mutex",
+              "type": "pthread_mutex_t *",
+              "description": "mutex à déverrouiller"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "Cette fonction déverrouille le verrou passé en paramètre. S’il n’avait pas été verrouillé par le même thread, le comportement (erreur ou non défini) est fonction du type du verrou (voir `pthread_mutex_settype`, page 76).",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_mutex_lock",
+        "pthread_mutexattr_settype"
+      ],
+      "examples": [
+        {
+          "title": "Verrouiller puis déverrouiller avec contrôle d’erreur",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n#include <string.h>\n\nstatic pthread_mutex_t m = PTHREAD_MUTEX_INITIALIZER;\n\nint main(void)\n{\n    int err = pthread_mutex_lock(&m);\n\n    if (err != 0) {\n        fprintf(stderr, \"lock : %s\\n\", strerror(err));\n        return 1;\n    }\n    printf(\"dans la section critique\\n\");\n    err = pthread_mutex_unlock(&m);\n    if (err != 0) {\n        fprintf(stderr, \"unlock : %s\\n\", strerror(err));\n        return 1;\n    }\n    return 0;\n}\n",
+          "explanation": "Le déverrouillage doit être fait par le thread qui a verrouillé.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_mutex_unlock",
+        "déverrouiller",
+        "unlock",
+        "mutex",
+        "verrou",
+        "thread",
+        "section critique"
+      ]
+    },
+    {
+      "id": "pthread_mutexattr_init",
+      "names": [
+        "pthread_mutexattr_init",
+        "pthread_mutexattr_destroy"
+      ],
+      "kind": "pthread",
+      "summary": "initialise ou détruit des attributs de mutex",
+      "section": "3.5",
+      "page": 76,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_mutexattr_init",
+          "declaration": "int pthread_mutexattr_init(pthread_mutexattr_t *attr);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_mutexattr_t *",
+              "description": "objet d’attributs de mutex à initialiser"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_mutexattr_destroy",
+          "declaration": "int pthread_mutexattr_destroy(pthread_mutexattr_t *attr);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_mutexattr_t *",
+              "description": "objet d’attributs de mutex à détruire"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_mutexattr_init` initialise un objet de type `pthread_mutexattr_t` avec les attributs par défaut. Dès lors, les attributs peuvent être modifiés avec les autres fonctions de cette section.\n\nLa fonction `pthread_mutexattr_destroy` sert à détruire l’objet de type `pthread_mutexattr_t` lorsqu’il n’est plus utilisé (i.e. lorsque les verrous ont été initialisés avec `pthread_mutex_init`).",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_mutex_init",
+        "pthread_mutexattr_settype"
+      ],
+      "examples": [
+        {
+          "title": "Initialiser un mutex avec des attributs",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nint main(void)\n{\n    pthread_mutexattr_t attr;\n    pthread_mutex_t m;\n\n    if (pthread_mutexattr_init(&attr) != 0) {\n        fprintf(stderr, \"pthread_mutexattr_init a échoué\\n\");\n        return 1;\n    }\n    if (pthread_mutex_init(&m, &attr) != 0) {\n        fprintf(stderr, \"pthread_mutex_init a échoué\\n\");\n        return 1;\n    }\n    pthread_mutexattr_destroy(&attr);   /* plus nécessaire */\n    pthread_mutex_destroy(&m);\n    return 0;\n}\n",
+          "explanation": "L’objet d’attributs peut être détruit une fois le mutex initialisé.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_mutexattr_init",
+        "pthread_mutexattr_destroy",
+        "attributs de mutex",
+        "mutex attributes",
+        "pthread_mutexattr_t",
+        "mutex",
+        "thread"
+      ]
+    },
+    {
+      "id": "pthread_mutexattr_gettype",
+      "names": [
+        "pthread_mutexattr_gettype",
+        "pthread_mutexattr_settype"
+      ],
+      "kind": "pthread",
+      "summary": "type de mutex ).",
+      "section": "3.5",
+      "page": 76,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_mutexattr_gettype",
+          "declaration": "int pthread_mutexattr_gettype(pthread_mutexattr_t *attr, int *val);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_mutexattr_t *",
+              "description": "objet d’attributs de mutex"
+            },
+            {
+              "name": "val",
+              "type": "int *",
+              "description": "reçoit le type de mutex"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_mutexattr_settype",
+          "declaration": "int pthread_mutexattr_settype(pthread_mutexattr_t *attr, int val);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_mutexattr_t *",
+              "description": "objet d’attributs de mutex à modifier"
+            },
+            {
+              "name": "val",
+              "type": "int",
+              "description": "type de mutex (PTHREAD_MUTEX_NORMAL, ERRORCHECK, RECURSIVE ou DEFAULT)"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "Le type de mutex précise la manière dont la bibliothèque réagit face à une tentative de verrouillage d’un mutex déjà verrouillé, suivant la valeur `val` :\n\n- `PTHREAD_MUTEX_NORMAL` : rien n’empêche un thread de tenter de verrouiller le mutex si ce même thread l’a déjà verrouillé, entraînant ainsi un interblocage du thread ;\n- `PTHREAD_MUTEX_ERRORCHECK` : une erreur est détectée si le thread essaye de verrouiller à nouveau le mutex sans le déverrouiller au préalable, ou si le thread tente de déverrouiller le mutex alors qu’il avait été verrouillé par un autre thread ;\n- `PTHREAD_MUTEX_RECURSIVE` : le mutex peut être verrouillé plusieurs fois par le même thread (sans provoquer d’attente), un nombre équivalent de déverrouillages est alors nécessaire pour réveiller les autres threads attendant ce mutex. Le déverrouillage par un autre thread que celui qui a verrouillé résulte en une erreur.\n- `PTHREAD_MUTEX_DEFAULT` : selon les systèmes, ce type correspond à l’une des trois valeurs ci-dessus. Il est donc déconseillé de l’utiliser si on cherche un comportement spécifique.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_mutex_lock",
+        "pthread_mutexattr_init",
+        "pthread_mutex_init"
+      ],
+      "examples": [
+        {
+          "title": "Mutex récursif",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nint main(void)\n{\n    pthread_mutexattr_t attr;\n    pthread_mutex_t m;\n\n    pthread_mutexattr_init(&attr);\n    if (pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE) != 0) {\n        fprintf(stderr, \"settype a échoué\\n\");\n        return 1;\n    }\n    pthread_mutex_init(&m, &attr);\n    pthread_mutexattr_destroy(&attr);\n\n    pthread_mutex_lock(&m);\n    pthread_mutex_lock(&m);     /* pas d’interblocage : mutex récursif */\n    printf(\"verrouillé deux fois par le même thread\\n\");\n    pthread_mutex_unlock(&m);\n    pthread_mutex_unlock(&m);   /* autant de déverrouillages que de verrouillages */\n    pthread_mutex_destroy(&m);\n    return 0;\n}\n",
+          "explanation": "Avec `PTHREAD_MUTEX_RECURSIVE`, il faut autant de `unlock` que de `lock`.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_mutexattr_settype",
+        "pthread_mutexattr_gettype",
+        "type de mutex",
+        "mutex type",
+        "PTHREAD_MUTEX_RECURSIVE",
+        "PTHREAD_MUTEX_ERRORCHECK",
+        "PTHREAD_MUTEX_NORMAL",
+        "récursif",
+        "recursive",
+        "interblocage",
+        "deadlock"
+      ]
+    },
+    {
+      "id": "pthread_spin_init",
+      "names": [
+        "pthread_spin_init",
+        "pthread_spin_destroy"
+      ],
+      "kind": "pthread",
+      "summary": "initialise ou détruit un verrou actif",
+      "section": "3.6",
+      "page": 77,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_spin_init",
+          "declaration": "int pthread_spin_init(pthread_spinlock_t *verrou, int partage);",
+          "params": [
+            {
+              "name": "verrou",
+              "type": "pthread_spinlock_t *",
+              "description": "verrou actif à initialiser (nommé spin dans le texte du PDF)"
+            },
+            {
+              "name": "partage",
+              "type": "int",
+              "description": "PTHREAD_PROCESS_SHARED ou PTHREAD_PROCESS_PRIVATE"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_spin_destroy",
+          "declaration": "int pthread_spin_destroy(pthread_spinlock_t *verrou);",
+          "params": [
+            {
+              "name": "verrou",
+              "type": "pthread_spinlock_t *",
+              "description": "verrou actif à détruire"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_spin_init` initialise le verrou actif indiqué par le paramètre `spin`, et le place dans l’état « non verrouillé ». Le paramètre `partage` peut prendre les valeurs suivantes :\n\n- `PTHREAD_PROCESS_SHARED` : le verrou est partagé entre les threads de plusieurs processus (si la zone de mémoire correspondant au verrou se situe par exemple dans un segment de mémoire partagée) ;\n- `PTHREAD_PROCESS_PRIVATE` : le verrou n’est accessible qu’aux threads du processus courant.\n\nLa fonction `pthread_spin_destroy` détruit le verrou spécifié.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [
+        "Le prototype du PDF nomme le paramètre verrou, le texte le nomme spin."
+      ],
+      "see_also": [
+        "pthread_spin_lock",
+        "pthread_spin_unlock",
+        "pthread_mutex_init"
+      ],
+      "examples": [
+        {
+          "title": "Initialiser un verrou actif privé",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n#include <string.h>\n\nint main(void)\n{\n    pthread_spinlock_t verrou;\n    int err = pthread_spin_init(&verrou, PTHREAD_PROCESS_PRIVATE);\n\n    if (err != 0) {\n        fprintf(stderr, \"pthread_spin_init : %s\\n\", strerror(err));\n        return 1;\n    }\n    pthread_spin_lock(&verrou);\n    printf(\"section critique courte\\n\");\n    pthread_spin_unlock(&verrou);\n    pthread_spin_destroy(&verrou);\n    return 0;\n}\n",
+          "explanation": "Les verrous actifs conviennent aux sections critiques très courtes.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_spin_init",
+        "pthread_spin_destroy",
+        "spinlock",
+        "verrou actif",
+        "busy waiting",
+        "attente active",
+        "PTHREAD_PROCESS_SHARED",
+        "PTHREAD_PROCESS_PRIVATE",
+        "thread"
+      ]
+    },
+    {
+      "id": "pthread_spin_lock",
+      "names": [
+        "pthread_spin_lock",
+        "pthread_spin_trylock"
+      ],
+      "kind": "pthread",
+      "summary": "verrouille un verrou actif",
+      "section": "3.6",
+      "page": 77,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_spin_lock",
+          "declaration": "int pthread_spin_lock(pthread_spinlock_t *spin);",
+          "params": [
+            {
+              "name": "spin",
+              "type": "pthread_spinlock_t *",
+              "description": "verrou actif à verrouiller"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_spin_trylock",
+          "declaration": "int pthread_spin_trylock(pthread_spinlock_t *spin);",
+          "params": [
+            {
+              "name": "spin",
+              "type": "pthread_spinlock_t *",
+              "description": "verrou actif à verrouiller"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul si l’opération n’est pas possible (EBUSY)",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_spin_lock` attend de manière active, si besoin est, que le verrou indiqué par le paramètre devienne libre, et le verrouille.\n\nLa fonction `pthread_spin_trylock` tente de verrouiller le verrou indiqué par le paramètre sans attendre. Si l’opération n’est pas possible, cette fonction retourne une erreur.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_spin_unlock",
+        "pthread_spin_init"
+      ],
+      "examples": [
+        {
+          "title": "Verrou actif autour d’un compteur",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nstatic pthread_spinlock_t verrou;\nstatic long compteur;\n\nstatic void *f(void *arg)\n{\n    (void)arg;\n    for (int i = 0; i < 100000; i++) {\n        pthread_spin_lock(&verrou);\n        compteur++;\n        pthread_spin_unlock(&verrou);\n    }\n    return NULL;\n}\n\nint main(void)\n{\n    pthread_t t1, t2;\n\n    pthread_spin_init(&verrou, PTHREAD_PROCESS_PRIVATE);\n    pthread_create(&t1, NULL, f, NULL);\n    pthread_create(&t2, NULL, f, NULL);\n    pthread_join(t1, NULL);\n    pthread_join(t2, NULL);\n    printf(\"compteur = %ld\\n\", compteur);\n    pthread_spin_destroy(&verrou);\n    return 0;\n}\n",
+          "explanation": "Le thread qui attend tourne en boucle : réservé aux sections critiques très courtes.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_spin_lock",
+        "pthread_spin_trylock",
+        "spinlock",
+        "verrou actif",
+        "attente active",
+        "busy waiting",
+        "thread",
+        "lock"
+      ]
+    },
+    {
+      "id": "pthread_spin_unlock",
+      "names": [
+        "pthread_spin_unlock"
+      ],
+      "kind": "pthread",
+      "summary": "déverrouille un verrou actif",
+      "section": "3.6",
+      "page": 77,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_spin_unlock",
+          "declaration": "int pthread_spin_unlock(pthread_spinlock_t *spin);",
+          "params": [
+            {
+              "name": "spin",
+              "type": "pthread_spinlock_t *",
+              "description": "verrou actif à déverrouiller"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "Cette fonction déverrouille le spin passé en paramètre.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_spin_lock",
+        "pthread_spin_init"
+      ],
+      "examples": [
+        {
+          "title": "Verrouiller puis déverrouiller un verrou actif",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nint main(void)\n{\n    pthread_spinlock_t s;\n\n    pthread_spin_init(&s, PTHREAD_PROCESS_PRIVATE);\n    pthread_spin_lock(&s);\n    printf(\"zone protégée\\n\");\n    if (pthread_spin_unlock(&s) != 0) {\n        fprintf(stderr, \"pthread_spin_unlock a échoué\\n\");\n        return 1;\n    }\n    pthread_spin_destroy(&s);\n    return 0;\n}\n",
+          "explanation": "À appeler dès que la section critique est terminée.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_spin_unlock",
+        "déverrouiller",
+        "unlock",
+        "spinlock",
+        "verrou actif",
+        "thread"
+      ]
+    },
+    {
+      "id": "pthread_cond_init",
+      "names": [
+        "pthread_cond_init",
+        "pthread_cond_destroy"
+      ],
+      "kind": "pthread",
+      "summary": "initialise ou détruit une condition",
+      "section": "3.7",
+      "page": 77,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_cond_init",
+          "declaration": "int pthread_cond_init(pthread_cond_t *cond, const pthread_condattr_t *attr);",
+          "params": [
+            {
+              "name": "cond",
+              "type": "pthread_cond_t *",
+              "description": "condition à initialiser"
+            },
+            {
+              "name": "attr",
+              "type": "const pthread_condattr_t *",
+              "description": "attributs de la condition, ou NULL pour les attributs par défaut"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_cond_destroy",
+          "declaration": "int pthread_cond_destroy(pthread_cond_t *cond);",
+          "params": [
+            {
+              "name": "cond",
+              "type": "pthread_cond_t *",
+              "description": "condition à détruire"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_cond_init` initialise la condition indiquée par le paramètre `cond`. Le paramètre `attr` indique les attributs éventuels de la condition, ou vaut `NULL` si les attributs par défaut doivent être utilisés.\n\nLa fonction `pthread_cond_destroy` détruit la condition spécifiée.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_cond_wait",
+        "pthread_cond_signal",
+        "pthread_condattr_init"
+      ],
+      "examples": [
+        {
+          "title": "Initialiser et détruire une condition",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nint main(void)\n{\n    pthread_cond_t cond;\n\n    if (pthread_cond_init(&cond, NULL) != 0) {\n        fprintf(stderr, \"pthread_cond_init a échoué\\n\");\n        return 1;\n    }\n    /* ... utilisation avec pthread_cond_wait / pthread_cond_signal ... */\n    if (pthread_cond_destroy(&cond) != 0) {\n        fprintf(stderr, \"pthread_cond_destroy a échoué\\n\");\n        return 1;\n    }\n    return 0;\n}\n",
+          "explanation": "Une condition s’utilise toujours avec un mutex.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_cond_init",
+        "pthread_cond_destroy",
+        "variable de condition",
+        "condition variable",
+        "pthread_cond_t",
+        "thread",
+        "PTHREAD_COND_INITIALIZER"
+      ]
+    },
+    {
+      "id": "pthread_cond_wait",
+      "names": [
+        "pthread_cond_wait",
+        "pthread_cond_timedwait"
+      ],
+      "kind": "pthread",
+      "summary": "attend une condition",
+      "section": "3.7",
+      "page": 78,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_cond_wait",
+          "declaration": "int pthread_cond_wait(pthread_cond_t *cond, pthread_mutex_t *mutex);",
+          "params": [
+            {
+              "name": "cond",
+              "type": "pthread_cond_t *",
+              "description": "condition attendue"
+            },
+            {
+              "name": "mutex",
+              "type": "pthread_mutex_t *",
+              "description": "mutex (verrouillé par l’appelant) libéré pendant l’attente"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_cond_timedwait",
+          "declaration": "int pthread_cond_timedwait(pthread_cond_t *cond, pthread_mutex_t *mutex, const struct timespec *habs);",
+          "params": [
+            {
+              "name": "cond",
+              "type": "pthread_cond_t *",
+              "description": "condition attendue"
+            },
+            {
+              "name": "mutex",
+              "type": "pthread_mutex_t *",
+              "description": "mutex (verrouillé par l’appelant) libéré pendant l’attente"
+            },
+            {
+              "name": "habs",
+              "type": "const struct timespec *",
+              "description": "heure absolue limite d’attente"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "ETIMEDOUT si le délai expire sans que la condition soit réalisée ; autre numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_cond_wait` réalise, en une opération atomique (à l’échelle des threads), le déverrouillage du mutex et la mise en attente du thread courant. De manière symétrique, lorsque le thread sera remis sur le processeur, le mutex sera automatiquement verrouillé. Ceci permet d’implémenter des tests élaborés comme :\n\n```\npthread_cond_t cond;        // initialisation non décrite ici\npthread_mutex_t mtx;        // initialisation non décrite ici\n\npthread_mutex_lock(&mtx);   // début de section critique\nwhile (travail_a_faire == 0)\n    pthread_cond_wait(&cond, &mtx);   // attendre en libérant le verrou\n// faire le travail\ntravail_a_faire = 0;\npthread_mutex_unlock(&mtx); // fin de section critique\n```\n\nLa boucle `while` est nécessaire car il peut arriver que `pthread_cond_wait` se termine sans que la raison ayant provoqué l’attente soit satisfaite (spurious wakeup).\n\nLa fonction `pthread_cond_timedwait` fonctionne de manière similaire à `pthread_cond_wait`, mais attend au plus jusqu’à l’heure spécifiée par `habs`, qui doit être une heure absolue (et non une durée relative à l’heure courante) comme avec `pthread_mutex_timedlock` (voir page 76).\n\nSi `pthread_cond_timedwait` se termine à l’expiration du délai sans que la condition soit réalisée, l’erreur retournée est `ETIMEDOUT`.",
+      "tables": [],
+      "structs": [],
+      "errors": [
+        {
+          "name": "ETIMEDOUT",
+          "description": "pthread_cond_timedwait : délai expiré sans que la condition soit réalisée"
+        }
+      ],
+      "notes": [],
+      "see_also": [
+        "pthread_cond_signal",
+        "pthread_cond_broadcast",
+        "pthread_mutex_lock",
+        "pthread_mutex_timedlock"
+      ],
+      "examples": [
+        {
+          "title": "Thread travailleur réveillé par une condition",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n#include <unistd.h>\n\nstatic pthread_cond_t cond = PTHREAD_COND_INITIALIZER;\nstatic pthread_mutex_t mtx = PTHREAD_MUTEX_INITIALIZER;\nstatic int travail_a_faire;\n\nstatic void *travailleur(void *arg)\n{\n    (void)arg;\n    pthread_mutex_lock(&mtx);\n    while (travail_a_faire == 0)            /* boucle : réveils parasites */\n        pthread_cond_wait(&cond, &mtx);\n    printf(\"travailleur : travail reçu\\n\");\n    travail_a_faire = 0;\n    pthread_mutex_unlock(&mtx);\n    return NULL;\n}\n\nint main(void)\n{\n    pthread_t t;\n\n    if (pthread_create(&t, NULL, travailleur, NULL) != 0) {\n        fprintf(stderr, \"pthread_create a échoué\\n\");\n        return 1;\n    }\n    sleep(1);\n    pthread_mutex_lock(&mtx);\n    travail_a_faire = 1;\n    pthread_cond_signal(&cond);\n    pthread_mutex_unlock(&mtx);\n    pthread_join(t, NULL);\n    return 0;\n}\n",
+          "explanation": "Le test du prédicat est toujours dans une boucle `while` (spurious wakeup) et protégé par le mutex.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_cond_wait",
+        "pthread_cond_timedwait",
+        "variable de condition",
+        "condition variable",
+        "attendre une condition",
+        "spurious wakeup",
+        "réveil parasite",
+        "ETIMEDOUT",
+        "thread",
+        "mutex",
+        "producteur consommateur"
+      ]
+    },
+    {
+      "id": "pthread_cond_signal",
+      "names": [
+        "pthread_cond_signal",
+        "pthread_cond_broadcast"
+      ],
+      "kind": "pthread",
+      "summary": "débloque un ou plusieurs threads",
+      "section": "3.7",
+      "page": 78,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_cond_signal",
+          "declaration": "int pthread_cond_signal(pthread_cond_t *cond);",
+          "params": [
+            {
+              "name": "cond",
+              "type": "pthread_cond_t *",
+              "description": "condition à signaler"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_cond_broadcast",
+          "declaration": "int pthread_cond_broadcast(pthread_cond_t *cond);",
+          "params": [
+            {
+              "name": "cond",
+              "type": "pthread_cond_t *",
+              "description": "condition à signaler"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_cond_signal` débloque (au moins) un des threads attendant la condition passée en paramètre. L’ordre dans lequel les threads sont débloqués n’est pas déterministe (et ne correspond sans doute pas à l’ordre dans lequel les threads se sont mis en attente). Par exemple :\n\n```\npthread_cond_t cond;        // initialisation non décrite ici\npthread_mutex_t mtx;        // initialisation non décrite ici\n\n// spécifier le travail à faire\ntravail_a_faire = 1;\npthread_cond_signal(&cond); // réveiller le thread travailleur\n```\n\nNote : si l’appel à `pthread_cond_signal` est effectué antérieurement à l’appel à `pthread_cond_wait` correspondant (c’est-à-dire si aucun thread n’est réveillé), c’est qu’il y a vraisemblablement un problème dans le programme.\n\nLa fonction `pthread_cond_broadcast` débloque tous les threads attendant la condition passée en paramètre.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_cond_wait",
+        "pthread_cond_timedwait",
+        "pthread_mutex_lock"
+      ],
+      "examples": [
+        {
+          "title": "Réveiller tous les threads en attente",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n#include <unistd.h>\n\nstatic pthread_cond_t cond = PTHREAD_COND_INITIALIZER;\nstatic pthread_mutex_t mtx = PTHREAD_MUTEX_INITIALIZER;\nstatic int pret;\n\nstatic void *attend(void *arg)\n{\n    long id = (long)arg;\n\n    pthread_mutex_lock(&mtx);\n    while (!pret)\n        pthread_cond_wait(&cond, &mtx);\n    pthread_mutex_unlock(&mtx);\n    printf(\"thread %ld réveillé\\n\", id);\n    return NULL;\n}\n\nint main(void)\n{\n    pthread_t t[3];\n\n    for (long i = 0; i < 3; i++)\n        pthread_create(&t[i], NULL, attend, (void *)i);\n    sleep(1);\n    pthread_mutex_lock(&mtx);\n    pret = 1;\n    pthread_cond_broadcast(&cond);      /* tous les threads, pas un seul */\n    pthread_mutex_unlock(&mtx);\n    for (int i = 0; i < 3; i++)\n        pthread_join(t[i], NULL);\n    return 0;\n}\n",
+          "explanation": "`pthread_cond_signal` réveillerait un seul thread ; `pthread_cond_broadcast` les réveille tous.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_cond_signal",
+        "pthread_cond_broadcast",
+        "réveiller un thread",
+        "wake thread",
+        "variable de condition",
+        "condition variable",
+        "signaler",
+        "notify",
+        "thread",
+        "broadcast"
+      ]
+    },
+    {
+      "id": "pthread_condattr_init",
+      "names": [
+        "pthread_condattr_init",
+        "pthread_condattr_destroy"
+      ],
+      "kind": "pthread",
+      "summary": "initialise ou détruit des attributs de condition",
+      "section": "3.8",
+      "page": 78,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_condattr_init",
+          "declaration": "int pthread_condattr_init(pthread_condattr_t *attr);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_condattr_t *",
+              "description": "objet d’attributs de condition à initialiser"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_condattr_destroy",
+          "declaration": "int pthread_condattr_destroy(pthread_condattr_t *attr);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_condattr_t *",
+              "description": "objet d’attributs de condition à détruire"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_condattr_init` initialise un objet de type `pthread_condattr_t` avec les attributs par défaut. Dès lors, les attributs peuvent être modifiés avec les autres fonctions de cette section.\n\nLa fonction `pthread_condattr_destroy` sert à détruire l’objet de type `pthread_condattr_t` lorsqu’il n’est plus utilisé (i.e. lorsque les conditions ont été initialisées avec `pthread_cond_init`).",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_cond_init",
+        "pthread_cond_wait"
+      ],
+      "examples": [
+        {
+          "title": "Initialiser une condition avec des attributs",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nint main(void)\n{\n    pthread_condattr_t attr;\n    pthread_cond_t cond;\n\n    if (pthread_condattr_init(&attr) != 0) {\n        fprintf(stderr, \"pthread_condattr_init a échoué\\n\");\n        return 1;\n    }\n    if (pthread_cond_init(&cond, &attr) != 0) {\n        fprintf(stderr, \"pthread_cond_init a échoué\\n\");\n        return 1;\n    }\n    pthread_condattr_destroy(&attr);\n    pthread_cond_destroy(&cond);\n    return 0;\n}\n",
+          "explanation": "L’objet d’attributs peut être détruit dès que la condition est initialisée.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_condattr_init",
+        "pthread_condattr_destroy",
+        "attributs de condition",
+        "condition attributes",
+        "pthread_condattr_t",
+        "variable de condition",
+        "thread"
+      ]
+    },
+    {
+      "id": "pthread_rwlock_init",
+      "names": [
+        "pthread_rwlock_init",
+        "pthread_rwlock_destroy"
+      ],
+      "kind": "pthread",
+      "summary": "initialise ou détruit un verrou lecteurs/écrivains",
+      "section": "3.9",
+      "page": 79,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_rwlock_init",
+          "declaration": "int pthread_rwlock_init(pthread_rwlock_t *lock, const pthread_rwlockattr_t *attr);",
+          "params": [
+            {
+              "name": "lock",
+              "type": "pthread_rwlock_t *",
+              "description": "verrou lecteurs/écrivains à initialiser"
+            },
+            {
+              "name": "attr",
+              "type": "const pthread_rwlockattr_t *",
+              "description": "attributs du verrou, ou NULL pour les attributs par défaut"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_rwlock_destroy",
+          "declaration": "int pthread_rwlock_destroy(pthread_rwlock_t *lock);",
+          "params": [
+            {
+              "name": "lock",
+              "type": "pthread_rwlock_t *",
+              "description": "verrou lecteurs/écrivains à détruire"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_rwlock_init` initialise le verrou lecteurs/écrivains par le paramètre `lock`. Le paramètre `attr` indique les attributs éventuels du verrou, ou vaut `NULL` si les attributs par défaut doivent être utilisés.\n\nLa fonction `pthread_rwlock_destroy` détruit le verrou spécifié.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_rwlock_rdlock",
+        "pthread_rwlock_wrlock",
+        "pthread_rwlock_unlock",
+        "pthread_rwlockattr_init"
+      ],
+      "examples": [
+        {
+          "title": "Initialiser et détruire un verrou lecteurs/écrivains",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nint main(void)\n{\n    pthread_rwlock_t rw;\n\n    if (pthread_rwlock_init(&rw, NULL) != 0) {\n        fprintf(stderr, \"pthread_rwlock_init a échoué\\n\");\n        return 1;\n    }\n    pthread_rwlock_rdlock(&rw);\n    printf(\"lecture protégée\\n\");\n    pthread_rwlock_unlock(&rw);\n    pthread_rwlock_destroy(&rw);\n    return 0;\n}\n",
+          "explanation": "Le verrou doit être libéré avant d’être détruit.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_rwlock_init",
+        "pthread_rwlock_destroy",
+        "verrou lecteurs/écrivains",
+        "read-write lock",
+        "rwlock",
+        "lecteurs écrivains",
+        "readers writers",
+        "thread",
+        "PTHREAD_RWLOCK_INITIALIZER"
+      ]
+    },
+    {
+      "id": "pthread_rwlock_rdlock",
+      "names": [
+        "pthread_rwlock_rdlock",
+        "pthread_rwlock_tryrdlock"
+      ],
+      "kind": "pthread",
+      "summary": "accès pour un lecteur",
+      "section": "3.9",
+      "page": 79,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_rwlock_rdlock",
+          "declaration": "int pthread_rwlock_rdlock(pthread_rwlock_t *lock);",
+          "params": [
+            {
+              "name": "lock",
+              "type": "pthread_rwlock_t *",
+              "description": "verrou lecteurs/écrivains"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_rwlock_tryrdlock",
+          "declaration": "int pthread_rwlock_tryrdlock(pthread_rwlock_t *lock);",
+          "params": [
+            {
+              "name": "lock",
+              "type": "pthread_rwlock_t *",
+              "description": "verrou lecteurs/écrivains"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "EBUSY si l’accès n’est pas possible sans attendre ; autre numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_rwlock_rdlock` permet l’accès à une zone partagée entre de multiples lecteurs et écrivains. Plus précisément, le thread est autorisé à accéder à la zone si aucun écrivain n’a demandé l’accès à la zone (c’est-à-dire y accède actuellement ou est bloqué en attendant que les lecteurs aient libéré la zone).\n\nLa fonction `pthread_rwlock_tryrdlock` tente de réaliser cet accès sans attendre. Si l’opération n’est pas possible, cette fonction retourne une erreur `EBUSY`.",
+      "tables": [],
+      "structs": [],
+      "errors": [
+        {
+          "name": "EBUSY",
+          "description": "pthread_rwlock_tryrdlock : accès impossible sans attendre"
+        }
+      ],
+      "notes": [],
+      "see_also": [
+        "pthread_rwlock_wrlock",
+        "pthread_rwlock_unlock",
+        "pthread_rwlock_init"
+      ],
+      "examples": [
+        {
+          "title": "Plusieurs lecteurs simultanés",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nstatic pthread_rwlock_t rw = PTHREAD_RWLOCK_INITIALIZER;\nstatic int donnee = 7;\n\nstatic void *lecteur(void *arg)\n{\n    long id = (long)arg;\n\n    pthread_rwlock_rdlock(&rw);\n    printf(\"lecteur %ld voit %d\\n\", id, donnee);\n    pthread_rwlock_unlock(&rw);\n    return NULL;\n}\n\nint main(void)\n{\n    pthread_t t[3];\n\n    for (long i = 0; i < 3; i++)\n        pthread_create(&t[i], NULL, lecteur, (void *)i);\n    for (int i = 0; i < 3; i++)\n        pthread_join(t[i], NULL);\n    return 0;\n}\n",
+          "explanation": "Plusieurs threads peuvent détenir le verrou en lecture en même temps.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_rwlock_rdlock",
+        "pthread_rwlock_tryrdlock",
+        "verrou en lecture",
+        "read lock",
+        "lecteur",
+        "reader",
+        "rwlock",
+        "EBUSY",
+        "thread",
+        "lecteurs/écrivains"
+      ]
+    },
+    {
+      "id": "pthread_rwlock_wrlock",
+      "names": [
+        "pthread_rwlock_wrlock",
+        "pthread_rwlock_trywrlock"
+      ],
+      "kind": "pthread",
+      "summary": "accès pour un écrivain",
+      "section": "3.9",
+      "page": 79,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_rwlock_wrlock",
+          "declaration": "int pthread_rwlock_wrlock(pthread_rwlock_t *lock);",
+          "params": [
+            {
+              "name": "lock",
+              "type": "pthread_rwlock_t *",
+              "description": "verrou lecteurs/écrivains"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_rwlock_trywrlock",
+          "declaration": "int pthread_rwlock_trywrlock(pthread_rwlock_t *lock);",
+          "params": [
+            {
+              "name": "lock",
+              "type": "pthread_rwlock_t *",
+              "description": "verrou lecteurs/écrivains"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "EBUSY si l’accès n’est pas possible sans attendre ; autre numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_rwlock_wrlock` permet l’accès à une zone partagée entre de multiples lecteurs et écrivains. Plus précisément, le thread est autorisé à accéder à la zone si aucun autre thread (lecteur ou écrivain) n’a demandé l’accès à la zone.\n\nLa fonction `pthread_rwlock_trywrlock` tente de réaliser cet accès sans attendre. Si l’opération n’est pas possible, cette fonction retourne une erreur `EBUSY`.",
+      "tables": [],
+      "structs": [],
+      "errors": [
+        {
+          "name": "EBUSY",
+          "description": "pthread_rwlock_trywrlock : accès impossible sans attendre"
+        }
+      ],
+      "notes": [],
+      "see_also": [
+        "pthread_rwlock_rdlock",
+        "pthread_rwlock_unlock",
+        "pthread_rwlock_init"
+      ],
+      "examples": [
+        {
+          "title": "Écrire sous verrou exclusif",
+          "code": "#include <errno.h>\n#include <pthread.h>\n#include <stdio.h>\n\nstatic pthread_rwlock_t rw = PTHREAD_RWLOCK_INITIALIZER;\nstatic int donnee;\n\nint main(void)\n{\n    pthread_rwlock_wrlock(&rw);\n    donnee = 42;\n    if (pthread_rwlock_trywrlock(&rw) == EBUSY)\n        printf(\"accès écrivain déjà pris (EBUSY)\\n\");\n    pthread_rwlock_unlock(&rw);\n    printf(\"donnée = %d\\n\", donnee);\n    return 0;\n}\n",
+          "explanation": "L’écrivain a un accès exclusif : aucun autre lecteur ni écrivain en même temps.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_rwlock_wrlock",
+        "pthread_rwlock_trywrlock",
+        "verrou en écriture",
+        "write lock",
+        "écrivain",
+        "writer",
+        "rwlock",
+        "EBUSY",
+        "thread",
+        "accès exclusif"
+      ]
+    },
+    {
+      "id": "pthread_rwlock_unlock",
+      "names": [
+        "pthread_rwlock_unlock"
+      ],
+      "kind": "pthread",
+      "summary": "libère l’accès à un verrou lecteurs/écrivains",
+      "section": "3.9",
+      "page": 79,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_rwlock_unlock",
+          "declaration": "int pthread_rwlock_unlock(pthread_rwlock_t *lock);",
+          "params": [
+            {
+              "name": "lock",
+              "type": "pthread_rwlock_t *",
+              "description": "verrou lecteurs/écrivains à libérer"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "Cette fonction libère le verrou lecteurs/écrivains, c’est-à-dire libère l’accès à la zone de mémoire partagée entre de multiples lecteurs et écrivains.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_rwlock_rdlock",
+        "pthread_rwlock_wrlock"
+      ],
+      "examples": [
+        {
+          "title": "Libérer un verrou lecteurs/écrivains",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nstatic pthread_rwlock_t rw = PTHREAD_RWLOCK_INITIALIZER;\n\nint main(void)\n{\n    pthread_rwlock_rdlock(&rw);\n    printf(\"lecture\\n\");\n    if (pthread_rwlock_unlock(&rw) != 0) {\n        fprintf(stderr, \"pthread_rwlock_unlock a échoué\\n\");\n        return 1;\n    }\n    return 0;\n}\n",
+          "explanation": "Le même appel libère un verrou pris en lecture ou en écriture.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_rwlock_unlock",
+        "libérer le verrou",
+        "release lock",
+        "rwlock",
+        "lecteurs/écrivains",
+        "read-write lock",
+        "thread"
+      ]
+    },
+    {
+      "id": "pthread_rwlockattr_init",
+      "names": [
+        "pthread_rwlockattr_init",
+        "pthread_rwlockattr_destroy"
+      ],
+      "kind": "pthread",
+      "summary": "initialise ou détruit un attribut de verrou",
+      "section": "3.10",
+      "page": 80,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_rwlockattr_init",
+          "declaration": "int pthread_rwlockattr_init(pthread_rwlockattr_t *attr);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_rwlockattr_t *",
+              "description": "objet d’attributs de verrou lecteurs/écrivains à initialiser"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_rwlockattr_destroy",
+          "declaration": "int pthread_rwlockattr_destroy(pthread_rwlockattr_t *attr);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_rwlockattr_t *",
+              "description": "objet d’attributs à détruire"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_rwlockattr_init` initialise un objet de type `pthread_rwlockattr_t` avec les attributs par défaut. Dès lors, les attributs peuvent être modifiés avec les autres fonctions de cette section.\n\nLa fonction `pthread_rwlockattr_destroy` sert à détruire l’objet de type `pthread_rwlockattr_t` lorsqu’il n’est plus utilisé (i.e. lorsque les verrous ont été initialisés avec `pthread_rwlock_init`).",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_rwlock_init",
+        "pthread_rwlockattr_setpshared"
+      ],
+      "examples": [
+        {
+          "title": "Verrou lecteurs/écrivains avec attributs",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nint main(void)\n{\n    pthread_rwlockattr_t attr;\n    pthread_rwlock_t rw;\n\n    if (pthread_rwlockattr_init(&attr) != 0) {\n        fprintf(stderr, \"pthread_rwlockattr_init a échoué\\n\");\n        return 1;\n    }\n    if (pthread_rwlock_init(&rw, &attr) != 0) {\n        fprintf(stderr, \"pthread_rwlock_init a échoué\\n\");\n        return 1;\n    }\n    pthread_rwlockattr_destroy(&attr);\n    pthread_rwlock_destroy(&rw);\n    return 0;\n}\n",
+          "explanation": "L’objet d’attributs est détruit une fois le verrou initialisé.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_rwlockattr_init",
+        "pthread_rwlockattr_destroy",
+        "attributs rwlock",
+        "rwlock attributes",
+        "pthread_rwlockattr_t",
+        "verrou lecteurs/écrivains",
+        "thread"
+      ]
+    },
+    {
+      "id": "pthread_rwlockattr_getpshared",
+      "names": [
+        "pthread_rwlockattr_getpshared",
+        "pthread_rwlockattr_setpshared"
+      ],
+      "kind": "pthread",
+      "summary": "attribut de partage entre",
+      "section": "3.10",
+      "page": 80,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_rwlockattr_getpshared",
+          "declaration": "int pthread_rwlockattr_getpshared(const pthread_rwlockattr_t *attr, int *val);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "const pthread_rwlockattr_t *",
+              "description": "objet d’attributs"
+            },
+            {
+              "name": "val",
+              "type": "int *",
+              "description": "reçoit PTHREAD_PROCESS_SHARED ou PTHREAD_PROCESS_PRIVATE"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_rwlockattr_setpshared",
+          "declaration": "int pthread_rwlockattr_setpshared(pthread_rwlockattr_t *attr, int val);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_rwlockattr_t *",
+              "description": "objet d’attributs à modifier"
+            },
+            {
+              "name": "val",
+              "type": "int",
+              "description": "PTHREAD_PROCESS_SHARED ou PTHREAD_PROCESS_PRIVATE"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "Ces fonctions récupèrent ou modifient l’attribut « partage entre processus » qui sera positionné lors de la création du nouveau verrou. Le paramètre `val` peut prendre les valeurs suivantes :\n\n- `PTHREAD_PROCESS_SHARED` : le verrou lecteurs/écrivains est partagé entre les threads de plusieurs processus (si la zone de mémoire correspondant au verrou se situe par exemple dans un segment de mémoire partagée) ;\n- `PTHREAD_PROCESS_PRIVATE` : le verrou n’est accessible qu’aux threads du processus courant.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_rwlockattr_init",
+        "pthread_rwlock_init",
+        "shmget"
+      ],
+      "examples": [
+        {
+          "title": "Verrou lecteurs/écrivains partageable entre processus",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nint main(void)\n{\n    pthread_rwlockattr_t attr;\n    int val;\n\n    pthread_rwlockattr_init(&attr);\n    if (pthread_rwlockattr_setpshared(&attr, PTHREAD_PROCESS_SHARED) != 0) {\n        fprintf(stderr, \"setpshared a échoué\\n\");\n        return 1;\n    }\n    pthread_rwlockattr_getpshared(&attr, &val);\n    printf(\"partagé entre processus : %s\\n\",\n           val == PTHREAD_PROCESS_SHARED ? \"oui\" : \"non\");\n    pthread_rwlockattr_destroy(&attr);\n    return 0;\n}\n",
+          "explanation": "Pour un partage réel, le verrou doit résider en mémoire partagée.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_rwlockattr_setpshared",
+        "pthread_rwlockattr_getpshared",
+        "PTHREAD_PROCESS_SHARED",
+        "PTHREAD_PROCESS_PRIVATE",
+        "partage entre processus",
+        "process shared",
+        "rwlock",
+        "mémoire partagée",
+        "shared memory"
+      ]
+    },
+    {
+      "id": "pthread_barrier_init",
+      "names": [
+        "pthread_barrier_init",
+        "pthread_barrier_destroy"
+      ],
+      "kind": "pthread",
+      "summary": "initialise ou détruit une barrière",
+      "section": "3.11",
+      "page": 80,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_barrier_init",
+          "declaration": "int pthread_barrier_init(pthread_barrier_t *barriere, const pthread_barrierattr_t *attr, unsigned int nb);",
+          "params": [
+            {
+              "name": "barriere",
+              "type": "pthread_barrier_t *",
+              "description": "barrière à initialiser"
+            },
+            {
+              "name": "attr",
+              "type": "const pthread_barrierattr_t *",
+              "description": "attributs de la barrière, ou NULL pour les attributs par défaut"
+            },
+            {
+              "name": "nb",
+              "type": "unsigned int",
+              "description": "nombre de threads à synchroniser"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_barrier_destroy",
+          "declaration": "int pthread_barrier_destroy(pthread_barrier_t *barriere);",
+          "params": [
+            {
+              "name": "barriere",
+              "type": "pthread_barrier_t *",
+              "description": "barrière à détruire"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_barrier_init` initialise la barrière spécifiée par le paramètre `barriere`. Le paramètre `attr` indique les attributs éventuels de la barrière, ou vaut `NULL` si les attributs par défaut doivent être utilisés. Enfin, le paramètre `nb` indique le nombre de threads à synchroniser.\n\nLa fonction `pthread_barrier_destroy` détruit la barrière spécifiée.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_barrier_wait",
+        "pthread_barrierattr_init"
+      ],
+      "examples": [
+        {
+          "title": "Barrière pour 3 threads",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nstatic pthread_barrier_t barriere;\n\nstatic void *f(void *arg)\n{\n    long id = (long)arg;\n\n    printf(\"thread %ld : avant la barrière\\n\", id);\n    pthread_barrier_wait(&barriere);\n    printf(\"thread %ld : après la barrière\\n\", id);\n    return NULL;\n}\n\nint main(void)\n{\n    pthread_t t[3];\n\n    if (pthread_barrier_init(&barriere, NULL, 3) != 0) {\n        fprintf(stderr, \"pthread_barrier_init a échoué\\n\");\n        return 1;\n    }\n    for (long i = 0; i < 3; i++)\n        pthread_create(&t[i], NULL, f, (void *)i);\n    for (int i = 0; i < 3; i++)\n        pthread_join(t[i], NULL);\n    pthread_barrier_destroy(&barriere);\n    return 0;\n}\n",
+          "explanation": "Aucun thread ne passe la barrière tant que les 3 ne l’ont pas atteinte.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_barrier_init",
+        "pthread_barrier_destroy",
+        "barrière",
+        "barrier",
+        "synchronisation",
+        "synchronization",
+        "rendez-vous",
+        "rendezvous",
+        "thread",
+        "pthread_barrier_t"
+      ]
+    },
+    {
+      "id": "pthread_barrier_wait",
+      "names": [
+        "pthread_barrier_wait"
+      ],
+      "kind": "pthread",
+      "summary": "attendre le franchissement de la barrière",
+      "section": "3.11",
+      "page": 80,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_barrier_wait",
+          "declaration": "int pthread_barrier_wait(pthread_barrier_t *barriere);",
+          "params": [
+            {
+              "name": "barriere",
+              "type": "pthread_barrier_t *",
+              "description": "barrière à franchir"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "PTHREAD_BARRIER_SERIAL_THREAD pour l’un des threads, 0 pour les n − 1 autres",
+            "error": "code d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_barrier_wait` met le thread en attente. Lorsque les n (nombre indiqué lors de la création de la barrière) threads ont tous appelé cette fonction, elle cesse l’attente, et les n threads peuvent alors reprendre leur exécution. La barrière est alors réinitialisée et peut servir à nouveau.\n\nLorsque tout se passe bien, la valeur de retour est `PTHREAD_BARRIER_SERIAL_THREAD` pour l’un des threads et 0 pour les n − 1 autres (ce qui permet à un des threads de jouer un rôle particulier comme celui de coordinateur par exemple). Sinon, un code d’erreur est renvoyé.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_barrier_init",
+        "pthread_barrier_destroy"
+      ],
+      "examples": [
+        {
+          "title": "Désigner un coordinateur après la barrière",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nstatic pthread_barrier_t barriere;\n\nstatic void *f(void *arg)\n{\n    (void)arg;\n    int r = pthread_barrier_wait(&barriere);\n\n    if (r == PTHREAD_BARRIER_SERIAL_THREAD)\n        printf(\"je suis le coordinateur\\n\");\n    else if (r != 0)\n        fprintf(stderr, \"pthread_barrier_wait a échoué\\n\");\n    return NULL;\n}\n\nint main(void)\n{\n    pthread_t t[4];\n\n    pthread_barrier_init(&barriere, NULL, 4);\n    for (int i = 0; i < 4; i++)\n        pthread_create(&t[i], NULL, f, NULL);\n    for (int i = 0; i < 4; i++)\n        pthread_join(t[i], NULL);\n    pthread_barrier_destroy(&barriere);\n    return 0;\n}\n",
+          "explanation": "Un seul des 4 threads reçoit `PTHREAD_BARRIER_SERIAL_THREAD`.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_barrier_wait",
+        "franchir la barrière",
+        "barrier wait",
+        "PTHREAD_BARRIER_SERIAL_THREAD",
+        "barrière",
+        "barrier",
+        "synchronisation",
+        "coordinateur",
+        "thread"
+      ]
+    },
+    {
+      "id": "pthread_barrierattr_init",
+      "names": [
+        "pthread_barrierattr_init",
+        "pthread_barrierattr_destroy"
+      ],
+      "kind": "pthread",
+      "summary": "initialise ou détruit un attribut de barrière",
+      "section": "3.12",
+      "page": 81,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_barrierattr_init",
+          "declaration": "int pthread_barrierattr_init(pthread_barrierattr_t *attr);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_barrierattr_t *",
+              "description": "objet d’attributs de barrière à initialiser"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_barrierattr_destroy",
+          "declaration": "int pthread_barrierattr_destroy(pthread_barrierattr_t *attr);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_barrierattr_t *",
+              "description": "objet d’attributs de barrière à détruire"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_barrierattr_init` initialise un objet de type `pthread_barrierattr_t` avec les attributs par défaut. Dès lors, les attributs peuvent être modifiés avec les autres fonctions de cette section.\n\nLa fonction `pthread_barrierattr_destroy` sert à détruire l’objet de type `pthread_barrierattr_t` lorsqu’il n’est plus utilisé (i.e. lorsque les barrières ont été initialisées avec `pthread_barrier_init`).",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_barrier_init",
+        "pthread_barrierattr_setpshared"
+      ],
+      "examples": [
+        {
+          "title": "Barrière avec attributs",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nint main(void)\n{\n    pthread_barrierattr_t attr;\n    pthread_barrier_t b;\n\n    if (pthread_barrierattr_init(&attr) != 0) {\n        fprintf(stderr, \"pthread_barrierattr_init a échoué\\n\");\n        return 1;\n    }\n    if (pthread_barrier_init(&b, &attr, 2) != 0) {\n        fprintf(stderr, \"pthread_barrier_init a échoué\\n\");\n        return 1;\n    }\n    pthread_barrierattr_destroy(&attr);\n    pthread_barrier_destroy(&b);\n    return 0;\n}\n",
+          "explanation": "L’objet d’attributs est détruit une fois la barrière initialisée.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_barrierattr_init",
+        "pthread_barrierattr_destroy",
+        "attributs de barrière",
+        "barrier attributes",
+        "pthread_barrierattr_t",
+        "barrière",
+        "thread"
+      ]
+    },
+    {
+      "id": "pthread_barrierattr_getpshared",
+      "names": [
+        "pthread_barrierattr_getpshared",
+        "pthread_barrierattr_setpshared"
+      ],
+      "kind": "pthread",
+      "summary": "attribut de partage entre",
+      "section": "3.12",
+      "page": 81,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_barrierattr_getpshared",
+          "declaration": "int pthread_barrierattr_getpshared(const pthread_barrierattr_t *attr, int *val);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "const pthread_barrierattr_t *",
+              "description": "objet d’attributs"
+            },
+            {
+              "name": "val",
+              "type": "int *",
+              "description": "reçoit PTHREAD_PROCESS_SHARED ou PTHREAD_PROCESS_PRIVATE"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_barrierattr_setpshared",
+          "declaration": "int pthread_barrierattr_setpshared(pthread_barrierattr_t *attr, int val);",
+          "params": [
+            {
+              "name": "attr",
+              "type": "pthread_barrierattr_t *",
+              "description": "objet d’attributs à modifier"
+            },
+            {
+              "name": "val",
+              "type": "int",
+              "description": "PTHREAD_PROCESS_SHARED ou PTHREAD_PROCESS_PRIVATE"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "Ces fonctions récupèrent ou modifient l’attribut « partage entre processus » qui sera positionné lors de la création de la nouvelle barrière. Le paramètre `val` peut prendre les valeurs suivantes :\n\n- `PTHREAD_PROCESS_SHARED` : la barrière est partagée entre les threads de plusieurs processus (si la zone de mémoire correspondant à la barrière se situe par exemple dans un segment de mémoire partagée) ;\n- `PTHREAD_PROCESS_PRIVATE` : la barrière n’est accessible qu’aux threads du processus courant.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_barrierattr_init",
+        "pthread_barrier_init",
+        "shmget"
+      ],
+      "examples": [
+        {
+          "title": "Barrière partageable entre processus",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nint main(void)\n{\n    pthread_barrierattr_t attr;\n    int val;\n\n    pthread_barrierattr_init(&attr);\n    if (pthread_barrierattr_setpshared(&attr, PTHREAD_PROCESS_SHARED) != 0) {\n        fprintf(stderr, \"setpshared a échoué\\n\");\n        return 1;\n    }\n    pthread_barrierattr_getpshared(&attr, &val);\n    printf(\"partagée entre processus : %s\\n\",\n           val == PTHREAD_PROCESS_SHARED ? \"oui\" : \"non\");\n    pthread_barrierattr_destroy(&attr);\n    return 0;\n}\n",
+          "explanation": "Pour un partage réel, la barrière doit résider en mémoire partagée.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_barrierattr_setpshared",
+        "pthread_barrierattr_getpshared",
+        "PTHREAD_PROCESS_SHARED",
+        "PTHREAD_PROCESS_PRIVATE",
+        "partage entre processus",
+        "process shared",
+        "barrière",
+        "mémoire partagée"
+      ]
+    },
+    {
+      "id": "pthread_key_create",
+      "names": [
+        "pthread_key_create",
+        "pthread_key_delete"
+      ],
+      "kind": "pthread",
+      "summary": "crée ou supprime une clef",
+      "section": "3.13",
+      "page": 81,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_key_create",
+          "declaration": "int pthread_key_create(pthread_key_t *clef, void (*destructeur)(void *));",
+          "params": [
+            {
+              "name": "clef",
+              "type": "pthread_key_t *",
+              "description": "reçoit la clef créée"
+            },
+            {
+              "name": "destructeur",
+              "type": "void (*)(void *)",
+              "description": "fonction appelée à la terminaison du thread avec la valeur associée à la clef (ou NULL)"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_key_delete",
+          "declaration": "int pthread_key_delete(pthread_key_t clef);",
+          "params": [
+            {
+              "name": "clef",
+              "type": "pthread_key_t",
+              "description": "clef à supprimer"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "La fonction `pthread_key_create` crée une clef, la stocke à l’adresse pointée par `clef`, et lui associe la valeur `NULL` pour l’ensemble des threads. La fonction `destructeur` est appelée lorsque le thread se termine avec comme unique argument la valeur associée à la clef. Cette fonction n’est pas appelée si le paramètre `destructeur` vaut `NULL` ou si la donnée associée à la clef vaut `NULL`.\n\nLa fonction `pthread_key_delete` supprime la clef, qui n’est alors plus visible dans aucun des threads. Comme la fonction `destructeur` précisée à la création n’est pas appelée, l’application doit s’assurer que toutes les zones de mémoire allouées dynamiquement dans les divers threads pour cette clef doivent avoir été désallouées.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_getspecific",
+        "pthread_setspecific"
+      ],
+      "examples": [
+        {
+          "title": "Donnée spécifique à chaque thread avec destructeur",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n#include <stdlib.h>\n\nstatic pthread_key_t clef;\n\nstatic void detruit(void *p)\n{\n    printf(\"destructeur : libération de %d\\n\", *(int *)p);\n    free(p);\n}\n\nstatic void *f(void *arg)\n{\n    int *v = malloc(sizeof *v);\n\n    if (v == NULL)\n        return NULL;\n    *v = (int)(long)arg;\n    pthread_setspecific(clef, v);\n    printf(\"thread %d : valeur propre = %d\\n\", *v, *(int *)pthread_getspecific(clef));\n    return NULL;\n}\n\nint main(void)\n{\n    pthread_t t1, t2;\n\n    if (pthread_key_create(&clef, detruit) != 0) {\n        fprintf(stderr, \"pthread_key_create a échoué\\n\");\n        return 1;\n    }\n    pthread_create(&t1, NULL, f, (void *)1L);\n    pthread_create(&t2, NULL, f, (void *)2L);\n    pthread_join(t1, NULL);\n    pthread_join(t2, NULL);\n    pthread_key_delete(clef);\n    return 0;\n}\n",
+          "explanation": "Chaque thread voit sa propre valeur pour la même clef ; le destructeur est appelé à la fin du thread.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_key_create",
+        "pthread_key_delete",
+        "donnée spécifique au thread",
+        "thread-specific data",
+        "thread local storage",
+        "TLS",
+        "clef",
+        "key",
+        "destructeur",
+        "destructor",
+        "thread"
+      ]
+    },
+    {
+      "id": "pthread_getspecific",
+      "names": [
+        "pthread_getspecific",
+        "pthread_setspecific"
+      ],
+      "kind": "pthread",
+      "summary": "donnée du thread associée à une clef",
+      "section": "3.13",
+      "page": 81,
+      "headers": [
+        "pthread.h"
+      ],
+      "prototypes": [
+        {
+          "name": "pthread_getspecific",
+          "declaration": "void *pthread_getspecific(pthread_key_t clef);",
+          "params": [
+            {
+              "name": "clef",
+              "type": "pthread_key_t",
+              "description": "clef dont on veut la valeur dans le thread courant"
+            }
+          ],
+          "returns": {
+            "type": "void *",
+            "success": "la valeur associée à la clef pour le thread courant",
+            "error": null,
+            "description": null
+          }
+        },
+        {
+          "name": "pthread_setspecific",
+          "declaration": "int pthread_setspecific(pthread_key_t clef, const void *val);",
+          "params": [
+            {
+              "name": "clef",
+              "type": "pthread_key_t",
+              "description": "clef à renseigner"
+            },
+            {
+              "name": "val",
+              "type": "const void *",
+              "description": "valeur à associer à la clef pour le thread courant"
+            }
+          ],
+          "returns": {
+            "type": "int",
+            "success": "0",
+            "error": "numéro d’erreur non nul",
+            "description": null
+          }
+        }
+      ],
+      "description": "Ces fonctions récupèrent ou mémorisent la valeur associée au paramètre `clef`.",
+      "tables": [],
+      "structs": [],
+      "errors": [],
+      "notes": [],
+      "see_also": [
+        "pthread_key_create",
+        "pthread_key_delete"
+      ],
+      "examples": [
+        {
+          "title": "Lire et écrire une donnée propre au thread",
+          "code": "#include <pthread.h>\n#include <stdio.h>\n\nstatic pthread_key_t clef;\nstatic int valeur = 99;\n\nint main(void)\n{\n    if (pthread_key_create(&clef, NULL) != 0) {\n        fprintf(stderr, \"pthread_key_create a échoué\\n\");\n        return 1;\n    }\n    if (pthread_setspecific(clef, &valeur) != 0) {\n        fprintf(stderr, \"pthread_setspecific a échoué\\n\");\n        return 1;\n    }\n    int *p = pthread_getspecific(clef);\n    printf(\"valeur associée : %d\\n\", p ? *p : -1);\n    pthread_key_delete(clef);\n    return 0;\n}\n",
+          "explanation": "La valeur est propre au thread appelant ; elle vaut `NULL` tant qu’elle n’a pas été définie.",
+          "origin": "ajout"
+        }
+      ],
+      "keywords": [
+        "pthread_getspecific",
+        "pthread_setspecific",
+        "donnée spécifique au thread",
+        "thread-specific data",
+        "thread local storage",
+        "TLS",
+        "clef",
+        "key",
+        "valeur associée",
+        "thread"
+      ]
+    }
+  ]
+}
