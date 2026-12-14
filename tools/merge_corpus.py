@@ -17,6 +17,14 @@ entries = []
 for i in range(1, 6):
     entries += json.load(open(P(f"corpus/parts/entries_{i}.json"), encoding="utf-8"))["entries"]
 notions = json.load(open((sys.argv[1] if len(sys.argv)>1 else P("corpus/parts/notions.json")), encoding="utf-8"))
+# Notions supplémentaires (hors notice) : bases du langage C, bash…
+# corpus/parts/notions_*.json → {"notions": [...]}, ajoutées après celles de la notice.
+for extra in sorted(glob.glob(P("corpus/parts/notions_*.json"))):
+    notions["notions"] += json.load(open(extra, encoding="utf-8"))["notions"]
+ids = [n["id"] for n in notions["notions"]]
+dup = {i for i in ids if ids.count(i) > 1}
+if dup:
+    sys.exit(f"ids de notions en double : {dup}")
 for e in entries:
     if e["id"] in SUMMARY_FIX:
         e["summary"] = SUMMARY_FIX[e["id"]]

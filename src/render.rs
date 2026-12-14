@@ -14,6 +14,7 @@ pub mod theme {
     pub const YELLOW: Color = Color::Rgb(0xff, 0xd7, 0x5f);
     pub const ORANGE: Color = Color::Rgb(0xff, 0xaf, 0x5f);
     pub const RED: Color = Color::Rgb(0xff, 0x6b, 0x6b);
+    pub const SHELL: Color = Color::Rgb(0x5f, 0xd7, 0xaf);
     pub const DIM: Color = Color::Rgb(0x80, 0x88, 0x99);
     pub const TEXT: Color = Color::Rgb(0xdd, 0xe1, 0xe8);
     pub const CODE_BG: Color = Color::Rgb(0x1c, 0x20, 0x28);
@@ -29,6 +30,10 @@ pub struct Rendered {
     pub links: Vec<usize>,
     /// Ligne du titre « Voir aussi ».
     pub links_line: Option<usize>,
+    /// Lignes des titres de rubrique (━ Synopsis, ━ Exemples…), pour ^↑ ^↓.
+    pub headings: Vec<usize>,
+    /// Zones des renvois : (ligne, colonne début, colonne fin, n° du renvoi), pour la souris.
+    pub link_spans: Vec<(usize, usize, usize, usize)>,
 }
 
 /// Contexte des renvois : résolution des noms et renvoi sélectionné.
@@ -46,6 +51,8 @@ pub fn kind_label(tag: &str) -> &'static str {
         "sys" => "Primitive système",
         "lib" => "Bibliothèque standard",
         "thr" => "Threads POSIX",
+        "C" => "Langage C",
+        "sh" => "Bash",
         _ => "Notion",
     }
 }
@@ -55,6 +62,8 @@ pub fn kind_color(tag: &str) -> Color {
         "sys" => ACCENT,
         "lib" => GREEN,
         "thr" => ORANGE,
+        "C" => YELLOW,
+        "sh" => SHELL,
         _ => ACCENT2,
     }
 }
@@ -151,14 +160,26 @@ fn inline(text: &str, base: Style) -> Vec<(String, Style)> {
 
 /// Rendu d'un texte du corpus (paragraphes, listes, blocs ```).
 pub fn text(out: &mut Vec<Line<'static>>, t: &str, width: usize, indent: usize) {
+    text_lang(out, t, width, indent, Lang::C)
+}
+
+/// Comme `text`, avec le langage par défaut des blocs ``` (```bash, ```c le précisent).
+pub fn text_lang(out: &mut Vec<Line<'static>>, t: &str, width: usize, indent: usize, default: Lang) {
     let mut in_code = false;
+    let mut lang = default;
+    let mut in_comment = false;
     for raw in t.lines() {
-        if raw.trim_start().starts_with("```") {
+        if let Some(tag) = raw.trim_start().strip_prefix("```") {
             in_code = !in_code;
+            in_comment = false;
+            lang = Lang::from_tag(tag.trim()).unwrap_or(default);
             continue;
         }
         if in_code {
-            out.push(code_line(raw, width, indent + 2, &mut false));
+            out.push(match lang {
+                Lang::C => code_line(raw, width, indent + 2, &mut in_comment),
+                Lang::Shell => shell_line(raw, width, indent + 2),
+            });
             continue;
         }
         if raw.trim().is_empty() {
@@ -296,10 +317,181 @@ pub fn code_line(line: &str, width: usize, indent: usize, in_comment: &mut bool)
 }
 
 fn code_block(out: &mut Vec<Line<'static>>, code: &str, width: usize, indent: usize) {
+    let shell = Lang::of_code(code) == Lang::Shell;
     let mut c = false;
     for l in code.trim_end_matches('\n').lines() {
-        out.push(code_line(l, width, indent, &mut c));
+        out.push(if shell { shell_line(l, width, indent) } else { code_line(l, width, indent, &mut c) });
     }
+}
+
+/// Langage d'un bloc de code (coloration).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lang {
+    C,
+    Shell,
+}
+
+impl Lang {
+    /// Étiquette d'un bloc ``` : `bash`, `sh`, `shell`, `console`, `make` → Shell ; `c` → C.
+    fn from_tag(tag: &str) -> Option<Lang> {
+        match tag {
+            "bash" | "sh" | "shell" | "console" | "make" | "makefile" | "Makefile" => Some(Lang::Shell),
+            "c" | "C" | "h" => Some(Lang::C),
+            _ => None,
+        }
+    }
+    /// Script shell si la première ligne est un shebang `#!…sh`.
+    pub fn of_code(code: &str) -> Lang {
+        let first = code.trim_start().lines().next().unwrap_or("");
+        if first.starts_with("#!") && first.contains("sh") { Lang::Shell } else { Lang::C }
+    }
+}
+
+const SH_KEYWORDS: &[&str] = &[
+    "if", "then", "else", "elif", "fi", "for", "in", "do", "done", "while", "until", "case",
+    "esac", "function", "return", "local", "declare", "readonly", "export", "break", "continue",
+    "exit", "shift", "set", "unset", "trap", "source", "select", "time",
+];
+
+/// Coloration syntaxique (simple) d'une ligne de shell.
+pub fn shell_line(line: &str, width: usize, indent: usize) -> Line<'static> {
+    let bg = Style::new().bg(CODE_BG);
+    let mut spans = vec![Span::raw(" ".repeat(indent)), Span::styled("▎", st(BORDER))];
+    let chars: Vec<char> = line.replace('\t', "    ").chars().collect();
+    let push = |spans: &mut Vec<Span<'static>>, s: String, style: Style| {
+        spans.push(Span::styled(s, style.patch(bg)));
+    };
+    let mut i = 0;
+    // Premier mot d'une commande : début de ligne, ou après | ; & ( ` $( { && ||.
+    let mut cmd_pos = true;
+    while i < chars.len() {
+        let c = chars[i];
+        let prev = if i > 0 { chars[i - 1] } else { ' ' };
+        if c == '#' && (prev == ' ' || i == 0 || prev == ';') {
+            push(&mut spans, chars[i..].iter().collect(), st(DIM).add_modifier(Modifier::ITALIC));
+            break;
+        } else if c == '\'' {
+            let start = i;
+            i += 1;
+            while i < chars.len() && chars[i] != '\'' {
+                i += 1;
+            }
+            i = (i + 1).min(chars.len());
+            push(&mut spans, chars[start..i].iter().collect(), st(YELLOW));
+            cmd_pos = false;
+        } else if c == '"' {
+            // Chaîne double : les $variables restent visibles.
+            let start = i;
+            i += 1;
+            while i < chars.len() && chars[i] != '"' {
+                if chars[i] == '\\' {
+                    i += 1;
+                }
+                i += 1;
+            }
+            i = (i + 1).min(chars.len());
+            let s: String = chars[start..i].iter().collect();
+            let mut buf = String::new();
+            let mut it = s.chars().peekable();
+            while let Some(ch) = it.next() {
+                if ch == '$' && it.peek().is_some_and(|n| n.is_ascii_alphanumeric() || matches!(n, '_' | '{' | '@' | '#' | '?')) {
+                    push(&mut spans, std::mem::take(&mut buf), st(YELLOW));
+                    let mut v = String::from('$');
+                    if it.peek() == Some(&'{') {
+                        for n in it.by_ref() {
+                            v.push(n);
+                            if n == '}' {
+                                break;
+                            }
+                        }
+                    } else {
+                        while let Some(&n) = it.peek() {
+                            if n.is_ascii_alphanumeric() || n == '_' || (v.len() == 1 && matches!(n, '@' | '#' | '?')) {
+                                v.push(n);
+                                it.next();
+                                if v.len() == 2 && !n.is_ascii_alphanumeric() && n != '_' {
+                                    break;
+                                }
+                            } else {
+                                break;
+                            }
+                        }
+                    }
+                    push(&mut spans, v, st(ORANGE));
+                } else {
+                    buf.push(ch);
+                }
+            }
+            push(&mut spans, buf, st(YELLOW));
+            cmd_pos = false;
+        } else if c == '$' {
+            let start = i;
+            i += 1;
+            if i < chars.len() && chars[i] == '{' {
+                while i < chars.len() && chars[i] != '}' {
+                    i += 1;
+                }
+                i = (i + 1).min(chars.len());
+            } else if i < chars.len() && (chars[i] == '(') {
+                i += 1;
+                if i < chars.len() && chars[i] == '(' {
+                    i += 1;
+                }
+                push(&mut spans, chars[start..i].iter().collect(), st(ACCENT2));
+                cmd_pos = true;
+                continue;
+            } else {
+                while i < chars.len() && (chars[i].is_ascii_alphanumeric() || chars[i] == '_') {
+                    i += 1;
+                }
+                if i == start + 1 && i < chars.len() && matches!(chars[i], '@' | '#' | '?' | '!' | '$' | '*' | '-') {
+                    i += 1;
+                }
+            }
+            push(&mut spans, chars[start..i].iter().collect(), st(ORANGE));
+            cmd_pos = false;
+        } else if c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | '/' | '~') {
+            let start = i;
+            while i < chars.len() && (chars[i].is_ascii_alphanumeric() || matches!(chars[i], '_' | '-' | '.' | '/' | '~' | ':' | '+' | ',' | '%' | '@')) {
+                i += 1;
+            }
+            let w: String = chars[start..i].iter().collect();
+            let assign = chars.get(i) == Some(&'=') && cmd_pos && w.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+            let style = if SH_KEYWORDS.contains(&w.as_str()) {
+                st(ACCENT2).add_modifier(Modifier::BOLD)
+            } else if assign {
+                st(ORANGE)
+            } else if w.starts_with('-') && !cmd_pos {
+                st(GREEN)
+            } else if cmd_pos {
+                st(ACCENT)
+            } else {
+                st(TEXT)
+            };
+            let kw = SH_KEYWORDS.contains(&w.as_str()) && !matches!(w.as_str(), "local" | "declare" | "readonly" | "export" | "return" | "exit" | "shift" | "set" | "unset" | "trap" | "source" | "in");
+            push(&mut spans, w, style);
+            cmd_pos = kw;
+        } else {
+            let start = i;
+            while i < chars.len()
+                && !(chars[i].is_ascii_alphanumeric() || matches!(chars[i], '_' | '"' | '\'' | '$' | '#' | '-' | '.' | '/' | '~'))
+            {
+                if matches!(chars[i], '|' | ';' | '&' | '(' | '`' | '{' | '!') {
+                    cmd_pos = true;
+                }
+                i += 1;
+            }
+            if i == start {
+                i += 1;
+            }
+            push(&mut spans, chars[start..i].iter().collect(), st(TEXT));
+        }
+    }
+    let used: usize = spans.iter().map(|s| s.content.width()).sum();
+    if width > used {
+        spans.push(Span::styled(" ".repeat(width - used), bg));
+    }
+    Line::from(spans)
 }
 
 // ---------------------------------------------------------------- blocs
@@ -555,7 +747,8 @@ pub fn render(doc: Doc, corpus: &'static Corpus, width: usize, lk: &LinkCtx) -> 
             }
             out.push(Line::from(Span::styled(meta, st(DIM))));
             heading(&mut out, "Explication", width);
-            text(&mut out, &n.content, width, 1);
+            let lang = if tag == "sh" { Lang::Shell } else { Lang::C };
+            text_lang(&mut out, &n.content, width, 1, lang);
             if let Some(p) = &n.pdf_text {
                 heading(&mut out, "Texte de la notice", width);
                 text(&mut out, p, width, 1);
@@ -569,7 +762,34 @@ pub fn render(doc: Doc, corpus: &'static Corpus, width: usize, lk: &LinkCtx) -> 
         }
     }
     out.push(Line::default());
-    Rendered { lines: out, example_lines: pos, links, links_line }
+    let headings = out
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| l.spans.first().is_some_and(|s| s.content == "━ "))
+        .map(|(i, _)| i)
+        .collect();
+    // Zones cliquables des renvois : un renvoi commence par « → » et se poursuit
+    // (titre de notion de plusieurs mots, éventuellement sur la ligne suivante)
+    // tant que le style souligné / surligné continue.
+    let mut link_spans = Vec::new();
+    if let Some(start) = links_line {
+        let mut k: Option<usize> = None;
+        for (li, l) in out.iter().enumerate().skip(start + 1) {
+            let mut col = 0;
+            for sp in &l.spans {
+                let w = sp.content.width();
+                let is_link = sp.style.add_modifier.contains(Modifier::UNDERLINED) || sp.style.bg == Some(YELLOW);
+                if sp.content.starts_with('→') {
+                    k = Some(k.map_or(0, |k| k + 1));
+                }
+                if let Some(k) = k.filter(|_| is_link && sp.content.trim() != "") {
+                    link_spans.push((li, col, col + w, k));
+                }
+                col += w;
+            }
+        }
+    }
+    Rendered { lines: out, example_lines: pos, links, links_line, headings, link_spans }
 }
 
 fn see_also(

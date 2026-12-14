@@ -528,7 +528,8 @@ mod tests {
         ("convertir une chaîne en entier", "strtol", 3),
         ("ordre des octets réseau", "htonl", 2),
         ("variable d'environnement", "getenv", 2),
-        ("fichier temporaire", "mkstemp", 3),
+        // (la notion bash « trap, mktemp » est aussi une bonne réponse)
+        ("fichier temporaire", "mkstemp", 4),
         ("projeter un fichier en mémoire", "mmap", 2),
         ("tube", "pipe", 1),
         // recherche en anglais (mots-clés)
@@ -542,6 +543,17 @@ mod tests {
         ("async signal safe", "fonctions-async-signal-safe", 0),
         ("variadique", "fonctions-variadiques", 1),
         ("uid effectif réel", "uid-gid-setuid", 2),
+        // notions de langage C et de bash
+        ("boucle for", "c-boucles", 1),
+        ("pointeur", "c-pointeurs", 1),
+        ("liste chainee", "c-listes-chainees", 0),
+        ("lire un fichier ligne", "c-fichiers-texte", 0),
+        ("makefile", "c-makefile", 0),
+        ("qsort", "c-tri-recherche", 0),
+        ("bash tableau", "bash-tableaux", 0),
+        ("redirection", "bash-redirections", 0),
+        ("getopts", "bash-getopts", 2),
+        ("if bash", "bash-if-case", 0),
     ];
 
     #[test]

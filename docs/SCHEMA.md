@@ -72,7 +72,8 @@ Texte brut avec une mise en forme minimale que l'app sait rendre :
 - paragraphes séparés par une ligne vide ;
 - listes : lignes commençant par `- ` (sous-liste : 2 espaces puis `- `) ;
 - code en ligne entre accents graves : `` `O_CREAT` `` ;
-- bloc de code entre lignes ```` ``` ````.
+- bloc de code entre lignes ```` ``` ```` (```` ```bash ```` ou ```` ```c ```` précise le
+  langage pour la coloration ; par défaut : C, ou shell dans une notion `Bash`).
 Les retours à la ligne au milieu d'une phrase du PDF sont supprimés, les coupures
 de mots (« iden-tificateurs ») recollées. **Aucune information du PDF ne doit
 disparaître** (les tableaux peuvent passer dans `tables`).
@@ -88,6 +89,8 @@ disparaître** (les tableaux peuvent passer dans `tables`).
   "code": "#include <stdio.h>\n...",          // programme complet compilable de préférence
   "explanation": "1-2 phrases",
   "origin": "pdf" | "ajout" }                  // "pdf" si l'exemple vient du document
+// Un exemple dont la première ligne est « #!/usr/bin/env bash » est un script :
+// il est coloré comme du shell et vérifié par bash -n (et shellcheck).
 ```
 
 ## Notion
@@ -97,6 +100,7 @@ disparaître** (les tableaux peuvent passer dans `tables`).
   "id": "errno",
   "title": "errno et la gestion des erreurs",
   "category": "Erreurs",              // Fichiers, Processus, Signaux, Mémoire, Langage C, Threads, Réseau, IPC, Temps, Erreurs, Portabilité…
+                                      // hors notice : « C — … » (bases du langage C, étiquette C) et « Bash » (étiquette sh)
   "section": "1.2", "page": 10,       // null si notion transverse
   "summary": "une phrase",
   "content": Text,                    // explication pédagogique (reprend le PDF + éclaircit)

@@ -1,0 +1,1454 @@
+{
+ "notions": [
+  {
+   "id": "bash-redirections",
+   "title": "Redirections : >, >>, 2>&1, here-doc, tee, exec",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Les redirections branchent l'entrée et les sorties d'une commande sur des fichiers, d'autres descripteurs ou du texte écrit dans le script.",
+   "content": "Chaque processus démarre avec trois **descripteurs** ouverts : `0` = entrée standard (stdin), `1` = sortie standard (stdout), `2` = sortie d'erreur (stderr). Une redirection, écrite après la commande, change ce vers quoi pointe un descripteur **pour cette commande seulement**.\n\n- `cmd > f` : stdout vers `f`, fichier **tronqué** (créé s'il n'existe pas).\n- `cmd >> f` : stdout ajouté **à la fin** de `f`.\n- `cmd < f` : stdin lu depuis `f`.\n- `cmd 2> err.log` : stderr vers un fichier ; `2>> err.log` pour ajouter.\n- `cmd > f 2>&1` : stdout vers `f`, puis stderr **vers le même endroit que** stdout.\n- `cmd &> f` (bash) : raccourci de `> f 2>&1` ; `&>> f` pour ajouter.\n- `cmd > /dev/null 2>&1` : tout jeter ; `/dev/null` avale tout ce qu'on y écrit.\n- `cmd >&2` : écrire un message sur stderr (`echo \"erreur\" >&2`).\n\n**L'ordre compte** : les redirections sont appliquées de gauche à droite. `2>&1` signifie « copie maintenant la cible actuelle de 1 dans 2 ». Donc `cmd > f 2>&1` envoie tout dans `f`, mais `cmd 2>&1 > f` envoie stderr vers l'ancien stdout (le terminal) et seulement stdout dans `f`. Pour faire passer stderr dans un pipe : `cmd 2>&1 | grep motif` (ou `cmd |& grep motif`).\n\nPiège classique : `sort f > f` **vide** le fichier avant même que `sort` ne le lise (le shell tronque d'abord). Passer par un fichier temporaire puis `mv`, ou utiliser `sponge` s'il est installé.\n\n**Here-document** : fournir plusieurs lignes en entrée sans fichier.\n\n```\ncat <<EOF\nBonjour $USER, nous sommes le $(date +%F)\nEOF\n```\n\n- `<<EOF` : les `$variables` et `$(commandes)` sont développées.\n- `<<'EOF'` (délimiteur entre guillemets) : texte **littéral**, rien n'est développé ; idéal pour générer un script ou du code C.\n- `<<-EOF` : supprime les **tabulations** (pas les espaces) en début de ligne, pour indenter dans un `if`.\n- Le délimiteur de fin doit être seul sur sa ligne, sans espace avant (sauf tabulations avec `<<-`).\n\n**Here-string** : `cmd <<< \"texte\"` passe une chaîne (plus un saut de ligne) sur stdin : `read -r a b <<< \"1 2\"`, `bc <<< \"2^10\"`.\n\n**tee** copie stdin vers stdout **et** vers des fichiers : `make 2>&1 | tee build.log` (affiche et enregistre), `tee -a` pour ajouter. Pour écrire un fichier protégé : `echo ligne | sudo tee -a /etc/fichier > /dev/null` (car `sudo echo > f` redirige avec les droits du shell courant).\n\n**exec sans commande** modifie les redirections du shell lui-même, pour la suite du script : `exec > journal.log 2>&1` envoie toute la sortie dans un journal ; `exec 2>>erreurs.log` ne redirige que les erreurs ; `exec > >(tee -a log)` journalise tout en affichant.\n\n**Descripteurs 3 et plus** : `exec 3> sortie.txt` ouvre le descripteur 3 en écriture, puis `echo x >&3`, et `exec 3>&-` le ferme. `exec 4< fichier` puis `read -r ligne <&4` lit à son rythme, ce qui permet de lire deux fichiers en parallèle ou de garder stdin libre pour l'utilisateur dans une boucle.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Redirections de référence",
+     "columns": [
+      "Syntaxe",
+      "Effet"
+     ],
+     "rows": [
+      [
+       ">  f",
+       "stdout vers f (écrase)"
+      ],
+      [
+       ">> f",
+       "stdout ajouté à f"
+      ],
+      [
+       "<  f",
+       "stdin depuis f"
+      ],
+      [
+       "2> f",
+       "stderr vers f"
+      ],
+      [
+       "2>&1",
+       "stderr vers la cible actuelle de stdout"
+      ],
+      [
+       ">&2",
+       "stdout vers stderr (messages d'erreur)"
+      ],
+      [
+       "&> f   /  &>> f",
+       "stdout + stderr vers f (écrase / ajoute)"
+      ],
+      [
+       "|&",
+       "stdout + stderr dans le pipe (= 2>&1 |)"
+      ],
+      [
+       "<<EOF ... EOF",
+       "here-doc, variables développées"
+      ],
+      [
+       "<<'EOF' ... EOF",
+       "here-doc littéral"
+      ],
+      [
+       "<<-EOF",
+       "here-doc, tabulations de tête supprimées"
+      ],
+      [
+       "<<< \"chaîne\"",
+       "here-string sur stdin"
+      ],
+      [
+       "exec 3> f / exec 3>&-",
+       "ouvrir / fermer le descripteur 3"
+      ],
+      [
+       "> /dev/null 2>&1",
+       "faire taire complètement une commande"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Journaliser un script entier et générer un fichier avec un here-doc",
+     "code": "#!/usr/bin/env bash\n# Redirige toute la suite du script vers un journal, tout en l'affichant,\n# puis génère un petit programme C avec un here-doc littéral.\nset -euo pipefail\n\njournal=\"execution.log\"\nexec > >(tee -a \"$journal\") 2>&1   # stdout et stderr : écran + journal\n\necho \"Début : $(date '+%F %T')\"\n\n# Here-doc littéral : $ et \\ ne sont pas interprétés par bash\ncat > bonjour.c <<'EOF'\n#include <stdio.h>\nint main(void)\n{\n    printf(\"Bonjour\\n\");\n    return 0;\n}\nEOF\n\n# Here-doc développé : $USER est remplacé\ncat <<EOF\nFichier bonjour.c généré pour $USER.\nEOF\n\n# Descripteur 3 : un second fichier de sortie\nexec 3> resume.txt\necho \"fichier généré : bonjour.c\" >&3\nexec 3>&-\n\n# Faire taire une commande qui peut échouer\nif gcc -Wall -o bonjour bonjour.c > /dev/null 2>&1; then\n    echo \"Compilation réussie\"\nelse\n    echo \"Compilation impossible\" >&2\nfi\n",
+     "explanation": "`exec > >(tee -a ...)` place tout le script sous journal ; `<<'EOF'` évite que bash ne touche au code C ; le descripteur 3 écrit dans un second fichier sans toucher à stdout.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-pipes-filtres",
+    "bash-printf-echo",
+    "bash-trap-nettoyage",
+    "bash-premier-script",
+    "bash-lire-entree",
+    "bash-substitution-commande",
+    "descripteurs-fichiers",
+    "tubes-fifo",
+    "dup2"
+   ],
+   "keywords": [
+    "redirection",
+    "redirect",
+    "stdout",
+    "stderr",
+    "2>&1",
+    "/dev/null",
+    "here-doc",
+    "heredoc",
+    "here-string",
+    "tee",
+    "exec",
+    "descripteur",
+    "file descriptor",
+    "append",
+    "rediriger"
+   ]
+  },
+  {
+   "id": "bash-pipes-filtres",
+   "title": "Pipes et filtres : sort, uniq, cut, tr, head, tail, wc",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Le pipe `|` relie la sortie d'une commande à l'entrée de la suivante ; en enchaînant de petits filtres on traite du texte ligne par ligne sans écrire de programme.",
+   "content": "Un **pipe** `cmd1 | cmd2` branche la sortie standard de `cmd1` sur l'entrée standard de `cmd2` (un tube anonyme, cf. `pipe()` en C). Les deux commandes tournent **en même temps** ; `cmd2` lit au fur et à mesure. stderr ne passe pas dans le pipe (sauf `2>&1 |` ou `|&`).\n\nLa philosophie Unix : de petits **filtres** qui lisent stdin (ou les fichiers donnés en argument), transforment, et écrivent sur stdout. On les compose :\n\n```\ncat access.log | cut -d' ' -f1 | sort | uniq -c | sort -rn | head -5\n```\n\n(Le `cat` initial est inutile : `cut -d' ' -f1 access.log` suffit.)\n\n**Les filtres indispensables**\n\n- `head -n 5` / `tail -n 5` : premières / dernières lignes ; `tail -n +2` = à partir de la ligne 2 (sauter un en-tête) ; `tail -f` suit un fichier qui grandit.\n- `wc -l` (lignes), `-w` (mots), `-c` (octets) ; `wc -l < f` affiche le nombre seul, sans le nom.\n- `sort` : tri lexicographique par défaut. `-n` numérique, `-r` inverse, `-u` sans doublons, `-t ','` séparateur, `-k 2` clé à partir du champ 2, `-k2,2` **seulement** le champ 2, `-k3,3nr` champ 3 numérique décroissant, `-h` tailles (`2K`, `1G`), `-V` versions.\n- `uniq` : supprime les doublons **consécutifs** seulement ; il faut donc presque toujours `sort | uniq`. `uniq -c` préfixe par le nombre d'occurrences, `-d` n'affiche que les doublons, `-u` que les uniques.\n- `cut -d':' -f1,3` : champs 1 et 3 avec séparateur `:` ; `cut -c1-10` : caractères 1 à 10. `cut` n'accepte qu'un séparateur d'**un** caractère et ne fusionne pas les espaces multiples (utiliser `awk` dans ce cas).\n- `tr 'a-z' 'A-Z'` : traduction caractère par caractère ; `tr -d '\\r'` supprime (fichiers Windows) ; `tr -s ' '` compresse les répétitions ; `tr -cs '[:alnum:]' '\\n'` remplace tout ce qui n'est pas alphanumérique par des sauts de ligne (un mot par ligne).\n- `paste -sd+ f` : joint les lignes avec `+` (puis `| bc` pour sommer) ; `paste a b` : colle deux fichiers côte à côte.\n- `rev` : inverse chaque ligne ; `tac` : inverse l'ordre des lignes ; `nl` : numérote ; `column -t` : aligne en colonnes.\n\n**Code retour d'un pipeline** : par défaut, celui de la **dernière** commande. Avec `set -o pipefail`, le pipeline échoue si n'importe quelle commande échoue. `\"${PIPESTATUS[@]}\"` donne les codes de chacune.\n\n**Variables et pipe** : chaque côté d'un pipe s'exécute dans un **sous-shell**. `cmd | while read -r l; do n=$((n+1)); done` ne modifie pas `n` dans le shell courant. Solution : `while ...; done < <(cmd)` (substitution de processus).\n\nPièges : `sort` dépend de la locale (`LC_ALL=C sort` pour un tri octet par octet, plus rapide et reproductible) ; `head` ferme le pipe tôt, ce qui peut provoquer un `SIGPIPE` en amont (sans gravité, mais visible avec `pipefail`).",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Filtres et options utiles",
+     "columns": [
+      "Commande",
+      "Options clés",
+      "Exemple"
+     ],
+     "rows": [
+      [
+       "head / tail",
+       "-n N, -n +N, -f",
+       "tail -n +2 data.csv"
+      ],
+      [
+       "wc",
+       "-l -w -c",
+       "wc -l < notes.txt"
+      ],
+      [
+       "sort",
+       "-n -r -u -t -k -h -V",
+       "sort -t, -k3,3nr notes.csv"
+      ],
+      [
+       "uniq",
+       "-c -d -u (entrée triée)",
+       "sort | uniq -c"
+      ],
+      [
+       "cut",
+       "-d -f -c",
+       "cut -d: -f1 /etc/passwd"
+      ],
+      [
+       "tr",
+       "-d -s -c, classes [:upper:]",
+       "tr -d '\\r' < win.txt"
+      ],
+      [
+       "paste",
+       "-s -d",
+       "paste -sd+ nombres | bc"
+      ],
+      [
+       "rev / tac",
+       "",
+       "rev <<< \"abc\""
+      ],
+      [
+       "column",
+       "-t -s",
+       "column -t -s, data.csv"
+      ],
+      [
+       "nl",
+       "-ba",
+       "nl -ba prog.c"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Top 10 des mots d'un texte",
+     "code": "#!/usr/bin/env bash\n# Affiche les 10 mots les plus fréquents d'un fichier texte.\n# Usage : ./topmots.sh fichier.txt [N]\nset -euo pipefail\n\nfichier=${1:?Usage : $0 fichier [N]}\nn=${2:-10}\n\n[[ -r \"$fichier\" ]] || { echo \"Impossible de lire $fichier\" >&2; exit 1; }\n\n# 1. un mot par ligne  2. minuscules  3. tri  4. comptage  5. tri numérique décroissant\ntr -cs '[:alpha:]' '\\n' < \"$fichier\" \\\n    | tr '[:upper:]' '[:lower:]' \\\n    | grep -v '^$' \\\n    | sort \\\n    | uniq -c \\\n    | sort -rn \\\n    | head -n \"$n\"\n\necho \"Total : $(wc -w < \"$fichier\") mots\"\n",
+     "explanation": "Chaque étape fait une seule chose. `uniq -c` ne fonctionne qu'après `sort`, d'où le double tri. Les accents ne sont reconnus par `[:alpha:]` que si la locale est en UTF-8.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Statistiques sur un CSV de notes",
+     "code": "#!/usr/bin/env bash\n# notes.csv : nom,matiere,note (avec une ligne d'en-tête)\nset -euo pipefail\n\ncsv=${1:-notes.csv}\n\necho \"Nombre d'élèves distincts :\"\ntail -n +2 \"$csv\" | cut -d, -f1 | sort -u | wc -l\n\necho \"Les 3 meilleures notes :\"\ntail -n +2 \"$csv\" | sort -t, -k3,3nr | head -n 3 | column -t -s,\n\necho \"Somme des notes :\"\ntail -n +2 \"$csv\" | cut -d, -f3 | paste -sd+ - | bc\n",
+     "explanation": "`tail -n +2` saute l'en-tête ; `sort -t, -k3,3nr` trie sur le 3e champ en numérique décroissant ; `paste -sd+` fabrique « 12+15+9 » que `bc` calcule.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-redirections",
+    "bash-grep",
+    "bash-awk",
+    "bash-sed",
+    "bash-boucles",
+    "bash-lire-entree",
+    "tubes-fifo",
+    "pipe"
+   ],
+   "keywords": [
+    "pipe",
+    "tube",
+    "filtre",
+    "filter",
+    "sort",
+    "uniq",
+    "cut",
+    "tr",
+    "head",
+    "tail",
+    "wc",
+    "paste",
+    "compter",
+    "count",
+    "trier"
+   ]
+  },
+  {
+   "id": "bash-grep",
+   "title": "grep : chercher des lignes avec des expressions régulières",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "`grep` affiche les lignes qui correspondent à un motif (expression régulière) ; ses options permettent de compter, inverser, chercher récursivement ou tester silencieusement.",
+   "content": "`grep [options] motif [fichiers...]` lit les fichiers (ou stdin) et affiche les lignes contenant le motif. Code retour : **0** si au moins une ligne trouvée, **1** si aucune, **2** en cas d'erreur (fichier absent…). C'est ce qui permet de l'utiliser directement dans un `if`.\n\n**Options essentielles**\n\n- `-i` : ignorer la casse ; `-w` : mot entier (`-w int` ne trouve pas `printf`) ; `-x` : ligne entière.\n- `-v` : inverser (lignes qui ne correspondent **pas**).\n- `-n` : numéros de ligne ; `-c` : nombre de lignes trouvées (par fichier).\n- `-r` / `-R` : récursif dans un dossier ; `--include='*.c'` / `--exclude-dir=.git` pour filtrer.\n- `-l` : seulement le nom des fichiers qui contiennent ; `-L` : ceux qui ne contiennent pas.\n- `-o` : n'afficher que la partie qui correspond (une par ligne) — pratique pour extraire.\n- `-E` : regex **étendues** ; `-F` : chaîne fixe (aucun caractère spécial, plus rapide et sans surprise).\n- `-q` : silencieux, seul le code retour compte ; `-s` : taire les erreurs de fichiers.\n- `-A 2`, `-B 2`, `-C 2` : 2 lignes de contexte après / avant / autour.\n- `-e motif` : plusieurs motifs (`-e foo -e bar`), ou motif commençant par `-`.\n- `--color=auto` : surligner ; `-h` / `-H` : masquer / afficher le nom de fichier.\n\n**Expressions régulières**\n\nEn regex **basiques** (par défaut), `? + { } | ( )` sont des caractères ordinaires et doivent être précédés de `\\` pour devenir spéciaux (`\\+`, `\\|` en GNU). En regex **étendues** (`grep -E`, ancien `egrep`), ils sont spéciaux directement : préférez `-E`, c'est plus lisible.\n\n```\ngrep -E '^(int|void) [a-z_]+\\(' prog.c     # définitions de fonctions\ngrep -Eo '[0-9]+\\.[0-9]+' mesures.txt      # extraire les nombres décimaux\ngrep -c '^$' f.txt                         # nombre de lignes vides\ngrep -rn --include='*.c' 'malloc' src/     # tous les malloc, avec fichier:ligne\n```\n\nToujours mettre le motif entre **apostrophes** `'...'` pour que bash ne développe pas `*`, `$` ou `\\`. Si le motif contient une variable : `grep -F -- \"$mot\" f` (le `--` protège si `$mot` commence par `-`).\n\n**Dans un script**\n\n```\nif grep -q \"^$utilisateur:\" /etc/passwd; then\n    echo \"existe\"\nfi\n```\n\nPas besoin de `[ ]` ni de `$(...)` : `if` teste directement le code retour. Attention avec `set -e` : un `grep` qui ne trouve rien renvoie 1 et **arrête le script** s'il n'est pas dans un `if`, un `||` ou un `&&`. Écrire `n=$(grep -c motif f || true)`.\n\nPièges : `grep motif *` ne descend pas dans les sous-dossiers ; `.` correspond à n'importe quel caractère (`-F` ou `\\.` pour un vrai point) ; `ps aux | grep prog` se trouve lui-même (utiliser `pgrep prog`).",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Regex : basiques (BRE) et étendues (ERE, grep -E)",
+     "columns": [
+      "Élément",
+      "Signification",
+      "Exemple (-E)"
+     ],
+     "rows": [
+      [
+       ".",
+       "un caractère quelconque",
+       "a.c → abc, a-c"
+      ],
+      [
+       "^ / $",
+       "début / fin de ligne",
+       "^#include"
+      ],
+      [
+       "[abc] / [^abc]",
+       "un caractère parmi / hors liste",
+       "[0-9], [^ ]"
+      ],
+      [
+       "[[:digit:]] [[:alpha:]] [[:space:]]",
+       "classes POSIX",
+       "[[:upper:]]+"
+      ],
+      [
+       "*",
+       "0 ou plus du précédent",
+       "ab*c"
+      ],
+      [
+       "+ / ?",
+       "1 ou plus / 0 ou 1 (BRE : \\+ \\?)",
+       "[0-9]+, colou?r"
+      ],
+      [
+       "{n,m}",
+       "entre n et m fois (BRE : \\{n,m\\})",
+       "[0-9]{2,4}"
+      ],
+      [
+       "a|b",
+       "alternative (BRE : \\|)",
+       "error|warning"
+      ],
+      [
+       "( )",
+       "groupe (BRE : \\( \\))",
+       "(ab)+"
+      ],
+      [
+       "\\b, \\< \\>",
+       "limite de mot (GNU)",
+       "\\bint\\b"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Vérifier un dossier de sources C",
+     "code": "#!/usr/bin/env bash\n# Signale les fonctions dangereuses et les TODO dans des sources C.\n# Usage : ./verif.sh [dossier]\nset -euo pipefail\n\ndossier=${1:-.}\n\necho \"== Fonctions dangereuses (gets, strcpy, sprintf) ==\"\nif grep -rnwE --include='*.c' 'gets|strcpy|sprintf' \"$dossier\"; then\n    echo \"-> à remplacer par fgets / snprintf\" >&2\nelse\n    echo \"aucune\"\nfi\n\necho \"== Nombre de TODO par fichier ==\"\ngrep -rc --include='*.c' 'TODO' \"$dossier\" | grep -v ':0$' || echo \"aucun\"\n\necho \"== Fichiers sans main() ==\"\ngrep -rL --include='*.c' -E '^int[[:space:]]+main' \"$dossier\" || true\n\n# grep -q dans un if : on ne veut que le code retour\nif grep -rqs --include='*.c' 'system(' \"$dossier\"; then\n    echo \"Attention : appel à system() trouvé\" >&2\nfi\n",
+     "explanation": "`-w` évite de signaler `fgets` pour `gets` ; `|| true` empêche `set -e` d'arrêter le script quand grep ne trouve rien (code 1).",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-pipes-filtres",
+    "bash-sed",
+    "bash-awk",
+    "bash-find-xargs",
+    "bash-globbing",
+    "bash-codes-retour",
+    "bash-if-case",
+    "regcomp"
+   ],
+   "keywords": [
+    "grep",
+    "egrep",
+    "regex",
+    "expression régulière",
+    "regular expression",
+    "chercher",
+    "search",
+    "motif",
+    "pattern",
+    "grep -q",
+    "récursif",
+    "recursive",
+    "match"
+   ]
+  },
+  {
+   "id": "bash-sed",
+   "title": "sed : remplacer et éditer du texte en flux",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "`sed` applique des commandes d'édition (substitution, suppression, affichage) à chaque ligne d'un flux ou d'un fichier, sans ouvrir d'éditeur.",
+   "content": "`sed` (stream editor) lit son entrée ligne par ligne, applique un **script** à chaque ligne, puis l'affiche. Par défaut il écrit sur stdout et **ne modifie pas** le fichier.\n\n**Substitution** : `s/motif/remplacement/drapeaux`\n\n```\nsed 's/foo/bar/' f.txt        # 1re occurrence de chaque ligne\nsed 's/foo/bar/g' f.txt       # toutes les occurrences\nsed 's/foo/bar/2' f.txt       # seulement la 2e occurrence\nsed 's/erreur/ERREUR/gi' f    # g + insensible à la casse (GNU)\n```\n\nLe séparateur peut être n'importe quel caractère : `sed 's|/usr/local|/opt|g'` évite d'échapper les `/` dans les chemins. Dans le remplacement, `&` représente tout le texte trouvé (`s/[0-9]+/<&>/g`) et `\\1`, `\\2` les groupes capturés.\n\n**Groupes et regex étendues** : avec `-E` (ou `-r`), les parenthèses capturent sans `\\` :\n\n```\nsed -E 's/([a-z]+)@([a-z.]+)/\\2 : \\1/' mails.txt\nsed -E 's/^([^,]*),([^,]*)/\\2,\\1/' f.csv     # échanger les colonnes 1 et 2\n```\n\n**Modifier le fichier en place** : `sed -i 's/a/b/g' f.txt`. Avec `-i.bak`, une copie `f.txt.bak` est gardée : à faire tant que la commande n'est pas sûre. (Sur macOS/BSD, il faut `sed -i '' ...` : syntaxe différente.)\n\n**Adresses** : on peut restreindre une commande à certaines lignes.\n\n- `3` : ligne 3 ; `$` : dernière ligne ; `1,10` : lignes 1 à 10 ; `5,$` : de 5 à la fin.\n- `/regex/` : lignes qui correspondent ; `/debut/,/fin/` : plage entre deux motifs (inclus).\n- `!` après l'adresse : inverser (`/^#/!s/x/y/` sauf les commentaires).\n\n**Commandes principales**\n\n- `p` : afficher. Avec `-n` (pas d'affichage automatique), `sed -n '10,20p' f` affiche seulement les lignes 10 à 20 ; `sed -n '/motif/p'` équivaut à `grep`.\n- `d` : supprimer. `sed '/^$/d'` supprime les lignes vides ; `sed '/^[[:space:]]*#/d'` les commentaires ; `sed '1d'` l'en-tête ; `sed '$d'` la dernière ligne.\n- `i\\texte` / `a\\texte` : insérer avant / ajouter après ; `c\\texte` : remplacer la ligne (GNU : `sed '1i #!/bin/sh'`).\n- `q` : quitter (`sed 5q` = `head -n 5`) ; `=` : afficher le numéro de ligne ; `y/abc/xyz/` : comme `tr`.\n- Plusieurs commandes : `sed -e 's/a/b/' -e '/^$/d'` ou séparées par `;`.\n\n**Variables dans un script sed** : utiliser des **guillemets doubles** pour que bash développe la variable : `sed \"s/NOM/$nom/g\" modele.txt`. Si la variable peut contenir `/` ou `&`, changer de séparateur ou l'échapper.\n\nPièges : `.` et `*` sont des métacaractères (`s/3.14/pi/` remplace aussi `3x14`) ; la regex est **gloutonne** (`s/<.*>//` supprime de la première `<` à la dernière `>`, préférez `<[^>]*>`) ; les fins de ligne Windows (`\\r`) empêchent `$` de correspondre : `sed -i 's/\\r$//' f` les retire.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Aide-mémoire sed",
+     "columns": [
+      "Commande",
+      "Effet"
+     ],
+     "rows": [
+      [
+       "sed 's/a/b/g' f",
+       "remplacer toutes les occurrences de a par b"
+      ],
+      [
+       "sed -i.bak 's/a/b/g' f",
+       "modifier f en place, copie f.bak"
+      ],
+      [
+       "sed -n '5,10p' f",
+       "afficher les lignes 5 à 10"
+      ],
+      [
+       "sed -n '/motif/p' f",
+       "afficher les lignes qui correspondent"
+      ],
+      [
+       "sed '/^$/d' f",
+       "supprimer les lignes vides"
+      ],
+      [
+       "sed '1d' f",
+       "supprimer la 1re ligne"
+      ],
+      [
+       "sed '/DEBUT/,/FIN/d' f",
+       "supprimer un bloc entre deux motifs"
+      ],
+      [
+       "sed -E 's/(x+)(y+)/\\2\\1/' f",
+       "groupes capturés"
+      ],
+      [
+       "sed 's|/a/b|/c|g' f",
+       "autre séparateur pour les chemins"
+      ],
+      [
+       "sed 's/[[:space:]]*$//' f",
+       "supprimer les espaces de fin de ligne"
+      ],
+      [
+       "sed 's/\\r$//' f",
+       "convertir CRLF en LF"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Générer un fichier depuis un modèle et nettoyer des sources",
+     "code": "#!/usr/bin/env bash\n# 1) Remplit un modèle en remplaçant des balises @NOM@ et @DATE@\n# 2) Nettoie des fichiers .c : espaces de fin de ligne et CRLF\nset -euo pipefail\n\nnom=${1:-projet}\ndate_jour=$(date +%F)\n\ncat > modele.txt <<'EOF'\nProjet : @NOM@\nCréé le : @DATE@\nEOF\n\n# Guillemets doubles : bash développe $nom et $date_jour avant sed\nsed -e \"s/@NOM@/$nom/g\" -e \"s/@DATE@/$date_jour/g\" modele.txt > README.txt\ncat README.txt\n\nshopt -s nullglob\nfor f in *.c; do\n    # -i.bak : modification en place avec sauvegarde\n    sed -i.bak -e 's/[[:space:]]*$//' -e 's/\\r$//' \"$f\"\n    echo \"nettoyé : $f (sauvegarde : $f.bak)\"\ndone\n\n# Afficher les lignes 1 à 5 d'un fichier, numérotées\nsed -n '1,5{=;p}' README.txt | paste - -\n",
+     "explanation": "Les deux `-e` s'appliquent dans l'ordre. `sed -n '1,5{=;p}'` affiche le numéro puis la ligne, et `paste - -` les réunit deux à deux.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-grep",
+    "bash-awk",
+    "bash-pipes-filtres",
+    "bash-find-xargs",
+    "bash-recettes",
+    "bash-variables-guillemets",
+    "bash-expansions-parametres"
+   ],
+   "keywords": [
+    "sed",
+    "substitution",
+    "remplacer",
+    "replace",
+    "rechercher remplacer",
+    "search and replace",
+    "sed -i",
+    "in place",
+    "supprimer lignes",
+    "delete lines",
+    "regex",
+    "stream editor"
+   ]
+  },
+  {
+   "id": "bash-awk",
+   "title": "awk : traiter des colonnes, sommes et moyennes",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "`awk` découpe chaque ligne en champs et exécute un petit programme (conditions, calculs, tableaux associatifs) : l'outil idéal pour les fichiers en colonnes et les CSV simples.",
+   "content": "Un programme awk est une suite de `motif { action }`. Pour chaque ligne lue, si le motif est vrai, l'action est exécutée. Sans motif : toutes les lignes ; sans action : `{ print }`.\n\n```\nawk '{ print $1 }' f              # 1er champ de chaque ligne\nawk -F, '$3 >= 10 { print $1 }' notes.csv\nawk 'NR > 1' f.csv                # tout sauf la 1re ligne\n```\n\n**Champs et variables intégrées**\n\n- `$0` : la ligne entière ; `$1`, `$2`… : les champs ; `$NF` : le dernier, `$(NF-1)` l'avant-dernier.\n- `NF` : nombre de champs ; `NR` : numéro de ligne global ; `FNR` : numéro dans le fichier courant ; `FILENAME`.\n- `FS` : séparateur d'entrée (par défaut : blancs, espaces multiples fusionnés). `-F,` ou `-F'\\t'` ou `-F'[:;]'` (regex).\n- `OFS` : séparateur de sortie utilisé par `print $1, $2` (la virgule) ; `BEGIN { OFS=\",\" }`.\n- Modifier un champ (`$2 = \"x\"`) reconstruit `$0` avec `OFS`.\n\n**BEGIN et END** : blocs exécutés avant la première ligne et après la dernière. On y initialise et on y affiche les totaux.\n\n```\nawk -F, 'NR > 1 { s += $3; n++ } END { if (n) printf \"moyenne : %.2f\\n\", s / n }' notes.csv\n```\n\nLes variables n'ont pas besoin d'être déclarées : elles valent `0` ou `\"\"` au départ. Les nombres et chaînes se convertissent automatiquement (`\"12\" + 3` vaut 15).\n\n**Conditions et opérateurs** : comme en C (`==`, `!=`, `<`, `&&`, `||`, `!`, `+=`, `++`, `%`, `?:`), plus `~` / `!~` pour tester une regex : `$2 ~ /^[0-9]+$/`. Structures `if/else`, `for`, `while` identiques au C. Fonctions utiles : `length(s)`, `substr(s, debut, long)`, `index(s, t)`, `split(s, tab, sep)`, `tolower`, `toupper`, `sub(/re/, \"x\")`, `gsub(/re/, \"x\")` (remplacements sur `$0`), `int(x)`, `sqrt`.\n\n**printf** : même syntaxe qu'en C, sans parenthèses obligatoires : `printf \"%-10s %5.1f\\n\", $1, $3`. `print` ajoute un saut de ligne, `printf` non.\n\n**Passer une variable bash** : jamais en collant `$var` dans le programme, mais avec `-v` :\n\n```\nawk -v seuil=\"$seuil\" -F, '$3 >= seuil' notes.csv\n```\n\n**Tableaux associatifs** : indexés par des chaînes, créés à la volée. C'est la clé des regroupements (« somme par élève ») :\n\n```\nawk -F, 'NR>1 { tot[$1] += $3; nb[$1]++ }\n         END { for (e in tot) printf \"%s %.2f\\n\", e, tot[e]/nb[e] }' notes.csv\n```\n\nL'ordre de `for (e in tab)` est **quelconque** : trier ensuite avec `| sort`. `if (cle in tab)` teste l'existence ; `delete tab[cle]` supprime. Dédoublonner en gardant l'ordre : `awk '!vu[$0]++'`.\n\nPièges : le programme doit être entre **apostrophes** (sinon bash remplace `$1` par l'argument du script) ; awk ne gère pas les CSV avec des virgules entre guillemets (`\"Dupont, Jean\"`) ; avec `-F,` un champ vide reste un champ (`a,,b` a 3 champs) ; enlever les `\\r` des fichiers Windows (`sub(/\\r$/, \"\")`).",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Mémo awk",
+     "columns": [
+      "Élément",
+      "Rôle",
+      "Exemple"
+     ],
+     "rows": [
+      [
+       "$0, $1.. $NF",
+       "ligne, champs, dernier champ",
+       "awk '{print $NF}'"
+      ],
+      [
+       "NR / FNR / NF",
+       "n° ligne global / par fichier, nb de champs",
+       "awk 'NF == 0'"
+      ],
+      [
+       "-F sep / FS",
+       "séparateur d'entrée",
+       "awk -F: '{print $1}' /etc/passwd"
+      ],
+      [
+       "OFS",
+       "séparateur de sortie",
+       "awk 'BEGIN{OFS=\";\"} {$1=$1; print}'"
+      ],
+      [
+       "BEGIN / END",
+       "avant / après les lignes",
+       "END { print NR }"
+      ],
+      [
+       "-v var=val",
+       "importer une valeur",
+       "awk -v n=\"$n\" 'NR <= n'"
+      ],
+      [
+       "~ /re/",
+       "test de regex",
+       "$1 ~ /^#/ { next }"
+      ],
+      [
+       "next",
+       "passer à la ligne suivante",
+       "NR == 1 { next }"
+      ],
+      [
+       "tab[cle]",
+       "tableau associatif",
+       "c[$2]++"
+      ],
+      [
+       "printf",
+       "sortie formatée",
+       "printf \"%5.2f\\n\", x"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Bulletin de notes depuis un CSV",
+     "code": "#!/usr/bin/env bash\n# notes.csv : nom,matiere,note  (1re ligne = en-tête)\n# Affiche la moyenne de chaque élève, triée, et la moyenne générale.\nset -euo pipefail\n\ncsv=${1:-notes.csv}\nseuil=${2:-10}\n\n[[ -r \"$csv\" ]] || { echo \"Fichier illisible : $csv\" >&2; exit 1; }\n\nawk -F, -v seuil=\"$seuil\" '\n    NR == 1 { next }                     # sauter l en-tête\n    { sub(/\\r$/, \"\") }                   # tolérer les fins de ligne Windows\n    $3 !~ /^[0-9]+([.][0-9]+)?$/ {       # note invalide\n        printf \"ligne %d ignorée : %s\\n\", NR, $0 > \"/dev/stderr\"\n        next\n    }\n    {\n        total[$1] += $3; nb[$1]++\n        somme += $3; n++\n    }\n    END {\n        for (e in total) {\n            moy = total[e] / nb[e]\n            printf \"%-15s %6.2f %s\\n\", e, moy, (moy >= seuil ? \"admis\" : \"ajourné\")\n        }\n        if (n > 0)\n            printf \"MOYENNE_GENERALE %.2f\\n\", somme / n > \"/dev/stderr\"\n    }\n' \"$csv\" | sort -k2,2nr\n",
+     "explanation": "Les tableaux `total` et `nb` regroupent par élève ; `-v seuil=` transmet proprement la variable bash. La moyenne générale part sur stderr pour ne pas être mélangée au tri.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-pipes-filtres",
+    "bash-sed",
+    "bash-grep",
+    "bash-printf-echo",
+    "bash-recettes",
+    "bash-lire-entree",
+    "bash-tableaux",
+    "formats-printf-scanf"
+   ],
+   "keywords": [
+    "awk",
+    "gawk",
+    "colonne",
+    "column",
+    "champ",
+    "field",
+    "CSV",
+    "somme",
+    "sum",
+    "moyenne",
+    "average",
+    "BEGIN END",
+    "tableau associatif",
+    "associative array",
+    "-F séparateur"
+   ]
+  },
+  {
+   "id": "bash-find-xargs",
+   "title": "find et xargs : trouver des fichiers et agir dessus",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "`find` parcourt une arborescence en filtrant par nom, type, date ou taille, et exécute des commandes sur les résultats ; `xargs` transforme une liste en arguments.",
+   "content": "`find chemin... [tests] [actions]` descend récursivement dans les dossiers donnés. Sans action, il affiche les chemins trouvés (`-print`).\n\n**Tests courants** (combinés par un « et » implicite)\n\n- `-name '*.c'` : nom (motif glob, **entre apostrophes** sinon bash le développe avant) ; `-iname` insensible à la casse ; `-path '*/test/*'` sur le chemin complet.\n- `-type f` (fichier), `-type d` (dossier), `-type l` (lien).\n- `-mtime -7` : modifié il y a **moins** de 7 jours ; `+30` : plus de 30 jours ; `-mmin -10` : en minutes ; `-newer ref` : plus récent que `ref`.\n- `-size +1M` (plus de 1 Mio), `-size -10k`, `-empty` (fichier ou dossier vide).\n- `-perm -u+x` (exécutable par le propriétaire), `-user nom`.\n- `-maxdepth 1` / `-mindepth 1` : limiter la profondeur (à placer en premier).\n- `!` ou `-not` : négation ; `-o` : ou ; parenthèses échappées : `\\( -name '*.c' -o -name '*.h' \\)`.\n- `-prune` : ne pas descendre : `find . -name .git -prune -o -type f -print`.\n\n**Actions**\n\n- `-print` (défaut), `-print0` (séparateur octet nul), `-printf '%p %s\\n'` (GNU : chemin, taille…).\n- `-delete` : supprimer (tester d'abord **sans** `-delete` !).\n- `-exec cmd {} \\;` : lance `cmd` **une fois par fichier**, `{}` étant remplacé par le chemin.\n- `-exec cmd {} +` : lance `cmd` avec **un maximum de fichiers à la fois** (beaucoup plus rapide), `{}` doit être juste avant `+`.\n- `-execdir` : idem mais depuis le dossier du fichier ; `-ok` : demande confirmation.\n\n**xargs** lit des mots sur stdin et les ajoute comme arguments à une commande : `find . -name '*.o' | xargs rm`. Problème : par défaut il découpe sur les **espaces** et sauts de ligne, donc `mon fichier.o` devient deux arguments. La forme sûre est toujours :\n\n```\nfind . -name '*.o' -print0 | xargs -0 rm -f\n```\n\nOptions utiles : `-0` (entrée séparée par `\\0`), `-n 1` (un argument par commande), `-I{}` (placer l'argument où l'on veut : `xargs -I{} cp {} sauvegarde/`), `-P 4` (4 commandes en **parallèle**), `-r` (ne rien lancer si l'entrée est vide, GNU).\n\n**Boucler sur les résultats en bash** : ne jamais écrire `for f in $(find ...)` (découpage sur les espaces, et les jokers sont redéveloppés). La boucle robuste :\n\n```\nwhile IFS= read -r -d '' f; do\n    echo \"traitement de $f\"\ndone < <(find . -type f -name '*.txt' -print0)\n```\n\n`-d ''` lit jusqu'à l'octet nul, `IFS=` garde les espaces de début/fin, `-r` garde les `\\`. La redirection `< <(...)` (et non `find | while`) laisse la boucle dans le shell courant : les variables modifiées dedans restent visibles après.\n\nPour un seul niveau de dossier, un simple glob (`for f in *.txt`) suffit et est plus simple ; avec `shopt -s globstar`, `**/*.txt` couvre aussi les sous-dossiers.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Exemples find",
+     "columns": [
+      "Commande",
+      "Résultat"
+     ],
+     "rows": [
+      [
+       "find . -type f -name '*.c'",
+       "tous les .c sous le dossier courant"
+      ],
+      [
+       "find . -maxdepth 1 -type d",
+       "sous-dossiers directs"
+      ],
+      [
+       "find /tmp -user \"$USER\" -mtime +7",
+       "mes fichiers de /tmp vieux de plus de 7 jours"
+      ],
+      [
+       "find . -size +100M",
+       "fichiers de plus de 100 Mio"
+      ],
+      [
+       "find . -empty -type d -delete",
+       "supprimer les dossiers vides"
+      ],
+      [
+       "find . -name '*.o' -exec rm -f {} +",
+       "supprimer les .o (groupés)"
+      ],
+      [
+       "find . -type f -exec wc -l {} \\;",
+       "une commande par fichier"
+      ],
+      [
+       "find . \\( -name '*.c' -o -name '*.h' \\)",
+       "deux motifs (ou)"
+      ],
+      [
+       "find . -name .git -prune -o -type f -print",
+       "ignorer un dossier"
+      ],
+      [
+       "find . -print0 | xargs -0 -P4 gzip",
+       "compresser en parallèle, noms sûrs"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Traiter des fichiers dont le nom contient des espaces",
+     "code": "#!/usr/bin/env bash\n# Compte les lignes de chaque source C/H (sous-dossiers inclus) et fait le total,\n# puis supprime les fichiers objets. Fonctionne avec des noms à espaces.\nset -euo pipefail\n\nracine=${1:-.}\ntotal=0\nnb=0\n\nwhile IFS= read -r -d '' f; do\n    lignes=$(wc -l < \"$f\")\n    printf '%6d  %s\\n' \"$lignes\" \"$f\"\n    total=$((total + lignes))\n    nb=$((nb + 1))\ndone < <(find \"$racine\" -type f \\( -name '*.c' -o -name '*.h' \\) -print0)\n\n# Grâce à < <(...), total et nb sont toujours valables ici\necho \"$nb fichiers, $total lignes au total\"\n\n# Suppression sûre des .o, sans erreur s'il n'y en a aucun\nfind \"$racine\" -type f -name '*.o' -print0 | xargs -0 -r rm -f --\necho \"Fichiers objets supprimés\"\n",
+     "explanation": "`-print0` + `read -d ''` et `xargs -0` sont la seule façon sûre de gérer tous les noms de fichiers. `--` évite qu'un nom commençant par `-` soit pris pour une option.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-globbing",
+    "bash-boucles",
+    "bash-lire-entree",
+    "bash-grep",
+    "bash-jobs-processus",
+    "bash-recettes",
+    "bash-variables-guillemets"
+   ],
+   "keywords": [
+    "find",
+    "xargs",
+    "chercher fichier",
+    "find files",
+    "-exec",
+    "-print0",
+    "espaces dans les noms",
+    "spaces in filenames",
+    "récursif",
+    "recursive",
+    "mtime",
+    "parcourir",
+    "while read"
+   ]
+  },
+  {
+   "id": "bash-globbing",
+   "title": "Globbing : jokers *, ?, [ ], accolades et globstar",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Le shell développe lui-même les motifs `*`, `?` et `[...]` en noms de fichiers existants avant de lancer la commande ; les accolades génèrent des chaînes.",
+   "content": "Quand un mot non protégé contient `*`, `?` ou `[`, bash le remplace par la **liste triée des fichiers** qui correspondent, **avant** d'exécuter la commande. `rm *.o` reçoit donc `rm a.o b.o c.o` : c'est le shell, pas `rm`, qui comprend l'étoile.\n\n- `*` : n'importe quelle suite de caractères (même vide), sauf `/` ; ne correspond pas aux fichiers cachés (commençant par `.`).\n- `?` : exactement un caractère : `photo?.jpg`.\n- `[abc]`, `[a-z]`, `[0-9]` : un caractère de la liste ; `[!abc]` ou `[^abc]` : hors liste ; classes `[[:digit:]]`, `[[:upper:]]`.\n- `**` (avec `shopt -s globstar`) : n'importe quelle profondeur de dossiers : `**/*.c`.\n- Globs étendus (`shopt -s extglob`) : `!(*.c)` tout sauf les .c, `*.@(c|h)`, `+(motif)`, `?(motif)`. Le `shopt` doit être exécuté sur une ligne **antérieure** (et hors de la fonction qui les utilise), car bash analyse la syntaxe avant d'exécuter.\n\n**Accolades** (brace expansion) : ce n'est **pas** du globbing, elles génèrent des mots même si les fichiers n'existent pas :\n\n```\necho fichier{1,2,3}.txt     # fichier1.txt fichier2.txt fichier3.txt\nmkdir -p projet/{src,include,tests}\ncp config.ini{,.bak}        # cp config.ini config.ini.bak\necho {01..10}               # 01 02 ... 10 ;  {a..e}, {0..20..5}\n```\n\nPas d'espace dans les accolades, et pas de variable dans `{1..$n}` (utiliser `seq` ou une boucle `for ((i=1; i<=n; i++))`).\n\n**Aucun fichier ne correspond** : par défaut bash laisse le motif **tel quel**. `for f in *.c` exécute alors la boucle une fois avec `f='*.c'` ! Solutions :\n\n- `shopt -s nullglob` : un motif sans correspondance disparaît (boucle exécutée 0 fois). Attention : `ls *.x` devient `ls` tout court.\n- ou tester dans la boucle : `[[ -e \"$f\" ]] || continue`.\n- `shopt -s failglob` : erreur si aucune correspondance.\n- `shopt -s dotglob` : `*` inclut les fichiers cachés (jamais `.` ni `..`).\n- `shopt -s nocaseglob` : insensible à la casse.\n\n**Glob ≠ regex** : en glob, `*` veut dire « n'importe quoi » ; en regex, `*` veut dire « répéter le caractère précédent », et « n'importe quoi » s'écrit `.*`. Le glob sert aux **noms de fichiers** et au `case` / `[[ $x == motif ]]` ; les regex servent à `grep`, `sed`, `awk` et `[[ $x =~ regex ]]`. `*.c` en glob ≈ `^.*\\.c$` en regex.\n\n**Protéger un joker** : entre guillemets, il n'est pas développé. `find . -name '*.c'` passe l'étoile à `find` ; `echo \"$var\"` n'est pas développé, alors que `echo $var` l'est si `var` contient `*` (encore une raison de toujours mettre des guillemets).\n\n**Ne pas parser `ls`** : `for f in $(ls)` casse sur les espaces, les sauts de ligne et les jokers dans les noms, et `ls` peut modifier l'affichage des caractères spéciaux. La sortie de `ls` est faite pour les humains. À la place :\n\n```\nfor f in ./*; do [[ -f \"$f\" ]] && echo \"$f\"; done\nfichiers=(*.txt); echo \"${#fichiers[@]} fichiers\"\n```\n\nLe préfixe `./` protège aussi les noms commençant par `-`. Pour compter ou trier par date, préférer `find ... -printf` ou `stat`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Motifs de fichiers",
+     "columns": [
+      "Motif",
+      "Correspond à",
+      "Remarque"
+     ],
+     "rows": [
+      [
+       "*",
+       "toute suite de caractères",
+       "hors fichiers cachés, hors /"
+      ],
+      [
+       "?",
+       "un caractère",
+       "img?.png"
+      ],
+      [
+       "[abc] [a-z] [!0-9]",
+       "un caractère de / hors de la liste",
+       "classes [[:alpha:]]"
+      ],
+      [
+       "**/*.c",
+       "tous les .c récursivement",
+       "shopt -s globstar"
+      ],
+      [
+       "{a,b,c} {1..5}",
+       "génère des mots",
+       "pas une recherche de fichiers"
+      ],
+      [
+       "!(motif) @(a|b)",
+       "globs étendus",
+       "shopt -s extglob"
+      ],
+      [
+       "nullglob",
+       "motif vide si rien ne correspond",
+       "boucles sûres"
+      ],
+      [
+       "dotglob",
+       "* inclut les fichiers cachés",
+       ""
+      ],
+      [
+       "'*.c' ou \"*.c\"",
+       "pas de développement",
+       "pour find, grep..."
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Parcourir des fichiers sans ls, en sécurité",
+     "code": "#!/usr/bin/env bash\n# Liste les sources C/H du projet (récursivement) et sauvegarde les .txt\nset -euo pipefail\nshopt -s nullglob globstar\n\nsources=( **/*.c **/*.h )        # tableau : chaque nom reste intact\necho \"${#sources[@]} fichiers source :\"\nfor f in \"${sources[@]}\"; do\n    printf '  %s\\n' \"$f\"\ndone\n\nmkdir -p sauvegarde\nfor f in ./*.txt; do             # ./ protège des noms commençant par -\n    [[ -f \"$f\" ]] || continue\n    cp -- \"$f\" \"sauvegarde/${f#./}.bak\"\ndone\n\n# Accolades : arborescence de TP en une commande\nmkdir -p tp{1..3}/{src,tests}\nls -d tp*/\n",
+     "explanation": "Avec `nullglob`, s'il n'y a aucun .txt la boucle ne s'exécute pas. Stocker le résultat d'un glob dans un tableau puis itérer sur `\"${tab[@]}\"` préserve les espaces.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-find-xargs",
+    "bash-boucles",
+    "bash-tableaux",
+    "bash-if-case",
+    "bash-variables-guillemets",
+    "bash-grep",
+    "bash-tests-conditions"
+   ],
+   "keywords": [
+    "glob",
+    "globbing",
+    "joker",
+    "wildcard",
+    "étoile",
+    "*",
+    "accolades",
+    "brace expansion",
+    "globstar",
+    "nullglob",
+    "dotglob",
+    "extglob",
+    "parser ls",
+    "parsing ls"
+   ]
+  },
+  {
+   "id": "bash-getopts",
+   "title": "getopts : analyser les options d'un script (-h, -v, -o fichier)",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "`getopts` est la commande intégrée qui lit les options courtes d'un script une par une, avec leurs arguments, de façon standard et robuste.",
+   "content": "Un script « propre » accepte des options comme les commandes Unix : `./script.sh -v -o sortie.txt fichier1 fichier2`. Plutôt que d'analyser `$1`, `$2` à la main, on utilise la commande intégrée **getopts** (POSIX, disponible partout).\n\n```\nwhile getopts \":hvo:\" opt; do\n    case $opt in\n        h) usage; exit 0 ;;\n        v) verbeux=1 ;;\n        o) sortie=$OPTARG ;;\n        :) die \"l'option -$OPTARG attend un argument\" ;;\n        \\?) die \"option inconnue : -$OPTARG\" ;;\n    esac\ndone\nshift $((OPTIND - 1))\n```\n\n**La chaîne d'options** `\":hvo:\"` :\n\n- chaque lettre est une option acceptée ;\n- une lettre suivie de `:` (ici `o:`) **attend un argument**, placé dans `OPTARG` (`-o f.txt` ou `-of.txt`) ;\n- le `:` **initial** active le mode silencieux : getopts n'affiche pas ses propres messages, et on gère les erreurs soi-même. En cas d'option inconnue, `opt` vaut `?` et `OPTARG` contient la lettre fautive ; s'il manque un argument, `opt` vaut `:`.\n\n**À chaque appel**, getopts lit l'option suivante, la met dans la variable (`opt`) et renvoie 0 ; à la fin des options, il renvoie 1 et la boucle s'arrête. Les options groupées sont gérées : `-vh` = `-v -h`. La lecture s'arrête au premier argument qui n'est pas une option, ou à `--`.\n\n**OPTIND** est l'indice du prochain argument à traiter. Après la boucle, `shift $((OPTIND - 1))` retire les options déjà lues : il ne reste dans `$@` que les arguments ordinaires (les fichiers), comptés par `$#`.\n\n**Bonnes pratiques**\n\n- Initialiser les variables **avant** la boucle avec leurs valeurs par défaut (`verbeux=0`, `sortie=/dev/stdout`).\n- Écrire une fonction `usage` qui affiche la syntaxe sur stderr (ou stdout pour `-h`), et l'appeler en cas d'erreur avec un code retour **2** (convention pour « mauvaise utilisation »).\n- Vérifier ensuite les arguments restants (`(( $# >= 1 )) || usage`) et la validité des valeurs (nombre, fichier lisible…).\n- Dans `case`, écrire `\\?)` (ou `'?')`) : un `?` nu serait un joker correspondant à n'importe quel caractère.\n- Dans une **fonction** qui utilise getopts, déclarer `local OPTIND` (sinon un deuxième appel reprend où le premier s'était arrêté).\n\n**Limites** : getopts ne gère pas les options longues (`--verbose`) ni les options placées **après** les fichiers (`./s.sh f.txt -v` : `-v` est vu comme un fichier). Pour des options longues simples, on peut écrire une boucle `while (( $# )); do case $1 in --verbose) ...; shift;; esac; done`, ou utiliser la commande externe `getopt` (GNU, à ne pas confondre) qui réordonne les arguments. Pour un petit script de TP, getopts suffit largement.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "getopts en bref",
+     "columns": [
+      "Élément",
+      "Rôle"
+     ],
+     "rows": [
+      [
+       "getopts \"ab:c\" opt",
+       "options -a, -b ARG, -c ; lettre lue dans $opt"
+      ],
+      [
+       ": initial (\":ab:\")",
+       "mode silencieux, erreurs gérées par le script"
+      ],
+      [
+       "OPTARG",
+       "argument de l'option, ou lettre fautive en cas d'erreur"
+      ],
+      [
+       "OPTIND",
+       "indice du prochain argument à traiter"
+      ],
+      [
+       "opt = ?",
+       "option inconnue (case \\?)"
+      ],
+      [
+       "opt = :",
+       "argument manquant (mode silencieux)"
+      ],
+      [
+       "shift $((OPTIND-1))",
+       "ne garder que les arguments non-options"
+      ],
+      [
+       "--",
+       "fin explicite des options"
+      ],
+      [
+       "local OPTIND",
+       "indispensable si getopts est dans une fonction"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Script complet avec options, usage et arguments",
+     "code": "#!/usr/bin/env bash\n# Compte les lignes de fichiers avec options.\n# Usage : ./compte.sh [-h] [-v] [-n MIN] [-o SORTIE] fichier...\nset -euo pipefail\n\nprog=${0##*/}\n\nusage() {\n    cat <<EOF\nUsage : $prog [-h] [-v] [-n MIN] [-o SORTIE] fichier...\n  -h         affiche cette aide\n  -v         mode verbeux\n  -n MIN     n'afficher que les fichiers d'au moins MIN lignes (défaut 0)\n  -o SORTIE  écrire le résultat dans SORTIE (défaut : écran)\nEOF\n}\n\ndie() {\n    echo \"$prog : $*\" >&2\n    echo \"Essayez « $prog -h ».\" >&2\n    exit 2\n}\n\n# Valeurs par défaut\nverbeux=0\nmin=0\nsortie=\"\"\n\nwhile getopts \":hvn:o:\" opt; do\n    case $opt in\n        h) usage; exit 0 ;;\n        v) verbeux=1 ;;\n        n) min=$OPTARG ;;\n        o) sortie=$OPTARG ;;\n        :) die \"l'option -$OPTARG attend un argument\" ;;\n        \\?) die \"option inconnue : -$OPTARG\" ;;\n    esac\ndone\nshift $((OPTIND - 1))\n\n# Vérifications\n[[ $min =~ ^[0-9]+$ ]] || die \"MIN doit être un entier positif : $min\"\n(( $# >= 1 )) || die \"aucun fichier donné\"\n\n# Rediriger la sortie si -o est présent\nif [[ -n $sortie ]]; then\n    exec > \"$sortie\"\nfi\n\nfor f in \"$@\"; do\n    if [[ ! -r $f ]]; then\n        echo \"$prog : $f illisible, ignoré\" >&2\n        continue\n    fi\n    n=$(wc -l < \"$f\")\n    (( verbeux )) && echo \"lecture de $f\" >&2\n    if (( n >= min )); then\n        printf '%6d %s\\n' \"$n\" \"$f\"\n    fi\ndone\n",
+     "explanation": "Les messages de diagnostic vont sur stderr pour ne pas polluer le résultat redirigé par `-o`. Le code 2 signale une erreur d'utilisation, comme les commandes standard.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-parametres-script",
+    "bash-if-case",
+    "bash-fonctions",
+    "bash-printf-echo",
+    "bash-codes-retour",
+    "bash-boucles",
+    "environnement-argc-argv",
+    "getopt"
+   ],
+   "keywords": [
+    "getopts",
+    "getopt",
+    "options",
+    "arguments",
+    "OPTARG",
+    "OPTIND",
+    "shift",
+    "usage",
+    "ligne de commande",
+    "command line",
+    "parser les options",
+    "parse options",
+    "flags",
+    "-h aide"
+   ]
+  },
+  {
+   "id": "bash-trap-nettoyage",
+   "title": "trap, mktemp et nettoyage : scripts robustes",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "`trap` exécute une commande quand le script se termine ou reçoit un signal : on s'en sert pour supprimer les fichiers temporaires, libérer un verrou et signaler l'endroit d'une erreur.",
+   "content": "`trap 'commandes' SIGNAUX...` enregistre un **gestionnaire** : quand l'un des événements se produit, bash exécute les commandes (comme `signal()`/`sigaction()` en C, mais au niveau du shell).\n\n**Événements utiles**\n\n- `EXIT` (ou `0`) : à la **fin du script**, quelle qu'en soit la cause (fin normale, `exit`, arrêt par `set -e`). C'est le meilleur endroit pour le nettoyage.\n- `INT` : Ctrl+C (SIGINT) ; `TERM` : `kill` par défaut (SIGTERM) ; `HUP` : fermeture du terminal.\n- `ERR` : une commande échoue (code ≠ 0), dans les mêmes cas que `set -e`.\n- `KILL` (SIGKILL) et `STOP` ne peuvent **pas** être interceptés.\n\nAutres formes : `trap - INT` restaure le comportement par défaut ; `trap '' INT` ignore Ctrl+C ; `trap -p` liste les gestionnaires. Écrire le gestionnaire dans une **fonction** est plus lisible : `trap nettoyer EXIT`. Utiliser des **apostrophes** dans `trap '...'` pour que les variables soient développées au moment du signal, pas lors de l'appel à `trap`.\n\n**Fichiers temporaires** : ne jamais utiliser un nom fixe comme `/tmp/monfichier` (collision entre deux exécutions, faille de sécurité). `mktemp` crée un fichier au nom unique et affiche son chemin :\n\n```\ntmp=$(mktemp)                    # /tmp/tmp.Xa81Kq\ntmpdir=$(mktemp -d)              # répertoire temporaire\nlog=$(mktemp /tmp/compil.XXXXXX) # modèle : X remplacés\ntrap 'rm -rf -- \"$tmp\" \"$tmpdir\"' EXIT\n```\n\nPlacer le `trap` **juste après** la création, pour que tout chemin de sortie nettoie.\n\n**INT et TERM** : selon les versions, bash n'exécute pas toujours `EXIT` après un signal mortel. Le schéma sûr : `trap 'exit 130' INT` et `trap 'exit 143' TERM` (128 + numéro du signal), ce qui déclenche ensuite le trap `EXIT`.\n\n**Messages d'erreur avec numéro de ligne** : avec `set -E` (pour que les fonctions héritent du trap) :\n\n```\ntrap 'echo \"Erreur ligne $LINENO : $BASH_COMMAND (code $?)\" >&2' ERR\n```\n\n`$LINENO` donne la ligne, `$BASH_COMMAND` la commande en cours, `${FUNCNAME[*]}` la pile des fonctions.\n\n**Verrou : empêcher deux exécutions simultanées**\n\n- Avec `mkdir`, atomique (le test et la création se font en une seule opération) : `mkdir /tmp/monscript.lock 2>/dev/null || die \"déjà en cours\"`, puis `trap 'rmdir /tmp/monscript.lock' EXIT`.\n- Avec `flock` (util-linux), qui s'appuie sur les verrous du noyau et se libère tout seul à la mort du processus : `exec 9> /tmp/monscript.lock; flock -n 9 || die \"déjà en cours\"`.\n- Ne pas tester l'existence d'un fichier puis le créer en deux étapes (`[ -e lock ] || touch lock`) : un autre script peut passer entre les deux (condition de course).\n\n**Gestionnaire et code retour** : dans le trap `EXIT`, `$?` vaut le code de sortie du script ; le récupérer en première ligne (`local rc=$?`) si on veut l'afficher ou le conserver.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Événements pour trap",
+     "columns": [
+      "Nom",
+      "Quand",
+      "Usage typique"
+     ],
+     "rows": [
+      [
+       "EXIT",
+       "fin du script (toute cause)",
+       "supprimer les temporaires, libérer le verrou"
+      ],
+      [
+       "INT",
+       "Ctrl+C (signal 2)",
+       "trap 'exit 130' INT"
+      ],
+      [
+       "TERM",
+       "kill PID (signal 15)",
+       "trap 'exit 143' TERM"
+      ],
+      [
+       "HUP",
+       "terminal fermé (signal 1)",
+       "recharger la configuration (démons)"
+      ],
+      [
+       "ERR",
+       "commande en échec",
+       "afficher $LINENO et $BASH_COMMAND"
+      ],
+      [
+       "DEBUG",
+       "avant chaque commande",
+       "traçage fin"
+      ],
+      [
+       "KILL, STOP",
+       "non interceptables",
+       "—"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Squelette de script robuste : temporaires, verrou, erreurs localisées",
+     "code": "#!/usr/bin/env bash\n# Traite un fichier dans un répertoire temporaire, avec nettoyage garanti,\n# verrou anti-double exécution et message d'erreur indiquant la ligne.\nset -Eeuo pipefail\n\nverrou=\"/tmp/${0##*/}.$USER.lock\"\ntravail=$(mktemp -d)\n\nnettoyer() {\n    local rc=$?\n    rm -rf -- \"$travail\"\n    echo \"Fin (code $rc), temporaires supprimés\" >&2\n    exit \"$rc\"\n}\ntrap nettoyer EXIT\ntrap 'exit 130' INT\ntrap 'exit 143' TERM\ntrap 'echo \"Erreur ligne $LINENO : $BASH_COMMAND\" >&2' ERR\n\n# Verrou avec flock sur le descripteur 9 : libéré automatiquement à la fin\nexec 9> \"$verrou\"\nif ! flock -n 9; then\n    echo \"Une autre instance est déjà en cours\" >&2\n    exit 1\nfi\n\nentree=${1:?Usage : $0 fichier}\ncp -- \"$entree\" \"$travail/copie\"\nsort -u \"$travail/copie\" > \"$travail/trie\"\necho \"$(wc -l < \"$travail/trie\") lignes uniques\"\n\nsleep 2   # faites Ctrl+C ici : le nettoyage a quand même lieu\n",
+     "explanation": "`set -E` propage le trap ERR dans les fonctions. Quelle que soit la sortie (fin, erreur, Ctrl+C), `nettoyer` s'exécute et supprime le répertoire de travail.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-codes-retour",
+    "bash-jobs-processus",
+    "bash-debogage",
+    "bash-fonctions",
+    "bash-redirections",
+    "signaux-v7-posix",
+    "signaux-gestionnaires-sigaction",
+    "fichiers-temporaires-surs",
+    "verrous-fichiers"
+   ],
+   "keywords": [
+    "trap",
+    "signal",
+    "EXIT",
+    "SIGINT",
+    "Ctrl+C",
+    "mktemp",
+    "fichier temporaire",
+    "temporary file",
+    "nettoyage",
+    "cleanup",
+    "flock",
+    "verrou",
+    "lock",
+    "LINENO",
+    "ERR"
+   ]
+  },
+  {
+   "id": "bash-jobs-processus",
+   "title": "Processus et tâches : &, wait, $!, kill, timeout, sous-shells",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Bash peut lancer des commandes en arrière-plan, attendre leur fin, les arrêter ou limiter leur durée : de quoi paralléliser un script ou piloter un programme C.",
+   "content": "Chaque commande externe est un **processus** (créé par `fork` + `exec`). Par défaut le shell attend sa fin ; avec `&` il la lance **en arrière-plan** et continue tout de suite.\n\n**Variables spéciales**\n\n- `$$` : PID du script (du shell principal, même dans un sous-shell) ; `$BASHPID` : PID réel du sous-shell courant.\n- `$!` : PID de la **dernière** commande lancée en arrière-plan.\n- `$?` : code retour de la dernière commande au premier plan (ou de `wait`).\n- `$PPID` : PID du parent.\n\n**Attendre** : `wait` sans argument attend **tous** les fils ; `wait \"$pid\"` attend un processus précis et renvoie **son** code retour ; `wait -n` (bash ≥ 4.3) attend le premier qui se termine. C'est l'équivalent shell de `waitpid`.\n\n```\ngcc -c a.c & p1=$!\ngcc -c b.c & p2=$!\nwait \"$p1\" && wait \"$p2\" && gcc a.o b.o -o prog\n```\n\n**Contrôle des tâches (en interactif)** : `jobs` liste les tâches du terminal ; Ctrl+Z suspend la tâche au premier plan (SIGTSTP) ; `bg` la relance en arrière-plan ; `fg %1` ramène la tâche 1 au premier plan ; `kill %2` la termine. Ces commandes servent surtout au clavier ; dans un script on manipule des PID.\n\n**Envoyer un signal** : `kill PID` envoie SIGTERM (demande polie) ; `kill -INT`, `kill -HUP`, `kill -9 PID` (SIGKILL, impossible à intercepter : en dernier recours, le programme ne nettoie rien). `kill -0 PID` ne fait rien mais teste si le processus existe. `pkill -f motif` / `pgrep motif` agissent par nom.\n\n**Limiter la durée** : `timeout 5 ./prog` tue le programme au bout de 5 s (code retour **124** dans ce cas) ; `timeout -s KILL 10 ./prog` ; `timeout 2s`, `1m`. Indispensable pour tester un programme qui peut boucler à l'infini.\n\n**Détacher du terminal** : `nohup cmd > sortie.log 2>&1 &` ignore SIGHUP, la commande survit à la fermeture du terminal ; `disown` détache une tâche déjà lancée ; `setsid` crée une nouvelle session.\n\n**Sous-shells** : `( ... )` exécute un groupe de commandes dans une **copie** du shell : les `cd`, variables et `exit` à l'intérieur n'affectent pas le script. `{ ...; }` groupe sans sous-shell (attention : espaces et `;` final obligatoires).\n\n```\n(cd build && make)       # le répertoire courant du script ne change pas\n{ echo début; date; } > journal.txt\n```\n\nLes pipes, `$(...)` et `&` créent aussi des sous-shells.\n\n**Paralléliser N tâches à la fois** : lancer en arrière-plan dans une boucle, et dès que N tâches tournent, attendre qu'une se termine :\n\n```\nfor f in *.c; do\n    gcc -c \"$f\" &\n    (( $(jobs -rp | wc -l) >= 4 )) && wait -n\ndone\nwait\n```\n\nOu plus simplement `xargs -P 4` / `make -j4`. Attention : des tâches parallèles qui écrivent dans le même fichier mélangent leurs sorties ; donner un fichier par tâche.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Commandes de gestion des processus",
+     "columns": [
+      "Commande",
+      "Effet"
+     ],
+     "rows": [
+      [
+       "cmd &",
+       "lancer en arrière-plan ; PID dans $!"
+      ],
+      [
+       "wait / wait PID / wait -n",
+       "attendre tous / un / le premier fini"
+      ],
+      [
+       "jobs, fg %n, bg %n",
+       "lister, premier plan, arrière-plan (interactif)"
+      ],
+      [
+       "Ctrl+Z / Ctrl+C",
+       "suspendre (SIGTSTP) / interrompre (SIGINT)"
+      ],
+      [
+       "kill PID / kill -9 PID",
+       "SIGTERM / SIGKILL"
+      ],
+      [
+       "kill -0 PID",
+       "tester l'existence d'un processus"
+      ],
+      [
+       "pgrep, pkill",
+       "chercher / tuer par nom"
+      ],
+      [
+       "timeout 5 cmd",
+       "tuer après 5 s (code 124)"
+      ],
+      [
+       "nohup cmd &",
+       "survit à la fermeture du terminal"
+      ],
+      [
+       "( cmds )",
+       "sous-shell : cd et variables isolés"
+      ],
+      [
+       "{ cmds; }",
+       "groupe dans le shell courant"
+      ],
+      [
+       "$$, $BASHPID, $PPID",
+       "PID du script, du sous-shell, du parent"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Lancer des tests en parallèle avec délai maximal",
+     "code": "#!/usr/bin/env bash\n# Exécute ./prog sur chaque tests/*.in en parallèle (4 à la fois),\n# chacun limité à 3 secondes, puis fait le bilan.\nset -uo pipefail\nshopt -s nullglob\n\nmax=4\ndeclare -A pids=()       # PID -> nom du test\n\nfor entree in tests/*.in; do\n    nom=${entree##*/}\n    timeout 3 ./prog < \"$entree\" > \"tests/${nom%.in}.res\" 2>&1 &\n    pids[$!]=$nom\n    # Pas plus de $max tâches simultanées\n    while (( $(jobs -rp | wc -l) >= max )); do\n        wait -n || true\n    done\ndone\n\necheces=0\nfor pid in \"${!pids[@]}\"; do\n    if wait \"$pid\"; then\n        rc=0\n    else\n        rc=$?\n    fi\n    case $rc in\n        0)   echo \"OK      ${pids[$pid]}\" ;;\n        124) echo \"DÉLAI   ${pids[$pid]}\"; echeces=$((echeces + 1)) ;;\n        *)   echo \"CODE $rc ${pids[$pid]}\"; echeces=$((echeces + 1)) ;;\n    esac\ndone\necho \"Processus principal : $$ ; échecs : $echeces\"\n(( echeces == 0 ))\n",
+     "explanation": "`$!` mémorise chaque PID ; `wait PID` récupère le code retour individuel (124 = tué par `timeout`). `set -e` est volontairement absent car on veut traiter chaque échec. La boucle `while` avec `wait -n` limite le nombre de tâches simultanées.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-trap-nettoyage",
+    "bash-find-xargs",
+    "bash-codes-retour",
+    "bash-substitution-commande",
+    "bash-script-compiler-c",
+    "processus-fork",
+    "wait-zombies-orphelins",
+    "lancer-commandes",
+    "signaux-v7-posix",
+    "groupes-processus-sessions"
+   ],
+   "keywords": [
+    "processus",
+    "process",
+    "arrière-plan",
+    "background",
+    "&",
+    "wait",
+    "$!",
+    "$$",
+    "kill",
+    "timeout",
+    "nohup",
+    "jobs",
+    "fg bg",
+    "parallèle",
+    "sous-shell"
+   ]
+  },
+  {
+   "id": "bash-printf-echo",
+   "title": "printf et echo : affichage, couleurs, messages d'erreur",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Pour afficher dans un script, `printf` est plus fiable et plus puissant qu'`echo` ; on y ajoute couleurs ANSI, sortie sur stderr et fonctions `log`/`die` réutilisables.",
+   "content": "**echo** affiche ses arguments séparés par un espace, suivis d'un saut de ligne. Simple, mais son comportement varie : `-n` (pas de saut de ligne) et `-e` (interpréter `\\n`, `\\t`) existent dans bash mais pas dans tous les `sh`, et `echo \"$var\"` se comporte bizarrement si `var` vaut `-n` ou `-e`. Pour du texte fixe, `echo` convient ; dès qu'il y a du formatage, des variables arbitraires ou des séquences d'échappement, utiliser **printf**.\n\n**printf FORMAT [ARGUMENTS...]** fonctionne comme en C, sans parenthèses ni virgules :\n\n```\nprintf '%s a %d ans\\n' \"$nom\" \"$age\"\nprintf '%-10s|%5.2f\\n' \"pi\" 3.14159        # pi        | 3.14\nprintf '%05d\\n' 42                         # 00042\nprintf '%x %o %e\\n' 255 8 12345.678        # ff 10 1.234568e+04\n```\n\n- Pas de saut de ligne automatique : penser au `\\n`.\n- Le format est **réutilisé** tant qu'il reste des arguments : `printf '%s\\n' \"${tab[@]}\"` affiche un élément par ligne (très pratique).\n- `%s` (chaîne), `%d` (entier), `%f` (décimal, selon la locale : `LC_NUMERIC=C` pour le point), `%c`, `%x`, `%%` (un %), `%b` (chaîne avec `\\n` interprétés), `%q` (chaîne protégée pour le shell).\n- `printf -v var '%03d' 7` met le résultat dans `var` sans sous-shell.\n- `printf '%(%F %T)T\\n' -1` : date et heure actuelles sans appeler `date`.\n- Ne jamais mettre une variable dans le format (`printf \"$msg\"`) : un `%` dedans casse tout. Écrire `printf '%s\\n' \"$msg\"`.\n\n**Écrire sur stderr** : les messages d'erreur, d'avertissement et de progression vont sur la sortie d'erreur, pour ne pas polluer le résultat qu'on redirige ou passe dans un pipe : `echo \"erreur\" >&2`.\n\n**Couleurs** : les terminaux comprennent les séquences ANSI `ESC[...m`, écrites `\\e[` ou `\\033[` :\n\n```\nrouge=$'\\e[31m'; vert=$'\\e[32m'; gras=$'\\e[1m'; raz=$'\\e[0m'\nprintf '%sOK%s\\n' \"$vert\" \"$raz\"\n```\n\n`$'...'` interprète les échappements à l'affectation. Codes : 30 noir, 31 rouge, 32 vert, 33 jaune, 34 bleu, 35 magenta, 36 cyan, 37 blanc ; 1 gras, 4 souligné, 0 réinitialiser. **tput** fait la même chose de façon portable : `rouge=$(tput setaf 1)`, `gras=$(tput bold)`, `raz=$(tput sgr0)`, et `tput cols` donne la largeur du terminal.\n\nOn ne colore que si la sortie est un terminal : `[[ -t 1 ]]` (stdout) ou `[[ -t 2 ]]` (stderr) ; sinon les codes apparaîtraient en clair dans un fichier. Respecter aussi la variable `NO_COLOR` si elle est définie.\n\n**Fonctions log / die** : centraliser l'affichage rend le script homogène :\n\n```\nlog()  { printf '[%s] %s\\n' \"$(date +%T)\" \"$*\" >&2; }\ndie()  { printf 'Erreur : %s\\n' \"$*\" >&2; exit 1; }\n[[ -f config ]] || die \"config introuvable\"\n```\n\n`$*` réunit tous les arguments en une seule chaîne (séparés par des espaces), ce qui convient pour un message. **Lire** une saisie avec invite : `read -rp \"Nom : \" nom` (voir la notion sur la lecture).",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Formats printf et codes ANSI",
+     "columns": [
+      "Élément",
+      "Signification",
+      "Exemple"
+     ],
+     "rows": [
+      [
+       "%s / %-10s / %10s",
+       "chaîne / alignée à gauche / à droite",
+       "printf '%-10s|' ab"
+      ],
+      [
+       "%d / %5d / %05d",
+       "entier / largeur 5 / complété de 0",
+       "00042"
+      ],
+      [
+       "%.2f",
+       "2 décimales",
+       "3.14"
+      ],
+      [
+       "%x %o %e",
+       "hexa, octal, scientifique",
+       "ff 10 1.2e+04"
+      ],
+      [
+       "%b / %q",
+       "interpréter \\n / protéger pour le shell",
+       ""
+      ],
+      [
+       "\\n \\t \\\\ %%",
+       "saut de ligne, tabulation, \\, %",
+       ""
+      ],
+      [
+       "\\e[31m … \\e[37m",
+       "couleur de texte rouge … blanc",
+       "tput setaf 1"
+      ],
+      [
+       "\\e[1m / \\e[4m",
+       "gras / souligné",
+       "tput bold / tput smul"
+      ],
+      [
+       "\\e[0m",
+       "réinitialiser",
+       "tput sgr0"
+      ],
+      [
+       "[[ -t 1 ]]",
+       "stdout est-il un terminal ?",
+       "colorer seulement si vrai"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Bibliothèque d'affichage : log, warn, die en couleur",
+     "code": "#!/usr/bin/env bash\n# Fonctions d'affichage réutilisables, colorées seulement sur un terminal.\nset -euo pipefail\n\nif [[ -t 2 && -z ${NO_COLOR:-} ]]; then\n    C_ROUGE=$'\\e[31m'; C_VERT=$'\\e[32m'; C_JAUNE=$'\\e[33m'\n    C_GRAS=$'\\e[1m'; C_RAZ=$'\\e[0m'\nelse\n    C_ROUGE=\"\"; C_VERT=\"\"; C_JAUNE=\"\"; C_GRAS=\"\"; C_RAZ=\"\"\nfi\n\nlog()  { printf '%s[%(%T)T]%s %s\\n' \"$C_GRAS\" -1 \"$C_RAZ\" \"$*\" >&2; }\nok()   { printf '%s[ OK ]%s %s\\n' \"$C_VERT\" \"$C_RAZ\" \"$*\" >&2; }\nwarn() { printf '%s[WARN]%s %s\\n' \"$C_JAUNE\" \"$C_RAZ\" \"$*\" >&2; }\ndie()  { printf '%s[ERR ]%s %s\\n' \"$C_ROUGE\" \"$C_RAZ\" \"$*\" >&2; exit \"${2:-1}\"; }\n\nlog \"Démarrage\"\nfruits=(pomme \"fruit de la passion\" kiwi)\nprintf -- '- %s\\n' \"${fruits[@]}\"          # format réutilisé : un par ligne\n\nprintf '%-12s %8s\\n' \"Article\" \"Prix\"\nprintf '%-12s %8.2f\\n' \"Café\" 2.5 \"Croissant\" 1.2\n\nprintf -v ident 'etu%04d' 42\nok \"identifiant généré : $ident\"\ncommand -v gcc > /dev/null || warn \"gcc n'est pas installé\"\n[[ -d /etc ]] || die \"système étrange\"\n",
+     "explanation": "Tout le texte de diagnostic part sur stderr ; seul le tableau des prix est sur stdout. `printf -- '- %s\\n'` : le `--` empêche que le format commençant par `-` soit pris pour une option.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-redirections",
+    "bash-variables-guillemets",
+    "bash-lire-entree",
+    "bash-fonctions",
+    "bash-trap-nettoyage",
+    "printf",
+    "formats-printf-scanf"
+   ],
+   "keywords": [
+    "printf",
+    "echo",
+    "afficher",
+    "print",
+    "couleur",
+    "color",
+    "ANSI",
+    "tput",
+    "stderr",
+    ">&2",
+    "log",
+    "die",
+    "format",
+    "echo -e",
+    "echo -n"
+   ]
+  },
+  {
+   "id": "bash-debogage",
+   "title": "Déboguer un script bash : -n, -x, PS4, shellcheck",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Pour trouver une erreur dans un script : vérifier la syntaxe avec `bash -n`, tracer l'exécution avec `set -x`, et laisser shellcheck repérer les pièges classiques.",
+   "content": "**1. Vérifier la syntaxe sans exécuter** : `bash -n script.sh` signale les `if` sans `fi`, les guillemets non fermés, les `done` manquants… Aucune commande n'est lancée.\n\n**2. Tracer l'exécution** : `bash -x script.sh arg1` affiche chaque commande **après développement** (variables remplacées), précédée de `+`. On voit exactement ce que bash exécute, et donc les variables vides ou mal découpées. Pour ne tracer qu'une partie :\n\n```\nset -x      # active la trace\npartie_suspecte\nset +x      # désactive\n```\n\n`set -v` affiche les lignes telles qu'elles sont lues (avant développement). On peut aussi mettre `#!/usr/bin/env bash -x`… mais `env` n'accepte pas toujours d'option : préférer `set -x` dans le script.\n\n**3. Une trace plus parlante avec PS4** : la variable `PS4` est le préfixe des lignes de trace. En y mettant le fichier, la ligne et la fonction :\n\n```\nexport PS4='+ ${BASH_SOURCE##*/}:${LINENO}:${FUNCNAME[0]:-main}: '\n```\n\n(apostrophes obligatoires pour que tout soit évalué à chaque ligne). `BASH_XTRACEFD=3` avec `exec 3> trace.log` envoie la trace dans un fichier.\n\n**4. Mode strict** : `set -euo pipefail` en tête transforme beaucoup de bugs silencieux en arrêts immédiats : `-e` arrête sur une commande en échec, `-u` sur une variable non définie (fautes de frappe), `pipefail` fait échouer un pipeline si une étape échoue. Ajouter un `trap ... ERR` affichant `$LINENO` (voir la notion trap).\n\n**5. shellcheck** : analyseur statique (paquet `shellcheck`) : `shellcheck script.sh`. Il détecte les guillemets manquants (SC2086), `$( )` mal utilisés, `cd` sans vérification, variables jamais utilisées, syntaxe non portable… Chaque avertissement a un code `SCxxxx` documenté. C'est l'équivalent de `gcc -Wall` pour le shell : à lancer systématiquement. Désactiver ponctuellement : `# shellcheck disable=SC2086` au-dessus de la ligne.\n\n**6. Afficher des valeurs** : `declare -p var tab` montre le contenu exact (avec les guillemets), utile pour les tableaux ; `printf '[%s]\\n' \"$var\"` révèle espaces et lignes vides ; `cat -A fichier` montre les fins de ligne (`^M$` = fichier Windows) et tabulations (`^I`).\n\n**Erreurs fréquentes** : voir le tableau. Les plus courantes chez les débutants : espaces autour de `=` dans une affectation, crochets `[` sans espaces, variables sans guillemets, et scripts édités sous Windows (CRLF) qui donnent `$'\\r': command not found` ou `bad interpreter: /bin/bash^M`. Correction : `sed -i 's/\\r$//' script.sh` ou `dos2unix script.sh`.\n\n**Méthode** : lire le message d'erreur (il donne le numéro de ligne : `script.sh: ligne 12: ...`), réduire le problème (commenter des blocs), tracer avec `-x`, vérifier une hypothèse à la fois dans le terminal. Une commande qui marche dans le terminal mais pas dans le script : penser au répertoire courant (`cd \"$(dirname \"$0\")\"`), aux alias (non disponibles dans les scripts) et à `PATH`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Erreurs fréquentes en bash",
+     "columns": [
+      "Code fautif",
+      "Symptôme",
+      "Correction"
+     ],
+     "rows": [
+      [
+       "x = 5",
+       "x: command not found",
+       "x=5 (aucun espace autour de =)"
+      ],
+      [
+       "if [$a -eq 1]",
+       "[1: command not found",
+       "if [ \"$a\" -eq 1 ] (espaces dans les crochets)"
+      ],
+      [
+       "[ $nom = bob ]",
+       "unary operator expected si $nom vide",
+       "[ \"$nom\" = bob ] ou [[ $nom == bob ]]"
+      ],
+      [
+       "rm $f",
+       "fichier à espaces coupé en deux",
+       "rm -- \"$f\""
+      ],
+      [
+       "if [ $n > 5 ]",
+       "crée un fichier nommé 5",
+       "[ \"$n\" -gt 5 ] ou (( n > 5 ))"
+      ],
+      [
+       "$x=3 / echo $(x)",
+       "commande introuvable",
+       "x=3 / echo \"$x\" ou $(cmd)"
+      ],
+      [
+       "fichier CRLF",
+       "$'\\r': command not found, bad interpreter ^M",
+       "sed -i 's/\\r$//' script.sh"
+      ],
+      [
+       "for f in $(ls)",
+       "noms coupés aux espaces",
+       "for f in ./*"
+      ],
+      [
+       "cmd | while read ...; n=…",
+       "n vide après la boucle",
+       "while ...; done < <(cmd)"
+      ],
+      [
+       "cd dossier; rm *",
+       "rm dans le mauvais dossier si cd échoue",
+       "cd dossier || exit 1"
+      ],
+      [
+       "Permission denied",
+       "script non exécutable",
+       "chmod +x script.sh"
+      ],
+      [
+       "echo $((a/b)) avec b=0",
+       "division by 0",
+       "tester b avant"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Activer une trace détaillée à la demande",
+     "code": "#!/usr/bin/env bash\n# Lancer avec DEBUG=1 ./script.sh pour voir chaque commande avec fichier:ligne:fonction\nset -Eeuo pipefail\n\nif [[ ${DEBUG:-0} == 1 ]]; then\n    export PS4='+ ${BASH_SOURCE##*/}:${LINENO}:${FUNCNAME[0]:-main}: '\n    set -x\nfi\n\ntrap 'printf \"Erreur ligne %s : %s\\n\" \"$LINENO\" \"$BASH_COMMAND\" >&2' ERR\n\nmoyenne() {\n    local somme=0 n=0 x\n    for x in \"$@\"; do\n        somme=$((somme + x))\n        n=$((n + 1))\n    done\n    (( n > 0 )) || { echo \"aucune valeur\" >&2; return 1; }\n    echo $((somme / n))\n}\n\nvaleurs=(12 15 9)\ndeclare -p valeurs            # affiche le contenu exact du tableau\necho \"Moyenne : $(moyenne \"${valeurs[@]}\")\"\n\nset +x                        # fin de la zone tracée\necho \"terminé\"\n",
+     "explanation": "`DEBUG=1 ./script.sh` affiche par exemple `+ script.sh:14:moyenne: somme=12`. Le trap ERR indique la ligne fautive si une commande échoue.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-premier-script",
+    "bash-variables-guillemets",
+    "bash-tests-conditions",
+    "bash-trap-nettoyage",
+    "bash-codes-retour",
+    "bash-printf-echo",
+    "bash-globbing"
+   ],
+   "keywords": [
+    "débogage",
+    "debug",
+    "bash -x",
+    "set -x",
+    "bash -n",
+    "trace",
+    "PS4",
+    "shellcheck",
+    "erreur",
+    "error",
+    "CRLF",
+    "command not found",
+    "syntax error",
+    "set -euo pipefail"
+   ]
+  },
+  {
+   "id": "bash-script-compiler-c",
+   "title": "Script pour TP de C : compiler, tester, valgrind",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Un script bash qui compile tous les `.c` avec les avertissements, exécute le programme sur des fichiers de test, compare au résultat attendu avec `diff` et affiche OK/ÉCHEC en couleur.",
+   "content": "En TP de C, on répète sans cesse les mêmes gestes : compiler, lancer sur quelques entrées, comparer avec ce qui est attendu. Un script les automatise et évite d'oublier un cas.\n\n**Compiler** : toujours avec les avertissements, et considérer qu'un avertissement est un bug probable.\n\n```\ngcc -std=c17 -Wall -Wextra -g -o prog prog.c        # un seul fichier\ngcc -std=c17 -Wall -Wextra -g -o prog *.c -lm       # tous les .c du dossier\n```\n\n`-g` ajoute les informations de débogage (pour `gdb` et `valgrind`), `-Werror` transforme les avertissements en erreurs, `-fsanitize=address,undefined` détecte à l'exécution débordements et comportements indéfinis, `-lm` (à la fin) lie la bibliothèque mathématique. Le code retour de `gcc` est 0 si la compilation réussit : `if ! gcc ...; then echo \"échec\"; exit 1; fi`.\n\n**Organisation des tests** : un dossier `tests/` avec des paires `nom.in` (entrée envoyée sur stdin) et `nom.out` (sortie attendue). Pour chaque `.in` : lancer `./prog < tests/nom.in > obtenu`, puis `diff -u tests/nom.out obtenu`. `diff` renvoie 0 si les fichiers sont identiques, 1 s'ils diffèrent : il s'utilise directement dans un `if`. Options utiles : `-u` (format lisible avec `-`/`+`), `-q` (dire seulement si ça diffère), `-w` / `-b` (ignorer les espaces), `--strip-trailing-cr`. `cmp -s` compare octet par octet sans rien afficher.\n\n**Points d'attention**\n\n- Lancer le programme sous `timeout` : un programme qui boucle bloquerait tout le script (code 124 si délai dépassé).\n- Distinguer « mauvaise sortie » et « plantage » : un code retour > 128 signifie qu'un **signal** a tué le programme (139 = 128 + 11 = SIGSEGV, erreur de segmentation ; 134 = SIGABRT, souvent `assert` ou `free` invalide).\n- Capturer stderr à part (`2> erreurs.txt`) pour ne pas fausser la comparaison.\n- Le **code retour du script** doit refléter le bilan (0 si tout passe, 1 sinon) : on peut alors l'utiliser dans un `Makefile` ou avant un rendu (`./test.sh && git commit`).\n- Les fichiers `.out` doivent avoir les mêmes fins de ligne que la sortie du programme (attention aux fichiers créés sous Windows).\n\n**valgrind** détecte les fuites et accès mémoire invalides :\n\n```\nvalgrind --leak-check=full --error-exitcode=99 -q ./prog < tests/t1.in\n```\n\n`--error-exitcode=99` fait renvoyer 99 s'il trouve une erreur, ce qui permet de l'automatiser ; `-q` n'affiche que les problèmes ; `--track-origins=yes` dit d'où vient une valeur non initialisée. Programme compilé avec `-g` pour avoir les numéros de ligne. Ne pas combiner valgrind et `-fsanitize`.\n\n**Recompiler automatiquement** : une boucle de surveillance qui recompile et relance les tests à chaque enregistrement. Avec `inotifywait` (paquet inotify-tools) c'est instantané ; sinon on compare les dates de modification toutes les secondes (`stat -c %Y` ou `[[ f -nt prog ]]`, vrai si `f` est plus récent que `prog`). Pour des projets plus gros, un `Makefile` est l'outil adapté ; le script de test reste utile à côté.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Codes retour à reconnaître",
+     "columns": [
+      "Code",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "0",
+       "succès (programme, gcc, diff identiques)"
+      ],
+      [
+       "1",
+       "échec générique ; diff : fichiers différents"
+      ],
+      [
+       "2",
+       "diff/grep : erreur (fichier absent…)"
+      ],
+      [
+       "99",
+       "valgrind avec --error-exitcode=99 : erreur mémoire"
+      ],
+      [
+       "124",
+       "timeout : délai dépassé"
+      ],
+      [
+       "126 / 127",
+       "non exécutable / commande introuvable"
+      ],
+      [
+       "134",
+       "SIGABRT (abort, assert, double free)"
+      ],
+      [
+       "136",
+       "SIGFPE (division entière par zéro)"
+      ],
+      [
+       "139",
+       "SIGSEGV (erreur de segmentation)"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Compiler et passer tous les tests (tests/*.in → *.out)",
+     "code": "#!/usr/bin/env bash\n# Compile tous les .c du dossier courant puis compare la sortie du programme\n# avec les résultats attendus : tests/NOM.in -> tests/NOM.out\n# Usage : ./tester.sh [-v]   (-v : affiche le diff en cas d'échec)\nset -uo pipefail\nshopt -s nullglob\n\nprog=./prog\ndelai=5\nverbeux=0\n[[ ${1:-} == -v ]] && verbeux=1\n\nif [[ -t 1 ]]; then\n    VERT=$'\\e[32m'; ROUGE=$'\\e[31m'; JAUNE=$'\\e[33m'; RAZ=$'\\e[0m'\nelse\n    VERT=\"\"; ROUGE=\"\"; JAUNE=\"\"; RAZ=\"\"\nfi\n\nsources=( *.c )\n(( ${#sources[@]} > 0 )) || { echo \"Aucun fichier .c ici\" >&2; exit 2; }\n\necho \"Compilation de ${#sources[@]} fichier(s)...\"\nif ! gcc -std=c17 -Wall -Wextra -g -o \"$prog\" \"${sources[@]}\" -lm; then\n    echo \"${ROUGE}La compilation a échoué${RAZ}\" >&2\n    exit 2\nfi\n\nobtenu=$(mktemp)\ntrap 'rm -f -- \"$obtenu\"' EXIT\n\nok=0; ko=0\nfor entree in tests/*.in; do\n    nom=$(basename \"$entree\" .in)\n    attendu=\"tests/$nom.out\"\n    if [[ ! -f $attendu ]]; then\n        printf '%s[ ?? ]%s %s : pas de %s\\n' \"$JAUNE\" \"$RAZ\" \"$nom\" \"$attendu\"\n        continue\n    fi\n\n    timeout \"$delai\" \"$prog\" < \"$entree\" > \"$obtenu\" 2> /dev/null\n    rc=$?\n\n    if (( rc == 124 )); then\n        printf '%s[ÉCHEC]%s %s : délai de %ss dépassé\\n' \"$ROUGE\" \"$RAZ\" \"$nom\" \"$delai\"\n        ko=$((ko + 1))\n    elif (( rc > 128 )); then\n        printf '%s[ÉCHEC]%s %s : tué par le signal %d\\n' \"$ROUGE\" \"$RAZ\" \"$nom\" $((rc - 128))\n        ko=$((ko + 1))\n    elif diff -q \"$attendu\" \"$obtenu\" > /dev/null; then\n        printf '%s[ OK  ]%s %s\\n' \"$VERT\" \"$RAZ\" \"$nom\"\n        ok=$((ok + 1))\n    else\n        printf '%s[ÉCHEC]%s %s : sortie différente\\n' \"$ROUGE\" \"$RAZ\" \"$nom\"\n        (( verbeux )) && diff -u \"$attendu\" \"$obtenu\" | head -n 20\n        ko=$((ko + 1))\n    fi\ndone\n\necho \"Bilan : ${VERT}$ok réussi(s)${RAZ}, ${ROUGE}$ko échec(s)${RAZ}\"\n(( ko == 0 ))      # code retour du script : 0 si tout est passé\n",
+     "explanation": "Chaque test est isolé : délai dépassé, plantage (code > 128) ou sortie différente sont distingués. La dernière ligne fixe le code retour du script, utilisable dans un Makefile.",
+     "origin": "ajout"
+    },
+    {
+     "title": "valgrind sur chaque test et recompilation automatique",
+     "code": "#!/usr/bin/env bash\n# Mode 1 : ./surveille.sh valgrind  -> passe chaque test sous valgrind\n# Mode 2 : ./surveille.sh            -> recompile et reteste à chaque modification\nset -uo pipefail\nshopt -s nullglob\n\nprog=./prog\n\ncompiler() {\n    gcc -std=c17 -Wall -Wextra -g -o \"$prog\" ./*.c -lm\n}\n\nmemoire() {\n    command -v valgrind > /dev/null || { echo \"valgrind absent\" >&2; return 2; }\n    local entree erreurs=0\n    for entree in tests/*.in; do\n        if valgrind -q --leak-check=full --error-exitcode=99 \\\n                \"$prog\" < \"$entree\" > /dev/null 2> \"${entree%.in}.vg\"; then\n            echo \"mémoire OK : $entree\"\n            rm -f -- \"${entree%.in}.vg\"\n        else\n            echo \"PROBLÈME mémoire : $entree (détails dans ${entree%.in}.vg)\"\n            erreurs=$((erreurs + 1))\n        fi\n    done\n    return $(( erreurs > 0 ))\n}\n\n# Date de modification la plus récente parmi les sources (secondes)\nderniere_modif() {\n    stat -c %Y ./*.c ./*.h 2> /dev/null | sort -n | tail -n 1\n}\n\nif [[ ${1:-} == valgrind ]]; then\n    compiler && memoire\n    exit $?\nfi\n\necho \"Surveillance des sources (Ctrl+C pour arrêter)...\"\navant=\"\"\nwhile true; do\n    maintenant=$(derniere_modif)\n    if [[ $maintenant != \"$avant\" ]]; then\n        avant=$maintenant\n        clear\n        echo \"== $(date +%T) : recompilation ==\"\n        if compiler; then\n            ./tester.sh || true      # script de l'exemple précédent\n        fi\n    fi\n    sleep 1\ndone\n",
+     "explanation": "La boucle compare chaque seconde la date de modification la plus récente des sources et relance compilation + tests si elle change. `--error-exitcode=99` rend valgrind exploitable dans un `if`.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-jobs-processus",
+    "bash-codes-retour",
+    "bash-printf-echo",
+    "bash-trap-nettoyage",
+    "bash-globbing",
+    "bash-boucles",
+    "bash-getopts",
+    "preprocesseur-compilation",
+    "wait-zombies-orphelins"
+   ],
+   "keywords": [
+    "compiler",
+    "compile",
+    "gcc",
+    "tests",
+    "test automatique",
+    "diff",
+    "valgrind",
+    "Makefile",
+    "TP",
+    "OK ÉCHEC",
+    "segmentation fault",
+    "timeout",
+    "recompiler",
+    "watch",
+    "-Wall -Wextra"
+   ]
+  },
+  {
+   "id": "bash-recettes",
+   "title": "Recettes de script : renommage, sauvegarde, CSV, confirmation",
+   "category": "Bash",
+   "section": null,
+   "page": null,
+   "summary": "Recueil de petits schémas prêts à l'emploi : renommer en masse, sauvegarde datée, lecture d'un CSV, vérifier qu'une commande existe, demander confirmation, écrire un script idempotent.",
+   "content": "**Vérifier qu'une commande existe** : `command -v` (intégré, portable) affiche le chemin et renvoie 0 si la commande est trouvée. Ne pas utiliser `which` (externe, comportement variable).\n\n```\nfor c in gcc make valgrind; do\n    command -v \"$c\" > /dev/null || { echo \"$c manquant\" >&2; exit 1; }\ndone\n```\n\n**Renommer en masse** : une boucle sur un glob et les expansions de paramètres, sans aucun outil externe.\n\n- changer l'extension : `mv -- \"$f\" \"${f%.jpeg}.jpg\"` ;\n- remplacer les espaces : `mv -- \"$f\" \"${f// /_}\"` ;\n- minuscules : `mv -- \"$f\" \"${f,,}\"` ;\n- numéroter : `printf -v nouveau 'photo_%03d.jpg' \"$i\"`.\n\nToujours faire d'abord un **essai à blanc** (afficher les `mv` sans les exécuter), utiliser `mv -n` (ne pas écraser) ou tester `[[ -e $nouveau ]]`, et sauter les cas où l'ancien nom égale le nouveau.\n\n**Sauvegarde datée** : `date +%F` donne `2026-12-14`, `date +%F_%H%M%S` ajoute l'heure (pas de `:` dans les noms de fichiers, gênant sous Windows).\n\n```\ntar -czf \"sauvegarde_$(date +%F_%H%M).tar.gz\" -C \"$HOME\" projets\n```\n\n`-c` créer, `-z` gzip, `-f` fichier, `-C` se placer dans un dossier (chemins relatifs dans l'archive), `--exclude='*.o'`. Vérifier avec `tar -tzf archive` ; extraire avec `tar -xzf archive -C destination`. Supprimer les anciennes : `find dest -name 'sauvegarde_*.tar.gz' -mtime +30 -delete`.\n\n**Lire un CSV ligne par ligne** :\n\n```\nwhile IFS=, read -r nom prenom note; do\n    echo \"$prenom $nom : $note\"\ndone < <(tail -n +2 eleves.csv)\n```\n\n`IFS=,` découpe sur la virgule pour cette commande `read` seulement ; le dernier nom de variable reçoit le reste de la ligne. Si la dernière ligne n'a pas de saut de ligne final, ajouter `|| [[ -n $nom ]]` à la condition. Pour des calculs, préférer `awk`.\n\n**Demander confirmation** :\n\n```\nread -rp \"Supprimer ces fichiers ? [o/N] \" rep\n[[ $rep == [oOyY]* ]] || { echo \"Annulé\"; exit 0; }\n```\n\nPar convention la majuscule indique la réponse par défaut. Prévoir une option `-y` pour les exécutions automatiques, et ne pas demander si stdin n'est pas un terminal (`[[ -t 0 ]]`).\n\n**Script idempotent** : on peut le relancer sans dommage ; il n'agit que si nécessaire.\n\n- `mkdir -p dossier` (pas d'erreur s'il existe) ; `ln -sfn cible lien` ; `rm -f` ;\n- ajouter une ligne à un fichier seulement si elle n'y est pas : `grep -qxF \"$ligne\" f || echo \"$ligne\" >> f` ;\n- tester avant d'agir : `[[ -f config ]] || cp config.exemple config` ;\n- écrire dans un temporaire puis `mv` (remplacement atomique : jamais de fichier à moitié écrit).\n\n**Autres petits schémas** : aller dans le dossier du script : `cd \"$(dirname \"$0\")\" || exit` ; valeur par défaut : `${1:-defaut}` ; argument obligatoire : `${1:?message}` ; nombre de fichiers : `n=$(find . -maxdepth 1 -type f | wc -l)` ; taille d'un dossier : `du -sh dossier` ; attendre qu'un fichier apparaisse : `until [[ -e f ]]; do sleep 1; done` ; exécuter en tant que root seulement : `(( EUID == 0 )) || die \"lancer avec sudo\"`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Recettes en une ligne",
+     "columns": [
+      "Besoin",
+      "Commande"
+     ],
+     "rows": [
+      [
+       "commande disponible ?",
+       "command -v gcc >/dev/null"
+      ],
+      [
+       "changer d'extension",
+       "mv -- \"$f\" \"${f%.txt}.md\""
+      ],
+      [
+       "remplacer les espaces",
+       "mv -- \"$f\" \"${f// /_}\""
+      ],
+      [
+       "date pour un nom de fichier",
+       "date +%F_%H%M%S"
+      ],
+      [
+       "archive datée",
+       "tar -czf \"bk_$(date +%F).tar.gz\" dossier"
+      ],
+      [
+       "lister / extraire une archive",
+       "tar -tzf a.tar.gz / tar -xzf a.tar.gz"
+      ],
+      [
+       "lire un CSV",
+       "while IFS=, read -r a b c; do ...; done < f.csv"
+      ],
+      [
+       "confirmation",
+       "read -rp \"OK ? [o/N] \" r; [[ $r == [oO]* ]]"
+      ],
+      [
+       "ajouter une ligne une seule fois",
+       "grep -qxF \"$l\" f || echo \"$l\" >> f"
+      ],
+      [
+       "dossier du script",
+       "cd \"$(dirname \"$0\")\""
+      ],
+      [
+       "être root",
+       "(( EUID == 0 ))"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Renommage en masse avec essai à blanc",
+     "code": "#!/usr/bin/env bash\n# Renomme les fichiers d'une extension donnée : minuscules, espaces -> _,\n# numérotation. Par défaut n'affiche que ce qui serait fait.\n# Usage : ./renomme.sh [-f] [extension]   (-f : effectuer vraiment)\nset -euo pipefail\nshopt -s nullglob\n\neffectuer=0\nif [[ ${1:-} == -f ]]; then effectuer=1; shift; fi\next=${1:-jpg}\n\ni=1\nfor f in ./*.\"$ext\"; do\n    [[ -f $f ]] || continue\n    base=${f#./}\n    base=${base%.*}\n    base=${base,,}              # minuscules\n    base=${base// /_}           # espaces -> _\n    printf -v nouveau './%03d_%s.%s' \"$i\" \"$base\" \"$ext\"\n    i=$((i + 1))\n\n    [[ $f == \"$nouveau\" ]] && continue\n    if [[ -e $nouveau ]]; then\n        echo \"ignoré (existe déjà) : $nouveau\" >&2\n        continue\n    fi\n    if (( effectuer )); then\n        mv -n -- \"$f\" \"$nouveau\"\n        echo \"renommé : $f -> $nouveau\"\n    else\n        echo \"[essai] $f -> $nouveau\"\n    fi\ndone\n(( effectuer )) || echo \"Relancez avec -f pour appliquer.\"\n",
+     "explanation": "Le mode « essai à blanc » par défaut évite les catastrophes ; `mv -n` et le test `-e` garantissent qu'aucun fichier n'est écrasé.",
+     "origin": "ajout"
+    },
+    {
+     "title": "Sauvegarde datée avec rotation et confirmation",
+     "code": "#!/usr/bin/env bash\n# Archive un dossier dans ~/sauvegardes, garde les 7 dernières archives.\n# Usage : ./sauvegarde.sh dossier [-y]\nset -euo pipefail\n\nsource_dir=${1:?Usage : $0 dossier [-y]}\nauto=${2:-}\ndest=\"$HOME/sauvegardes\"\ngarder=7\n\ncommand -v tar > /dev/null || { echo \"tar est introuvable\" >&2; exit 1; }\n[[ -d $source_dir ]] || { echo \"Pas un dossier : $source_dir\" >&2; exit 1; }\n\nmkdir -p \"$dest\"                                   # idempotent\nnom=$(basename \"$(realpath \"$source_dir\")\")\narchive=\"$dest/${nom}_$(date +%F_%H%M%S).tar.gz\"\n\necho \"Taille à sauvegarder : $(du -sh \"$source_dir\" | cut -f1)\"\nif [[ $auto != -y && -t 0 ]]; then\n    read -rp \"Créer $archive ? [O/n] \" rep\n    [[ ${rep:-o} == [oOyY]* ]] || { echo \"Annulé\"; exit 0; }\nfi\n\ntmp=\"$archive.part\"\ntrap 'rm -f -- \"$tmp\"' EXIT\ntar -czf \"$tmp\" --exclude='*.o' --exclude='.git' \\\n    -C \"$(dirname \"$(realpath \"$source_dir\")\")\" \"$nom\"\nmv -- \"$tmp\" \"$archive\"                            # n'apparaît que complète\necho \"Créée : $archive\"\n\n# Rotation : supprimer les plus anciennes au-delà de $garder\nmapfile -t archives < <(ls -1t \"$dest/${nom}\"_*.tar.gz)\nfor vieille in \"${archives[@]:garder}\"; do\n    rm -f -- \"$vieille\"\n    echo \"Supprimée : $vieille\"\ndone\n",
+     "explanation": "L'archive est d'abord écrite sous un nom temporaire puis renommée, donc jamais visible à moitié. Ici `ls -1t` est acceptable car les noms sont générés par le script lui-même (sans espaces ni caractères spéciaux).",
+     "origin": "ajout"
+    },
+    {
+     "title": "Lire un CSV et produire un rapport",
+     "code": "#!/usr/bin/env bash\n# eleves.csv : nom,prenom,note (en-tête sur la 1re ligne)\nset -euo pipefail\n\ncsv=${1:-eleves.csv}\n[[ -r $csv ]] || { echo \"Illisible : $csv\" >&2; exit 1; }\n\ntotal=0; n=0; meilleur=\"\"; max=-1\nwhile IFS=, read -r nom prenom note || [[ -n ${nom:-} ]]; do\n    note=${note%$'\\r'}                       # tolérer les fins de ligne Windows\n    [[ $note =~ ^[0-9]+$ ]] || { echo \"note invalide pour $nom\" >&2; continue; }\n    printf '%-12s %-10s %3d\\n' \"$nom\" \"$prenom\" \"$note\"\n    total=$((total + note)); n=$((n + 1))\n    if (( note > max )); then max=$note; meilleur=\"$prenom $nom\"; fi\ndone < <(tail -n +2 \"$csv\")\n\n(( n > 0 )) || { echo \"Aucune donnée\" >&2; exit 1; }\necho \"Moyenne (entière) : $((total / n)) ; meilleur : $meilleur ($max)\"\n",
+     "explanation": "`IFS=, read -r` découpe chaque ligne ; `< <(tail -n +2 ...)` saute l'en-tête tout en gardant `total` et `n` dans le shell courant.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "bash-expansions-parametres",
+    "bash-lire-entree",
+    "bash-find-xargs",
+    "bash-awk",
+    "bash-globbing",
+    "bash-tests-conditions",
+    "bash-trap-nettoyage",
+    "bash-printf-echo",
+    "bash-getopts"
+   ],
+   "keywords": [
+    "recette",
+    "recipe",
+    "renommer",
+    "rename",
+    "sauvegarde",
+    "backup",
+    "tar",
+    "date",
+    "CSV",
+    "command -v",
+    "confirmation",
+    "confirm",
+    "idempotent",
+    "mv",
+    "astuces"
+   ]
+  }
+ ]
+}

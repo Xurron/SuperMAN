@@ -1,0 +1,1080 @@
+{
+ "notions": [
+  {
+   "id": "c-pointeurs",
+   "title": "Pointeurs : adresse &, déréférencement *, NULL",
+   "category": "C — pointeurs et données",
+   "section": null,
+   "page": null,
+   "summary": "Un pointeur est une variable qui contient l'adresse d'une autre variable ; on l'obtient avec & et on accède à la valeur pointée avec *.",
+   "content": "Toute variable occupe une zone de la mémoire qui possède une **adresse**. Un **pointeur** est une variable dont la valeur est une adresse. Son type indique ce qui se trouve à cette adresse : `int *p` pointe vers un `int`, `char *s` vers un `char`, `double *d` vers un `double`.\n\n```\nint x = 42;\nint *p = &x;   /* p contient l'adresse de x */\n*p = 7;        /* écrit 7 dans x */\nprintf(\"%d %p\\n\", x, (void *) p);\n```\n\n- `&x` : **adresse de** `x` (opérateur unaire « et commercial »).\n- `*p` : **déréférencement** : la variable pointée par `p` (lecture ou écriture).\n- Dans la déclaration `int *p`, l'étoile fait partie du type. Attention : `int *a, b;` déclare un pointeur `a` et un **entier** `b`. Écrire une déclaration par ligne évite le piège.\n- `printf(\"%p\", (void *) p)` affiche une adresse ; le cast en `void *` est exigé par la norme.\n\n**NULL** est la valeur « ne pointe sur rien ». On l'utilise pour initialiser un pointeur qu'on n'a pas encore, et comme valeur d'erreur (`malloc`, `fopen`, `strchr` renvoient `NULL` en cas d'échec). Déréférencer `NULL` provoque presque toujours un plantage (`Segmentation fault`). On teste avec `if (p == NULL)` ou `if (!p)`.\n\n**Pointeur non initialisé** : `int *p; *p = 3;` écrit à une adresse aléatoire : comportement indéfini, plantage ou corruption silencieuse. Règle : tout pointeur est initialisé à une adresse valide ou à `NULL` dès sa déclaration.\n\n**Le type compte** : `*p` lit `sizeof(int)` octets si `p` est un `int *`. Mélanger les types (`double *d = &x;` avec `x` entier) est une erreur que le compilateur signale (avertissement « incompatible pointer types ») : ne pas l'ignorer.\n\n**Passage par adresse** : en C, les arguments sont **copiés** (passage par valeur). Une fonction qui doit modifier une variable de l'appelant reçoit son **adresse** :\n\n```\nvoid incrementer(int *n) { (*n)++; }\nincrementer(&compteur);\n```\n\nLes parenthèses de `(*n)++` sont nécessaires : `*n++` incrémente le pointeur, pas la valeur. C'est aussi pour cela que `scanf(\"%d\", &x)` prend `&x` : il doit écrire dans `x`. Le même mécanisme sert à « renvoyer plusieurs résultats » : la valeur de retour indique le succès, les résultats passent par des pointeurs.\n\n**Pointeur vers const** : `const int *p` permet de lire `*p` mais pas de le modifier ; on l'utilise pour les paramètres « en lecture seule » (voir `const-qualificateur`).\n\nPièges fréquents :\n- Retourner l'adresse d'une variable locale (elle disparaît à la sortie de la fonction).\n- Oublier `&` dans `scanf` ou lors de l'appel d'une fonction qui attend un pointeur.\n- Confondre `p = q` (les deux pointent au même endroit) et `*p = *q` (copie de la valeur).\n- Comparer des chaînes avec `==` : cela compare les adresses, pas le contenu (utiliser `strcmp`).\n\nOutils : compiler avec `-Wall -Wextra -g` et tester avec `-fsanitize=address` ou `valgrind` pour repérer les accès invalides.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Opérateurs liés aux pointeurs",
+     "columns": [
+      "Écriture",
+      "Signification"
+     ],
+     "rows": [
+      [
+       "int *p;",
+       "déclare p, pointeur vers int (non initialisé !)"
+      ],
+      [
+       "p = &x;",
+       "p reçoit l'adresse de x"
+      ],
+      [
+       "*p",
+       "la valeur pointée (lecture/écriture)"
+      ],
+      [
+       "p = NULL;",
+       "p ne pointe sur rien"
+      ],
+      [
+       "(*p)++",
+       "incrémente la valeur pointée"
+      ],
+      [
+       "*p++",
+       "lit *p puis avance le pointeur"
+      ],
+      [
+       "p->champ",
+       "équivaut à (*p).champ pour une struct"
+      ],
+      [
+       "%p",
+       "format printf d'une adresse (cast en void *)"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Échanger deux variables (swap) et renvoyer deux résultats",
+     "code": "#include <stdio.h>\n\n/* Échange les valeurs pointées par a et b. */\nstatic void echanger(int *a, int *b)\n{\n    int tmp = *a;\n    *a = *b;\n    *b = tmp;\n}\n\n/* Calcule quotient et reste ; renvoie -1 si diviseur nul. */\nstatic int diviser(int a, int b, int *quotient, int *reste)\n{\n    if (b == 0)\n        return -1;\n    *quotient = a / b;\n    *reste = a % b;\n    return 0;\n}\n\nint main(void)\n{\n    int x = 3, y = 8;\n    int *p = &x;\n    int *rien = NULL;\n\n    printf(\"x = %d, adresse de x = %p, *p = %d\\n\", x, (void *) &x, *p);\n    echanger(&x, &y);\n    printf(\"après échange : x = %d, y = %d\\n\", x, y);\n\n    int q, r;\n    if (diviser(17, 5, &q, &r) == 0)\n        printf(\"17 = 5 * %d + %d\\n\", q, r);\n    if (diviser(1, 0, &q, &r) != 0)\n        fprintf(stderr, \"erreur : division par zéro\\n\");\n\n    if (rien == NULL)\n        printf(\"rien vaut NULL : on ne le déréférence pas\\n\");\n    return 0;\n}\n",
+     "explanation": "`echanger` reçoit les adresses de `x` et `y` et peut donc les modifier ; `diviser` renvoie un code d'erreur et ses deux résultats via des pointeurs.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-arithmetique-pointeurs",
+    "c-pointeurs-pointeurs",
+    "c-tableaux",
+    "const-qualificateur",
+    "allocation-dynamique",
+    "c-memoire-pile-tas",
+    "scanf",
+    "printf"
+   ],
+   "keywords": [
+    "pointeur",
+    "pointer",
+    "adresse",
+    "address",
+    "&",
+    "déréférencement",
+    "dereference",
+    "NULL",
+    "swap",
+    "échanger",
+    "passage par adresse",
+    "pass by reference",
+    "%p",
+    "segfault"
+   ]
+  },
+  {
+   "id": "c-arithmetique-pointeurs",
+   "title": "Arithmétique des pointeurs, p[i] et void *",
+   "category": "C — pointeurs et données",
+   "section": null,
+   "page": null,
+   "summary": "Ajouter un entier à un pointeur avance d'autant d'éléments du type pointé ; p[i] est exactement *(p + i).",
+   "content": "Quand un pointeur désigne un élément d'un tableau, on peut se déplacer dans ce tableau par **arithmétique de pointeurs**. L'unité n'est pas l'octet mais **l'élément** : si `p` est un `int *`, `p + 1` est l'adresse de l'`int` suivant, soit `sizeof(int)` octets plus loin.\n\n```\nint t[5] = {10, 20, 30, 40, 50};\nint *p = t;        /* &t[0] */\n*(p + 2)           /* 30 */\np[2]               /* 30 : même chose */\np++;               /* p pointe sur t[1] */\n```\n\n**Équivalence fondamentale** : `p[i]` est défini comme `*(p + i)`. C'est vrai pour un pointeur comme pour un tableau (le nom du tableau se convertit en pointeur sur son premier élément). De même `&t[i]` vaut `t + i`.\n\nOpérations permises :\n- `p + n`, `p - n`, `p++`, `p--`, `p += n` : déplacement de `n` éléments.\n- `q - p` : **différence** de deux pointeurs sur le même tableau ; résultat en nombre d'éléments, de type `ptrdiff_t` (`<stddef.h>`), affiché avec `%td`.\n- Comparaisons `<`, `<=`, `==`, `!=` entre pointeurs du même tableau ; utile pour une boucle `for (p = t; p < t + n; p++)`.\n- Interdit : additionner deux pointeurs, multiplier un pointeur.\n\n**Bornes** : on peut former l'adresse « un après la fin » (`t + n`) pour comparer, mais pas la déréférencer. Toute sortie du tableau (`t - 1`, `t + n + 1`) est un comportement indéfini, même sans accès.\n\n**Parcours idiomatique d'une chaîne** :\n\n```\nsize_t longueur(const char *s)\n{\n    const char *p = s;\n    while (*p != '\\0')\n        p++;\n    return (size_t) (p - s);\n}\n```\n\n**Priorités** : `*p++` lit `*p` puis avance `p` (le `++` postfixe s'applique au pointeur). `(*p)++` incrémente la valeur pointée. `*++p` avance puis lit. En cas de doute, mettre des parenthèses ou séparer en deux instructions.\n\n**void \\*** : pointeur générique, « adresse de quelque chose ». Tout pointeur d'objet se convertit implicitement en `void *` et inversement (pas besoin de cast pour `malloc` en C). On **ne peut pas** déréférencer un `void *` ni faire d'arithmétique dessus en C standard (GCC l'accepte en extension, comme sur des octets). Pour manipuler des octets, on convertit en `unsigned char *`. C'est le type de `memcpy`, `memset`, `qsort`, `malloc`.\n\n```\nvoid afficher_octets(const void *obj, size_t n)\n{\n    const unsigned char *o = obj;\n    for (size_t i = 0; i < n; i++)\n        printf(\"%02x \", o[i]);\n}\n```\n\n**Cast** : `(int *) q` convertit explicitement un pointeur. Convertir vers un type incompatible et déréférencer viole les règles d'aliasing (sauf vers `char`/`unsigned char`) : réserver les casts aux cas nécessaires (`void *` de callbacks, octets bruts).\n\nPièges :\n- `sizeof(p)` donne la taille du **pointeur** (8 octets en 64 bits), pas celle du tableau pointé.\n- Avancer un pointeur reçu de `malloc` puis appeler `free` dessus : il faut libérer l'adresse **d'origine**, garder une copie.\n- Différence de pointeurs de deux tableaux différents : indéfini.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Équivalences tableau / pointeur",
+     "columns": [
+      "Notation tableau",
+      "Notation pointeur",
+      "Sens"
+     ],
+     "rows": [
+      [
+       "t[i]",
+       "*(t + i)",
+       "élément d'indice i"
+      ],
+      [
+       "&t[i]",
+       "t + i",
+       "adresse de l'élément i"
+      ],
+      [
+       "&t[0]",
+       "t",
+       "adresse du premier élément"
+      ],
+      [
+       "t[n]",
+       "*(t + n)",
+       "hors tableau : interdit à lire"
+      ],
+      [
+       "&t[j] - &t[i]",
+       "(t + j) - (t + i)",
+       "j - i, type ptrdiff_t"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Parcours par pointeur, différence et vue en octets",
+     "code": "#include <stddef.h>\n#include <stdio.h>\n\n/* Renvoie un pointeur sur le premier élément égal à v, ou NULL. */\nstatic int *chercher(int *debut, int *fin, int v)\n{\n    for (int *p = debut; p < fin; p++)\n        if (*p == v)\n            return p;\n    return NULL;\n}\n\n/* Affiche les octets d'un objet quelconque (void * générique). */\nstatic void octets(const void *obj, size_t n)\n{\n    const unsigned char *o = obj;\n    for (size_t i = 0; i < n; i++)\n        printf(\"%02x \", o[i]);\n    putchar('\\n');\n}\n\nint main(void)\n{\n    int t[] = {4, 8, 15, 16, 23, 42};\n    size_t n = sizeof t / sizeof t[0];\n\n    for (int *p = t; p < t + n; p++)\n        printf(\"t[%td] = %d (adresse %p)\\n\", p - t, *p, (void *) p);\n\n    int *trouve = chercher(t, t + n, 16);\n    if (trouve != NULL)\n        printf(\"16 trouvé à l'indice %td\\n\", trouve - t);\n    else\n        printf(\"16 absent\\n\");\n\n    printf(\"t[2] = %d, *(t + 2) = %d\\n\", t[2], *(t + 2));\n\n    int x = 0x01020304;\n    printf(\"octets de x : \");\n    octets(&x, sizeof x);\n    return 0;\n}\n",
+     "explanation": "La différence `p - t` donne l'indice (type `ptrdiff_t`, format `%td`). L'affichage des octets révèle l'ordre des octets de la machine (little-endian sur x86).",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-pointeurs",
+    "c-tableaux",
+    "c-chaines-manipulation",
+    "memcpy",
+    "memset",
+    "pointeurs-de-fonction",
+    "adresses-ordre-octets"
+   ],
+   "keywords": [
+    "arithmétique des pointeurs",
+    "pointer arithmetic",
+    "p+1",
+    "ptrdiff_t",
+    "void *",
+    "pointeur générique",
+    "generic pointer",
+    "cast",
+    "%td",
+    "parcours",
+    "indice",
+    "offset"
+   ]
+  },
+  {
+   "id": "c-tableaux",
+   "title": "Tableaux : déclaration, taille, passage aux fonctions",
+   "category": "C — pointeurs et données",
+   "section": null,
+   "page": null,
+   "summary": "Un tableau C est une suite contiguë d'éléments de même type, indicés de 0 à n-1, sans contrôle de bornes et qui se convertit en pointeur quand on le passe à une fonction.",
+   "content": "Un **tableau** regroupe `n` éléments du même type placés côte à côte en mémoire.\n\n```\nint notes[5];                    /* 5 int, valeurs indéterminées si local */\nint t[5] = {1, 2, 3};            /* reste à 0 : {1,2,3,0,0} */\nint zeros[100] = {0};            /* tout à zéro */\nint u[] = {7, 8, 9};             /* taille déduite : 3 */\nint d[10] = {[0] = 1, [9] = 5};  /* désignateurs (C99) */\nchar nom[16] = \"Alice\";          /* chaîne + '\\0' + zéros */\n```\n\n**Indices** : de `0` à `n - 1`. `t[n]` est **hors du tableau**. Le C ne vérifie rien : lire ou écrire hors bornes est un comportement indéfini (valeur farfelue, variable voisine écrasée, plantage). C'est l'erreur la plus courante ; la boucle canonique est `for (size_t i = 0; i < n; i++)` (avec `<`, pas `<=`).\n\n**Taille** : `sizeof t` donne la taille totale en octets ; le **nombre d'éléments** est `sizeof t / sizeof t[0]`. On l'écrit souvent en macro :\n\n```\n#define NB_ELEMS(a) (sizeof(a) / sizeof((a)[0]))\n```\n\nCela ne fonctionne **que sur un vrai tableau** visible dans la portée, pas sur un pointeur.\n\n**Décroissance en pointeur** (array decay) : dans presque toutes les expressions, le nom du tableau devient un pointeur sur son premier élément. En particulier, un paramètre déclaré `int t[]` ou `int t[10]` est en réalité un `int *` : dans la fonction, `sizeof t` vaut 8 (taille d'un pointeur) et GCC le signale. Il faut donc **toujours transmettre la taille** :\n\n```\ndouble moyenne(const int *t, size_t n);\nmoyenne(notes, NB_ELEMS(notes));\n```\n\nLe `const` indique que la fonction ne modifie pas le tableau. Sans `const`, la fonction travaille directement sur le tableau de l'appelant (pas de copie).\n\n**Ce qu'on ne peut pas faire** :\n- Affecter un tableau à un autre : `a = b;` est refusé. Copier avec une boucle ou `memcpy(a, b, sizeof a)`.\n- Comparer avec `==` (compare les adresses). Utiliser une boucle ou `memcmp`.\n- Renvoyer un tableau local depuis une fonction (il disparaît) ; on remplit plutôt un tableau fourni par l'appelant, ou on alloue avec `malloc`.\n\n**Initialisation** : un tableau local non initialisé contient des valeurs indéterminées ; un tableau global ou `static` est mis à zéro. `= {0}` met tout à zéro. `memset(t, 0, sizeof t)` aussi (à réserver aux entiers/octets).\n\n**VLA** (tableau à longueur variable, C99, optionnel en C11) : `int v[n];` avec `n` connu à l'exécution. Pratique mais **dangereux** : alloué sur la pile, aucune détection d'échec si `n` est grand (plantage), pas d'initialiseur possible, `sizeof` calculé à l'exécution. Pour une taille venant de l'utilisateur ou potentiellement grande, préférer `malloc`. Option `-Wvla` pour les signaler.\n\nBonnes pratiques :\n- Taille en constante nommée (`#define N 10` ou `enum { N = 10 };`).\n- Indices de type `size_t` ; vérifier toute valeur d'indice venant de l'extérieur (`if (i < n)`).\n- Compiler avec `-fsanitize=address` pour attraper les débordements.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Déclarations de tableaux",
+     "columns": [
+      "Déclaration",
+      "Contenu"
+     ],
+     "rows": [
+      [
+       "int t[4];",
+       "local : indéterminé ; global/static : zéros"
+      ],
+      [
+       "int t[4] = {0};",
+       "{0, 0, 0, 0}"
+      ],
+      [
+       "int t[4] = {1, 2};",
+       "{1, 2, 0, 0}"
+      ],
+      [
+       "int t[] = {1, 2, 3};",
+       "taille 3 déduite"
+      ],
+      [
+       "int t[5] = {[2] = 9};",
+       "{0, 0, 9, 0, 0}"
+      ],
+      [
+       "char s[] = \"abc\";",
+       "4 octets : 'a' 'b' 'c' '\\0'"
+      ],
+      [
+       "int v[n];",
+       "VLA, taille à l'exécution, sur la pile"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Statistiques sur un tableau passé avec sa taille",
+     "code": "#include <stddef.h>\n#include <stdio.h>\n#include <string.h>\n\n#define NB_ELEMS(a) (sizeof(a) / sizeof((a)[0]))\n\n/* Affiche les éléments d'un tableau. */\nstatic void afficher(const int *t, size_t n)\n{\n    printf(\"[\");\n    for (size_t i = 0; i < n; i++)\n        printf(\"%s%d\", i ? \", \" : \"\", t[i]);\n    printf(\"]\\n\");\n}\n\n/* Renvoie l'indice du maximum (n doit être > 0). */\nstatic size_t indice_max(const int *t, size_t n)\n{\n    size_t im = 0;\n    for (size_t i = 1; i < n; i++)\n        if (t[i] > t[im])\n            im = i;\n    return im;\n}\n\n/* Inverse le tableau en place. */\nstatic void inverser(int *t, size_t n)\n{\n    for (size_t i = 0, j = n; i < j--; i++) {\n        int tmp = t[i];\n        t[i] = t[j];\n        t[j] = tmp;\n    }\n}\n\nint main(void)\n{\n    int notes[] = {12, 15, 9, 18, 11};\n    size_t n = NB_ELEMS(notes);\n    int copie[NB_ELEMS(notes)];\n\n    memcpy(copie, notes, sizeof notes);   /* a = b est interdit */\n    afficher(notes, n);\n\n    long somme = 0;\n    for (size_t i = 0; i < n; i++)\n        somme += notes[i];\n    printf(\"%zu notes, moyenne %.2f\\n\", n, (double) somme / (double) n);\n\n    size_t im = indice_max(notes, n);\n    printf(\"max = %d à l'indice %zu\\n\", notes[im], im);\n\n    inverser(notes, n);\n    afficher(notes, n);\n    printf(\"copie intacte : \");\n    afficher(copie, n);\n    return 0;\n}\n",
+     "explanation": "La taille est calculée une seule fois avec `sizeof` dans `main`, là où `notes` est un vrai tableau, puis transmise aux fonctions qui ne reçoivent qu'un pointeur.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-arithmetique-pointeurs",
+    "c-tableaux-2d",
+    "c-chaines-manipulation",
+    "c-malloc-free-pratique",
+    "memcpy",
+    "memset",
+    "chaines-c-debordements",
+    "c-memoire-pile-tas"
+   ],
+   "keywords": [
+    "tableau",
+    "array",
+    "indice",
+    "index",
+    "sizeof",
+    "taille",
+    "length",
+    "débordement",
+    "out of bounds",
+    "VLA",
+    "decay",
+    "initialisation",
+    "désignateur",
+    "designated initializer"
+   ]
+  },
+  {
+   "id": "c-tableaux-2d",
+   "title": "Tableaux à deux dimensions et matrices",
+   "category": "C — pointeurs et données",
+   "section": null,
+   "page": null,
+   "summary": "Un tableau 2D int m[L][C] est un tableau de L lignes de C entiers stockées ligne après ligne ; on le passe aux fonctions en précisant le nombre de colonnes, ou on alloue un bloc unique.",
+   "content": "**Déclaration** : `int m[3][4];` est un tableau de 3 lignes, chacune étant un tableau de 4 `int`. L'élément ligne `i`, colonne `j` est `m[i][j]`. En mémoire, les 12 entiers sont **contigus, ligne par ligne** (row-major) : `m[i][j]` est à la position `i * 4 + j`.\n\n```\nint m[2][3] = {\n    {1, 2, 3},\n    {4, 5, 6},\n};\nint z[10][10] = {0};\n```\n\nParcours : deux boucles imbriquées, la boucle sur les **colonnes à l'intérieur** pour suivre l'ordre mémoire (plus rapide grâce au cache).\n\n```\nfor (size_t i = 0; i < L; i++)\n    for (size_t j = 0; j < C; j++)\n        m[i][j] = 0;\n```\n\nTailles : `sizeof m / sizeof m[0]` = nombre de lignes, `sizeof m[0] / sizeof m[0][0]` = nombre de colonnes.\n\n**Passage à une fonction** : le tableau décroît en pointeur sur sa première **ligne**, de type `int (*)[C]`. Le nombre de colonnes doit donc être connu :\n\n```\nvoid afficher(int m[][4], size_t lignes);           /* C fixe */\nvoid afficher_vla(size_t l, size_t c, int m[l][c]); /* C99 : dimensions en paramètres */\n```\n\nLa seconde forme (paramètre VLA) est pratique : les dimensions doivent être déclarées **avant** le tableau dans la liste des paramètres. Elle n'alloue rien sur la pile, elle décrit seulement le type.\n\n**Tableau 2D ≠ tableau de pointeurs** :\n- `int m[3][4]` : un seul bloc de 12 `int`.\n- `int *lignes[3]` : 3 pointeurs, chacun vers un tableau séparé (lignes de longueurs éventuellement différentes, « tableau en escalier »). On l'écrit aussi `m[i][j]`, mais la mémoire n'est pas contiguë.\n- Un `int m[3][4]` ne se passe **pas** à une fonction attendant `int **` : les types sont incompatibles (le compilateur avertit, et le programme plante).\n\n**Allocation dynamique d'une matrice** quand les dimensions sont connues à l'exécution. La méthode la plus simple et la plus sûre : **un bloc unique** et un calcul d'indice.\n\n```\ndouble *a = malloc(lignes * colonnes * sizeof *a);\na[i * colonnes + j] = 1.0;\nfree(a);\n```\n\nVariante avec pointeur sur tableau (C99) : `double (*a)[colonnes] = malloc(lignes * sizeof *a);` puis `a[i][j]` et un seul `free(a)`.\n\nLa méthode « un `malloc` par ligne » (`double **`) fonctionne aussi mais demande `lignes + 1` allocations, autant de `free`, et une gestion d'erreur à mi-chemin ; à réserver aux lignes de longueurs différentes.\n\nPièges :\n- Inverser lignes et colonnes (`m[j][i]`) : débordement si la matrice n'est pas carrée.\n- `m[i, j]` n'est pas une erreur de syntaxe : l'opérateur virgule donne `m[j]`. Toujours `m[i][j]`.\n- Vérifier le dépassement de `lignes * colonnes` pour des tailles venant de l'utilisateur.\n- Les grandes matrices locales (`double m[1000][1000]`, 8 Mo) font exploser la pile : les allouer dynamiquement ou en `static`.",
+   "pdf_text": null,
+   "tables": [],
+   "examples": [
+    {
+     "title": "Matrices fixes et matrice allouée en un bloc",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\n#define L 2\n#define C 3\n\n/* Affiche une matrice dont les dimensions sont passées en paramètres (VLA). */\nstatic void afficher(size_t l, size_t c, const int m[l][c])\n{\n    for (size_t i = 0; i < l; i++) {\n        for (size_t j = 0; j < c; j++)\n            printf(\"%4d\", m[i][j]);\n        putchar('\\n');\n    }\n}\n\nint main(void)\n{\n    const int a[L][C] = {\n        {1, 2, 3},\n        {4, 5, 6},\n    };\n    int t[C][L];   /* transposée */\n\n    for (size_t i = 0; i < L; i++)\n        for (size_t j = 0; j < C; j++)\n            t[j][i] = a[i][j];\n\n    printf(\"A :\\n\");\n    afficher(L, C, a);\n    printf(\"transposée :\\n\");\n    afficher(C, L, (const int (*)[L]) t);\n\n    /* Matrice dynamique : un seul bloc, indice i * colonnes + j. */\n    size_t lignes = 4, colonnes = 5;\n    int *m = malloc(lignes * colonnes * sizeof *m);\n    if (m == NULL) {\n        perror(\"malloc\");\n        return EXIT_FAILURE;\n    }\n    for (size_t i = 0; i < lignes; i++)\n        for (size_t j = 0; j < colonnes; j++)\n            m[i * colonnes + j] = (int) ((i + 1) * (j + 1));\n\n    printf(\"table de multiplication %zux%zu :\\n\", lignes, colonnes);\n    afficher(lignes, colonnes, (const int (*)[colonnes]) m);\n    free(m);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "La fonction `afficher` accepte n'importe quelles dimensions grâce au paramètre VLA ; la matrice dynamique est un bloc unique, libéré par un seul `free`.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-tableaux",
+    "c-pointeurs-pointeurs",
+    "c-malloc-free-pratique",
+    "allocation-dynamique",
+    "malloc",
+    "free",
+    "c-arithmetique-pointeurs"
+   ],
+   "keywords": [
+    "tableau 2D",
+    "2D array",
+    "matrice",
+    "matrix",
+    "tableau multidimensionnel",
+    "multidimensional",
+    "ligne",
+    "colonne",
+    "row-major",
+    "transposée",
+    "malloc matrice",
+    "int **"
+   ]
+  },
+  {
+   "id": "c-chaines-manipulation",
+   "title": "Chaînes : copier, comparer, chercher, découper",
+   "category": "C — pointeurs et données",
+   "section": null,
+   "page": null,
+   "summary": "Manipuler les chaînes C avec string.h : longueur, copie sûre, concaténation, comparaison, recherche, découpage en mots, inversion et passage en majuscules.",
+   "content": "Une chaîne C est un tableau de `char` terminé par `'\\0'` (voir `chaines-c-debordements`). Deux façons de la déclarer, très différentes :\n\n```\nchar tab[] = \"bonjour\";      /* tableau modifiable de 8 octets (copie) */\nconst char *lit = \"bonjour\"; /* pointeur vers un littéral NON modifiable */\n```\n\nModifier un **littéral** (`char *p = \"abc\"; p[0] = 'X';`) est un comportement indéfini : en pratique un `Segmentation fault`, car les littéraux sont en mémoire en lecture seule. Déclarer les pointeurs vers littéraux `const char *`. Pour modifier, copier dans un tableau.\n\n**Longueur** : `strlen(s)` compte les caractères **avant** le `'\\0'`. Un tableau qui doit contenir une chaîne de `n` caractères a besoin de `n + 1` octets. `strlen` parcourt toute la chaîne : ne pas l'appeler à chaque tour de boucle sur une longue chaîne.\n\n**Copier sûrement** : `strcpy(dst, src)` ne vérifie pas la taille. Préférer :\n\n```\nint r = snprintf(dst, sizeof dst, \"%s\", src);\nif (r < 0 || (size_t) r >= sizeof dst) { /* tronqué */ }\n```\n\n`strncpy(dst, src, n)` ne met **pas** de `'\\0'` si `src` fait `n` caractères ou plus : ajouter `dst[n - 1] = '\\0';`. Pour concaténer : `snprintf(dst, cap, \"%s%s\", a, b)`, ou `strcat`/`strncat` après avoir vérifié la place restante. Pour une copie allouée : `strdup` (à libérer avec `free`).\n\n**Comparer** : jamais `==` (compare les adresses). `strcmp(a, b)` renvoie `0` si égales, un nombre négatif si `a` est avant `b` dans l'ordre des octets, positif sinon. Tester `strcmp(a, b) == 0`. `strncmp(a, b, n)` compare au plus `n` caractères (utile pour un préfixe). `strcasecmp` (`<strings.h>`, POSIX) ignore la casse.\n\n**Chercher** :\n- `strchr(s, c)` / `strrchr(s, c)` : première / dernière occurrence d'un caractère, ou `NULL`.\n- `strstr(s, motif)` : première occurrence d'une sous-chaîne, ou `NULL`.\n- La position s'obtient par différence : `p - s`.\n\n**Découper** avec `strtok(s, \" \\t\\n\")` : premier appel avec la chaîne, suivants avec `NULL`. `strtok` **modifie** la chaîne (remplace les séparateurs par `'\\0'`) : ne jamais l'utiliser sur un littéral. Il garde un état interne (non réentrant) ; `strtok_r` est la version sûre. Les séparateurs consécutifs sont fusionnés (pas de champ vide).\n\n**Retirer le saut de ligne** laissé par `fgets` : `s[strcspn(s, \"\\n\")] = '\\0';`.\n\n**Majuscules** : boucle avec `toupper((unsigned char) s[i])` (`<ctype.h>`). **Inverser** : échanger `s[i]` et `s[n - 1 - i]` jusqu'au milieu.\n\n**Conversion en nombre** : `strtol`, `strtod` (voir `conversions-numeriques`) plutôt que `atoi`, qui ne signale pas les erreurs.\n\nPièges :\n- `sizeof` d'un `char *` donne 8, pas la capacité : passer la taille aux fonctions.\n- Oublier la place du `'\\0'` : `char s[5] = \"hello\";` compile mais n'a pas de terminateur.\n- `strcpy` avec chevauchement (source et destination dans le même tableau) : utiliser `memmove`.\n- Les accents en UTF-8 occupent plusieurs octets : `strlen(\"é\")` vaut 2, `toupper` ne les traite pas.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Fonctions usuelles de <string.h>",
+     "columns": [
+      "Fonction",
+      "Rôle",
+      "Renvoie",
+      "Attention"
+     ],
+     "rows": [
+      [
+       "strlen(s)",
+       "longueur",
+       "size_t sans le \\0",
+       "s doit être terminée"
+      ],
+      [
+       "strcpy(d, s)",
+       "copie",
+       "d",
+       "aucun contrôle de taille"
+      ],
+      [
+       "strncpy(d, s, n)",
+       "copie ≤ n octets",
+       "d",
+       "pas de \\0 si s trop longue"
+      ],
+      [
+       "snprintf(d, n, \"%s\", s)",
+       "copie bornée",
+       "longueur voulue",
+       "≥ n : tronqué"
+      ],
+      [
+       "strcat(d, s)",
+       "ajoute s à d",
+       "d",
+       "place restante non vérifiée"
+      ],
+      [
+       "strncat(d, s, n)",
+       "ajoute ≤ n car. + \\0",
+       "d",
+       "n = place restante - 1"
+      ],
+      [
+       "strcmp(a, b)",
+       "comparaison",
+       "<0, 0, >0",
+       "0 = égales"
+      ],
+      [
+       "strncmp(a, b, n)",
+       "compare n car.",
+       "<0, 0, >0",
+       "préfixes"
+      ],
+      [
+       "strchr(s, c)",
+       "1re occurrence de c",
+       "pointeur ou NULL",
+       ""
+      ],
+      [
+       "strrchr(s, c)",
+       "dernière occurrence",
+       "pointeur ou NULL",
+       "extension de fichier"
+      ],
+      [
+       "strstr(s, m)",
+       "sous-chaîne m",
+       "pointeur ou NULL",
+       ""
+      ],
+      [
+       "strtok(s, sep)",
+       "découpage",
+       "jeton ou NULL",
+       "modifie s, non réentrant"
+      ],
+      [
+       "strcspn(s, rej)",
+       "longueur sans car. de rej",
+       "size_t",
+       "retirer le \\n de fgets"
+      ],
+      [
+       "strdup(s)",
+       "copie allouée",
+       "pointeur ou NULL",
+       "free obligatoire"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Boîte à outils : découper, inverser, majuscules",
+     "code": "#include <ctype.h>\n#include <stdio.h>\n#include <string.h>\n\n/* Inverse la chaîne s en place. */\nstatic void inverser(char *s)\n{\n    size_t n = strlen(s);\n    for (size_t i = 0; i < n / 2; i++) {\n        char c = s[i];\n        s[i] = s[n - 1 - i];\n        s[n - 1 - i] = c;\n    }\n}\n\n/* Met la chaîne en majuscules (ASCII). */\nstatic void majuscules(char *s)\n{\n    for (; *s != '\\0'; s++)\n        *s = (char) toupper((unsigned char) *s);\n}\n\nint main(void)\n{\n    char ligne[128];\n    const char *source = \"  le chat   mange la souris\\n\";\n\n    /* Copie sûre d'un littéral vers un tableau modifiable. */\n    int r = snprintf(ligne, sizeof ligne, \"%s\", source);\n    if (r < 0 || (size_t) r >= sizeof ligne) {\n        fprintf(stderr, \"ligne trop longue\\n\");\n        return 1;\n    }\n    ligne[strcspn(ligne, \"\\n\")] = '\\0';   /* retire le saut de ligne */\n\n    const char *p = strstr(ligne, \"mange\");\n    if (p != NULL)\n        printf(\"\\\"mange\\\" trouvé à la position %td\\n\", p - ligne);\n\n    /* Découpage en mots : strtok modifie ligne. */\n    int nb = 0;\n    for (char *mot = strtok(ligne, \" \\t\"); mot != NULL; mot = strtok(NULL, \" \\t\")) {\n        char copie[32];\n        snprintf(copie, sizeof copie, \"%s\", mot);\n        inverser(copie);\n        majuscules(copie);\n        printf(\"mot %d : %-8s inversé : %-8s %s\\n\", ++nb, mot, copie,\n               strcmp(mot, \"chat\") == 0 ? \"(c'est le chat)\" : \"\");\n    }\n    printf(\"%d mots\\n\", nb);\n    return 0;\n}\n",
+     "explanation": "La ligne est d'abord copiée dans un tableau car `strtok` modifie la chaîne ; chaque mot est copié avant d'être inversé pour ne pas abîmer l'original.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "chaines-c-debordements",
+    "c-ctype-caracteres",
+    "strlen",
+    "strcpy",
+    "strncpy",
+    "strcmp",
+    "strchr",
+    "snprintf",
+    "strdup",
+    "fgets"
+   ],
+   "keywords": [
+    "chaîne",
+    "string",
+    "strlen",
+    "strcpy",
+    "strcmp",
+    "strtok",
+    "strstr",
+    "concaténer",
+    "concatenate",
+    "comparer",
+    "découper",
+    "split",
+    "inverser",
+    "reverse",
+    "majuscules",
+    "uppercase"
+   ]
+  },
+  {
+   "id": "c-ctype-caracteres",
+   "title": "Caractères : char, ASCII et ctype.h",
+   "category": "C — pointeurs et données",
+   "section": null,
+   "page": null,
+   "summary": "En C un caractère est un petit entier (son code ASCII) ; ctype.h fournit les tests isdigit, isalpha, isspace… et les conversions toupper/tolower.",
+   "content": "Le type `char` est un **entier** sur un octet. `'A'` n'est qu'une autre écriture du nombre `65` (code ASCII). On peut donc comparer, additionner et utiliser des caractères dans un `switch` :\n\n```\nchar c = 'A';\nprintf(\"%c %d\\n\", c, c);   /* A 65 */\nc = c + 2;                 /* 'C' */\nif (c >= 'a' && c <= 'z') ...\n```\n\n**Codes ASCII utiles** : les chiffres `'0'`..`'9'` sont consécutifs (48 à 57), de même que `'A'`..`'Z'` (65 à 90) et `'a'`..`'z'` (97 à 122). L'écart entre une majuscule et sa minuscule est 32. Le caractère `'0'` (48) est différent de l'octet nul `'\\0'` (0).\n\n**Conversions chiffre ↔ valeur** :\n- `'7' - '0'` vaut `7` (valeur d'un chiffre).\n- `'0' + 7` vaut `'7'`.\n- Lettre → rang : `c - 'a'` (0 pour `'a'`), utile pour compter les lettres dans un tableau de 26 cases.\n\nExemple : convertir `\"482\"` en nombre à la main : `n = n * 10 + (c - '0')` pour chaque chiffre. En pratique, préférer `strtol`.\n\n**Fonctions de `<ctype.h>`** : elles renvoient un `int` **non nul** (pas forcément 1) si le test est vrai. Elles tiennent compte de la locale, mais par défaut (locale « C ») seuls les caractères ASCII sont reconnus.\n\n**Piège important** : les fonctions `isxxx` et `toupper` attendent une valeur représentable en `unsigned char` ou `EOF`. Sur la plupart des machines, `char` est **signé** : un octet accentué UTF-8 (≥ 128) devient négatif, ce qui donne un comportement indéfini. Toujours convertir : `isalpha((unsigned char) c)`. Ce problème ne se pose pas avec la valeur `int` renvoyée par `getchar`/`fgetc`, qui est déjà dans le bon intervalle (ou `EOF`).\n\n**Lecture caractère par caractère** : la variable doit être un `int`, pas un `char`, pour distinguer `EOF` (−1) d'un octet valide :\n\n```\nint c;\nwhile ((c = getchar()) != EOF) { ... }\n```\n\n**Compter les mots** : un mot commence quand on passe d'un espace (ou du début) à un caractère non-espace. On garde un drapeau `dans_mot`.\n\n**Échappements** : `'\\n'` (saut de ligne, 10), `'\\t'` (tabulation, 9), `'\\\\'` (antislash), `'\\''` (apostrophe), `'\\0'` (nul), `'\\r'` (retour chariot, 13, présent dans les fichiers Windows).\n\n**Accents et UTF-8** : `é` occupe 2 octets en UTF-8 ; `char c = 'é';` ne fait pas ce qu'on croit. Pour un TP, se limiter à l'ASCII ou traiter les octets ≥ 128 comme des lettres « autres ». Le support complet passe par `wchar_t` et `<wctype.h>` après `setlocale`.\n\nBonnes pratiques :\n- Utiliser `isdigit(c)` plutôt que `c >= '0' && c <= '9'` pour la lisibilité (les deux sont corrects pour les chiffres).\n- `toupper` renvoie le caractère inchangé s'il n'est pas une minuscule : pas besoin de tester avant.\n- Afficher un caractère avec `%c`, son code avec `%d` ou `%#x`.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Fonctions de <ctype.h>",
+     "columns": [
+      "Fonction",
+      "Vrai pour"
+     ],
+     "rows": [
+      [
+       "isdigit(c)",
+       "'0'..'9'"
+      ],
+      [
+       "isalpha(c)",
+       "lettre 'a'..'z', 'A'..'Z'"
+      ],
+      [
+       "isalnum(c)",
+       "lettre ou chiffre"
+      ],
+      [
+       "isspace(c)",
+       "' ', '\\t', '\\n', '\\r', '\\v', '\\f'"
+      ],
+      [
+       "isupper(c) / islower(c)",
+       "majuscule / minuscule"
+      ],
+      [
+       "ispunct(c)",
+       "ponctuation (! , . ; ? …)"
+      ],
+      [
+       "isxdigit(c)",
+       "chiffre hexadécimal 0-9 a-f A-F"
+      ],
+      [
+       "isprint(c)",
+       "imprimable (espace compris)"
+      ],
+      [
+       "iscntrl(c)",
+       "caractère de contrôle (0-31, 127)"
+      ],
+      [
+       "toupper(c) / tolower(c)",
+       "conversion de casse (sinon c inchangé)"
+      ]
+     ]
+    },
+    {
+     "title": "Repères ASCII",
+     "columns": [
+      "Caractère",
+      "Décimal",
+      "Hexa"
+     ],
+     "rows": [
+      [
+       "'\\0'",
+       "0",
+       "0x00"
+      ],
+      [
+       "'\\t'",
+       "9",
+       "0x09"
+      ],
+      [
+       "'\\n'",
+       "10",
+       "0x0a"
+      ],
+      [
+       "' '",
+       "32",
+       "0x20"
+      ],
+      [
+       "'0'",
+       "48",
+       "0x30"
+      ],
+      [
+       "'A'",
+       "65",
+       "0x41"
+      ],
+      [
+       "'a'",
+       "97",
+       "0x61"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Compter lettres, chiffres et mots sur l'entrée standard",
+     "code": "#include <ctype.h>\n#include <stdio.h>\n\nint main(void)\n{\n    long lettres = 0, chiffres = 0, espaces = 0, mots = 0, lignes = 0, somme = 0;\n    long freq[26] = {0};\n    int dans_mot = 0;\n    int c;   /* int, pour distinguer EOF */\n\n    printf(\"Tapez du texte (Ctrl-D pour finir) :\\n\");\n    while ((c = getchar()) != EOF) {\n        if (isalpha(c)) {\n            lettres++;\n            freq[tolower(c) - 'a']++;\n        } else if (isdigit(c)) {\n            chiffres++;\n            somme += c - '0';           /* valeur du chiffre */\n        }\n        if (c == '\\n')\n            lignes++;\n        if (isspace(c)) {\n            espaces++;\n            dans_mot = 0;\n        } else if (!dans_mot) {\n            dans_mot = 1;               /* début d'un nouveau mot */\n            mots++;\n        }\n    }\n\n    printf(\"%ld lignes, %ld mots, %ld lettres, %ld chiffres (somme %ld), %ld blancs\\n\",\n           lignes, mots, lettres, chiffres, somme, espaces);\n    for (int i = 0; i < 26; i++)\n        if (freq[i] > 0)\n            printf(\"%c : %ld\\n\", 'a' + i, freq[i]);\n    return 0;\n}\n",
+     "explanation": "`getchar` renvoie un `int` déjà compatible avec `<ctype.h>` ; `tolower(c) - 'a'` donne l'indice 0..25 de la lettre, `c - '0'` la valeur du chiffre.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-chaines-manipulation",
+    "isalpha",
+    "isdigit",
+    "isspace",
+    "isupper",
+    "fgetc",
+    "conversions-numeriques",
+    "strtol"
+   ],
+   "keywords": [
+    "caractère",
+    "character",
+    "char",
+    "ASCII",
+    "ctype",
+    "isdigit",
+    "isalpha",
+    "isspace",
+    "toupper",
+    "tolower",
+    "majuscule",
+    "chiffre",
+    "digit",
+    "EOF",
+    "compter mots"
+   ]
+  },
+  {
+   "id": "c-malloc-free-pratique",
+   "title": "malloc, calloc, realloc, free en pratique",
+   "category": "C — pointeurs et données",
+   "section": null,
+   "page": null,
+   "summary": "Allouer de la mémoire sur le tas avec malloc/calloc, l'agrandir avec realloc et la rendre avec free, en évitant fuites, double libération et accès après libération.",
+   "content": "Quand la taille d'une donnée n'est connue qu'à l'exécution, ou qu'une donnée doit survivre à la fonction qui la crée, on l'alloue sur le **tas** (`<stdlib.h>`, voir aussi `allocation-dynamique`).\n\n```\nint *t = malloc(n * sizeof *t);\nif (t == NULL) { perror(\"malloc\"); exit(EXIT_FAILURE); }\n...\nfree(t);\nt = NULL;\n```\n\n- `malloc(taille)` : bloc de `taille` octets, **non initialisé**. Renvoie `NULL` si échec.\n- `calloc(n, taille)` : `n` éléments **mis à zéro** ; vérifie le dépassement de `n * taille`.\n- `realloc(p, nouvelle_taille)` : agrandit ou réduit ; peut **déplacer** le bloc (le contenu est conservé). `realloc(NULL, n)` équivaut à `malloc(n)`.\n- `free(p)` : rend le bloc. `free(NULL)` ne fait rien.\n\n**Écrire la taille avec `sizeof *p`** : `p = malloc(n * sizeof *p);` reste juste si le type de `p` change. Pas de cast nécessaire en C (`void *` se convertit tout seul). Ne pas oublier le `+ 1` du `'\\0'` pour une chaîne : `malloc(strlen(s) + 1)`.\n\n**Toujours tester `NULL`**. Sous Linux l'échec est rare mais arrive (taille aberrante, limite `ulimit -v`). Une taille calculée à partir d'une entrée utilisateur doit être vérifiée.\n\n**realloc sûr** : ne jamais écrire `p = realloc(p, n);` : si `realloc` échoue, il renvoie `NULL`, l'ancien bloc reste alloué et on vient de perdre son adresse (fuite). Utiliser une variable temporaire :\n\n```\nint *tmp = realloc(t, nouvelle_cap * sizeof *tmp);\nif (tmp == NULL) { free(t); return -1; }\nt = tmp;\n```\n\n**Tableau dynamique qui double** : on garde `taille` (éléments utilisés) et `capacite` (éléments alloués). Quand `taille == capacite`, on double la capacité. Le coût total reste linéaire (amorti), contrairement à un `realloc` de +1 à chaque ajout.\n\n**Les trois erreurs classiques** :\n- **Fuite** (memory leak) : oublier `free`, ou écraser le seul pointeur vers un bloc. Chaque `malloc` doit avoir **un** `free` correspondant, sur tous les chemins (y compris d'erreur).\n- **Double free** : libérer deux fois le même bloc : corruption du tas, plantage (« free(): double free detected »).\n- **Use after free** : utiliser un bloc après `free` : lecture de données recyclées, bug aléatoire. Mettre le pointeur à `NULL` après `free` aide à le détecter.\n\nAutres pièges :\n- `free` sur une adresse non issue de `malloc` (tableau local, littéral, pointeur avancé) : plantage.\n- Débordement d'un bloc alloué (`t[n]`) : corrompt les structures internes du tas ; l'erreur apparaît souvent plus tard.\n- `sizeof p` sur un pointeur alloué donne 8, pas la taille du bloc : mémoriser la taille soi-même.\n\n**Qui libère ?** Définir clairement le propriétaire : une fonction qui renvoie un bloc alloué le documente (« à libérer avec `free` »). Pour une structure complexe, écrire une fonction `xxx_detruire` qui libère tout.\n\n**Vérifier** : `valgrind --leak-check=full ./prog` ou compiler avec `gcc -g -fsanitize=address` : fuites, double free et use after free sont signalés avec la ligne fautive.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Fonctions d'allocation",
+     "columns": [
+      "Appel",
+      "Effet",
+      "Contenu",
+      "Échec"
+     ],
+     "rows": [
+      [
+       "malloc(n * sizeof *p)",
+       "alloue",
+       "indéterminé",
+       "NULL"
+      ],
+      [
+       "calloc(n, sizeof *p)",
+       "alloue n éléments",
+       "zéros",
+       "NULL"
+      ],
+      [
+       "realloc(p, taille)",
+       "redimensionne, peut déplacer",
+       "conservé",
+       "NULL, p reste valide"
+      ],
+      [
+       "realloc(NULL, taille)",
+       "comme malloc",
+       "indéterminé",
+       "NULL"
+      ],
+      [
+       "free(p)",
+       "libère",
+       "-",
+       "free(NULL) sans effet"
+      ],
+      [
+       "strdup(s)",
+       "copie allouée d'une chaîne",
+       "copie de s",
+       "NULL"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Tableau dynamique qui double sa capacité",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct {\n    int *donnees;\n    size_t taille;     /* éléments utilisés */\n    size_t capacite;   /* éléments alloués */\n} Vecteur;\n\n/* Ajoute v à la fin ; renvoie 0 si succès, -1 si mémoire insuffisante. */\nstatic int vecteur_ajouter(Vecteur *vec, int v)\n{\n    if (vec->taille == vec->capacite) {\n        size_t nouv = vec->capacite ? vec->capacite * 2 : 4;\n        int *tmp = realloc(vec->donnees, nouv * sizeof *tmp);\n        if (tmp == NULL)\n            return -1;            /* vec->donnees reste valide */\n        vec->donnees = tmp;\n        vec->capacite = nouv;\n    }\n    vec->donnees[vec->taille++] = v;\n    return 0;\n}\n\nstatic void vecteur_liberer(Vecteur *vec)\n{\n    free(vec->donnees);\n    vec->donnees = NULL;\n    vec->taille = vec->capacite = 0;\n}\n\nint main(void)\n{\n    Vecteur v = {NULL, 0, 0};\n    int x;\n\n    printf(\"Entrez des entiers (Ctrl-D pour finir) :\\n\");\n    while (scanf(\"%d\", &x) == 1) {\n        if (vecteur_ajouter(&v, x) != 0) {\n            fprintf(stderr, \"mémoire insuffisante\\n\");\n            vecteur_liberer(&v);\n            return EXIT_FAILURE;\n        }\n    }\n\n    printf(\"%zu valeurs lues (capacité %zu) :\", v.taille, v.capacite);\n    for (size_t i = v.taille; i-- > 0;)\n        printf(\" %d\", v.donnees[i]);     /* ordre inverse */\n    putchar('\\n');\n\n    /* Copie à zéro avec calloc. */\n    long *cumul = calloc(v.taille + 1, sizeof *cumul);\n    if (cumul == NULL) {\n        perror(\"calloc\");\n        vecteur_liberer(&v);\n        return EXIT_FAILURE;\n    }\n    for (size_t i = 0; i < v.taille; i++)\n        cumul[i + 1] = cumul[i] + v.donnees[i];\n    printf(\"somme = %ld\\n\", cumul[v.taille]);\n\n    free(cumul);\n    vecteur_liberer(&v);\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "`realloc` passe par une variable temporaire pour ne pas perdre le bloc en cas d'échec ; la capacité double, ce qui limite le nombre de réallocations. Tous les chemins libèrent la mémoire.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "allocation-dynamique",
+    "malloc",
+    "calloc",
+    "realloc",
+    "free",
+    "strdup",
+    "c-memoire-pile-tas",
+    "c-listes-chainees",
+    "c-structures-pratique"
+   ],
+   "keywords": [
+    "malloc",
+    "calloc",
+    "realloc",
+    "free",
+    "allocation",
+    "tas",
+    "heap",
+    "fuite mémoire",
+    "memory leak",
+    "double free",
+    "use after free",
+    "tableau dynamique",
+    "dynamic array",
+    "capacité",
+    "valgrind"
+   ]
+  },
+  {
+   "id": "c-structures-pratique",
+   "title": "Structures en pratique : struct, typedef, . et ->",
+   "category": "C — pointeurs et données",
+   "section": null,
+   "page": null,
+   "summary": "Regrouper des données hétérogènes dans une struct, l'initialiser, y accéder avec . ou -> et la passer efficacement aux fonctions.",
+   "content": "Une **structure** regroupe plusieurs champs de types différents sous un même nom (voir aussi `structures-unions` pour l'alignement et le remplissage).\n\n```\nstruct point {\n    double x;\n    double y;\n};                       /* ne pas oublier le ; */\n\nstruct point a = {1.0, 2.0};\na.x = 3.5;\n```\n\n**typedef** donne un nom court au type :\n\n```\ntypedef struct {\n    char nom[32];\n    int age;\n} Personne;\n\nPersonne p = {\"Alice\", 30};\n```\n\nPour une structure qui se référence elle-même (liste chaînée), il faut un nom de struct : `typedef struct noeud { int v; struct noeud *suiv; } Noeud;`.\n\n**Initialisation désignée** (C99), la plus lisible et robuste à l'ajout de champs :\n\n```\nPersonne p = {.age = 30, .nom = \"Alice\"};\nPersonne vide = {0};          /* tous les champs à zéro */\n```\n\nLes champs non cités sont mis à zéro. Après déclaration, on peut affecter une **littérale composée** : `p = (Personne){.nom = \"Bob\", .age = 25};`.\n\n**Accès** :\n- `s.champ` sur une variable structure.\n- `ptr->champ` sur un pointeur vers structure ; c'est un raccourci de `(*ptr).champ`.\n\n**Structures imbriquées** : `struct rect { struct point coin; double l, h; };` puis `r.coin.x`. **Tableaux de structures** : `Personne equipe[10];` puis `equipe[i].age`. Le nombre d'éléments se calcule avec `sizeof equipe / sizeof equipe[0]`.\n\n**Copie** : l'affectation `b = a;` copie **tous** les champs, y compris les tableaux contenus (contrairement aux tableaux nus). Attention : si la structure contient un **pointeur**, seule l'adresse est copiée (copie superficielle) : les deux structures partagent alors la même zone, et il ne faut la libérer qu'une fois. On ne compare pas deux structures avec `==` : comparer champ par champ (`memcmp` est faux à cause des octets de remplissage).\n\n**Passage aux fonctions** :\n- Par valeur (`void f(Personne p)`) : copie complète, la fonction ne modifie pas l'original. Acceptable pour une petite structure.\n- Par pointeur (`void f(Personne *p)`) : pas de copie, la fonction peut modifier.\n- Par pointeur constant (`void afficher(const Personne *p)`) : pas de copie et lecture seule ; c'est la forme recommandée pour les structures moyennes ou grosses.\n\n**Retourner une structure** est permis et pratique pour de petits objets : `Point milieu(Point a, Point b)`. Pour une structure allouée dynamiquement, on renvoie un pointeur et on fournit une fonction de destruction.\n\n**Affichage** : pas de format `printf` pour une struct, écrire une fonction `afficher`.\n\nPièges :\n- Oublier le `;` après l'accolade fermante de la définition.\n- Utiliser `.` sur un pointeur ou `->` sur une variable : erreur de compilation explicite, lire le message.\n- Copier une chaîne dans un champ `char nom[32]` avec `=` : impossible hors initialisation ; utiliser `snprintf(p.nom, sizeof p.nom, \"%s\", src)`.\n- `sizeof(struct)` peut être supérieur à la somme des champs (alignement).",
+   "pdf_text": null,
+   "tables": [],
+   "examples": [
+    {
+     "title": "Fiche de personnes : tableau de structures et passage par pointeur",
+     "code": "#include <stdio.h>\n#include <string.h>\n\ntypedef struct {\n    int jour, mois, annee;\n} Date;\n\ntypedef struct {\n    char nom[32];\n    Date naissance;      /* structure imbriquée */\n    double note;\n} Etudiant;\n\n/* Lecture seule : pointeur constant, pas de copie. */\nstatic void afficher(const Etudiant *e)\n{\n    printf(\"%-10s né le %02d/%02d/%04d  note %5.2f\\n\", e->nom,\n           e->naissance.jour, e->naissance.mois, e->naissance.annee, e->note);\n}\n\n/* Modification : pointeur non constant. */\nstatic void bonus(Etudiant *e, double points)\n{\n    e->note += points;\n    if (e->note > 20.0)\n        e->note = 20.0;\n}\n\n/* Retourne une structure par valeur. */\nstatic Etudiant creer(const char *nom, Date d, double note)\n{\n    Etudiant e = {.naissance = d, .note = note};\n    snprintf(e.nom, sizeof e.nom, \"%s\", nom);\n    return e;\n}\n\nint main(void)\n{\n    Etudiant classe[] = {\n        {.nom = \"Alice\", .naissance = {12, 3, 2004}, .note = 14.5},\n        {.nom = \"Bruno\", .naissance = {.jour = 1, .mois = 9, .annee = 2003}, .note = 9.0},\n    };\n    size_t n = sizeof classe / sizeof classe[0];\n\n    Etudiant c = creer(\"Chloé\", (Date){25, 12, 2004}, 19.0);\n    Etudiant copie = c;             /* copie de tous les champs */\n    bonus(&c, 2.0);\n\n    for (size_t i = 0; i < n; i++) {\n        bonus(&classe[i], 1.0);\n        afficher(&classe[i]);\n    }\n    afficher(&c);\n    afficher(&copie);               /* inchangée */\n\n    if (strcmp(c.nom, copie.nom) == 0 && c.note != copie.note)\n        printf(\"même nom, notes différentes : la copie est indépendante\\n\");\n    return 0;\n}\n",
+     "explanation": "Les fonctions reçoivent un pointeur (`->`) ; `const` marque celles qui ne modifient rien. L'affectation `copie = c` duplique le tableau `nom` contenu dans la structure.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "structures-unions",
+    "c-enum-union",
+    "c-listes-chainees",
+    "c-malloc-free-pratique",
+    "c-pointeurs",
+    "const-qualificateur",
+    "memcpy"
+   ],
+   "keywords": [
+    "structure",
+    "struct",
+    "typedef",
+    "champ",
+    "field",
+    "->",
+    "flèche",
+    "point",
+    "initialisation désignée",
+    "designated initializer",
+    "tableau de structures",
+    "compound literal",
+    "enregistrement",
+    "record"
+   ]
+  },
+  {
+   "id": "c-enum-union",
+   "title": "enum et union étiquetée",
+   "category": "C — pointeurs et données",
+   "section": null,
+   "page": null,
+   "summary": "enum nomme un ensemble de constantes entières (états, types, commandes) ; une union superpose plusieurs champs et, accompagnée d'un enum, forme une union étiquetée.",
+   "content": "**Énumération** : `enum` définit des constantes entières nommées, bien plus lisibles que des nombres magiques.\n\n```\nenum couleur { ROUGE, VERT, BLEU };          /* 0, 1, 2 */\nenum code { OK = 0, ERR_FICHIER = 10, ERR_MEMOIRE };  /* 11 */\ntypedef enum { LUNDI = 1, MARDI, MERCREDI } Jour;\n```\n\n- Sans valeur explicite, la première vaut 0 et chacune vaut la précédente + 1.\n- Une variable `enum couleur c = VERT;` est en pratique un `int` : le C ne vérifie pas qu'elle contient une valeur de la liste.\n- Les noms sont globaux (même espace que les variables) : préfixer pour éviter les collisions (`COULEUR_ROUGE`).\n- Astuce : un dernier élément `NB_COULEURS` donne le nombre de valeurs, utile pour dimensionner un tableau.\n- `enum { TAILLE = 64 };` sert aussi à définir une constante entière utilisable comme taille de tableau.\n\n**switch sur un enum** : sans `default`, `gcc -Wall` (option `-Wswitch`) avertit si une valeur de l'enum n'est pas traitée. C'est une aide précieuse quand on ajoute une valeur : laisser le compilateur signaler les `switch` à compléter.\n\n**Convertir en chaîne** : un tableau de chaînes indexé par l'enum, avec des désignateurs pour rester aligné :\n\n```\nstatic const char *const NOMS[] = {\n    [ROUGE] = \"rouge\", [VERT] = \"vert\", [BLEU] = \"bleu\",\n};\n```\n\nVérifier la borne avant d'indexer (`c >= 0 && c < NB_COULEURS`), car une valeur hors liste est possible. Afficher un enum « brut » avec `%d`.\n\n**Union** : tous les champs partagent **la même zone mémoire** ; la taille de l'union est celle du plus grand champ. On ne peut utiliser utilement qu'un champ à la fois : celui qu'on a écrit en dernier.\n\n```\nunion valeur { int i; double d; char s[16]; };\nunion valeur v;\nv.d = 3.14;      /* v.i et v.s n'ont plus de sens */\n```\n\nL'union seule ne mémorise pas quel champ est valide. D'où l'**union étiquetée** (tagged union) : une structure contenant un `enum` (l'étiquette, le « type actif ») et l'union. C'est la façon C de représenter une valeur qui peut être de plusieurs types : jeton d'un analyseur, nœud d'arbre d'expression, message réseau, valeur d'une calculatrice.\n\n```\ntypedef struct {\n    enum { T_ENTIER, T_REEL, T_TEXTE } type;\n    union { long i; double d; const char *s; } u;\n} Valeur;\n```\n\nOn teste toujours l'étiquette (souvent avec un `switch`) avant de lire le champ correspondant. Une union **anonyme** (C11) permet d'écrire `v.i` au lieu de `v.u.i`.\n\nPièges :\n- Lire un autre champ que celui écrit : réinterprétation des octets (autorisée en C mais rarement voulue, dépend de la représentation machine).\n- Oublier de mettre à jour l'étiquette en changeant de champ.\n- Pour une union qui contient un pointeur alloué, libérer selon l'étiquette.\n- `sizeof(enum)` vaut en général 4 ; ne pas supposer plus.",
+   "pdf_text": null,
+   "tables": [],
+   "examples": [
+    {
+     "title": "Calculatrice de valeurs typées : enum, switch et union étiquetée",
+     "code": "#include <stdio.h>\n\ntypedef enum { FORME_CERCLE, FORME_RECTANGLE, FORME_TRIANGLE, NB_FORMES } TypeForme;\n\nstatic const char *const NOM_FORME[NB_FORMES] = {\n    [FORME_CERCLE] = \"cercle\",\n    [FORME_RECTANGLE] = \"rectangle\",\n    [FORME_TRIANGLE] = \"triangle\",\n};\n\n/* Union étiquetée : le champ type dit quel membre de l'union est valide. */\ntypedef struct {\n    TypeForme type;\n    union {\n        struct { double rayon; } cercle;\n        struct { double largeur, hauteur; } rect;\n        struct { double base, hauteur; } tri;\n    } u;\n} Forme;\n\nstatic const char *nom_forme(TypeForme t)\n{\n    return (t >= 0 && t < NB_FORMES) ? NOM_FORME[t] : \"inconnue\";\n}\n\nstatic double aire(const Forme *f)\n{\n    switch (f->type) {     /* pas de default : -Wswitch signale un oubli */\n    case FORME_CERCLE:\n        return 3.14159265358979 * f->u.cercle.rayon * f->u.cercle.rayon;\n    case FORME_RECTANGLE:\n        return f->u.rect.largeur * f->u.rect.hauteur;\n    case FORME_TRIANGLE:\n        return f->u.tri.base * f->u.tri.hauteur / 2.0;\n    case NB_FORMES:\n        break;\n    }\n    return -1.0;\n}\n\nint main(void)\n{\n    Forme formes[] = {\n        {.type = FORME_CERCLE, .u.cercle = {2.0}},\n        {.type = FORME_RECTANGLE, .u.rect = {3.0, 4.0}},\n        {.type = FORME_TRIANGLE, .u.tri = {6.0, 2.5}},\n    };\n\n    for (size_t i = 0; i < sizeof formes / sizeof formes[0]; i++)\n        printf(\"%-10s (code %d) : aire = %.2f\\n\", nom_forme(formes[i].type),\n               (int) formes[i].type, aire(&formes[i]));\n\n    printf(\"taille d'une Forme : %zu octets (union = plus grand membre)\\n\", sizeof(Forme));\n    return 0;\n}\n",
+     "explanation": "L'enum sert d'étiquette et d'indice dans le tableau de noms ; le `switch` sans `default` laisse le compilateur signaler une forme oubliée si l'on en ajoute une.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "structures-unions",
+    "c-structures-pratique",
+    "preprocesseur-compilation",
+    "c-piles-files",
+    "printf"
+   ],
+   "keywords": [
+    "enum",
+    "énumération",
+    "enumeration",
+    "constante",
+    "switch",
+    "union",
+    "tagged union",
+    "union étiquetée",
+    "variant",
+    "type somme",
+    "sum type",
+    "étiquette",
+    "tag",
+    "enum to string"
+   ]
+  },
+  {
+   "id": "c-listes-chainees",
+   "title": "Listes chaînées simples",
+   "category": "C — pointeurs et données",
+   "section": null,
+   "page": null,
+   "summary": "Une liste chaînée est une suite de nœuds alloués dynamiquement, chacun contenant une donnée et un pointeur vers le suivant ; on y insère et supprime sans décaler d'éléments.",
+   "content": "Une **liste simplement chaînée** est formée de **nœuds** alloués séparément. Chaque nœud contient une valeur et l'adresse du nœud suivant ; le dernier a `suivant == NULL`. La liste est représentée par un pointeur vers le premier nœud, la **tête** (`NULL` = liste vide).\n\n```\ntypedef struct noeud {\n    int valeur;\n    struct noeud *suivant;\n} Noeud;\n\nNoeud *tete = NULL;\n```\n\nLe `struct noeud` nommé est obligatoire : dans la définition, le `typedef` n'existe pas encore.\n\n**Avantages / inconvénients** par rapport à un tableau : insertion et suppression en tête en temps constant, pas de réallocation ; mais pas d'accès direct `t[i]` (parcours obligatoire), un `malloc` par élément et un pointeur en plus par nœud.\n\n**Parcours** :\n\n```\nfor (const Noeud *n = tete; n != NULL; n = n->suivant)\n    printf(\"%d \", n->valeur);\n```\n\n**Insertion en tête** : créer le nœud, le faire pointer sur l'ancienne tête, puis mettre à jour la tête. La fonction doit **modifier le pointeur de tête** de l'appelant : elle reçoit soit `Noeud **tete` (adresse de la tête), soit renvoie la nouvelle tête (`tete = inserer(tete, v);`).\n\n**Insertion en queue** : parcourir jusqu'au dernier nœud (coût proportionnel à la longueur), ou garder un pointeur `queue`. Avec un `Noeud **`, le code est uniforme, liste vide comprise :\n\n```\nNoeud **p = &tete;\nwhile (*p != NULL)\n    p = &(*p)->suivant;\n*p = nouveau;\n```\n\n**Suppression** d'une valeur : trouver le pointeur qui désigne le nœud (la tête ou le champ `suivant` du précédent), le rediriger vers le nœud d'après, puis `free` le nœud. La même technique du pointeur de pointeur évite le cas particulier de la tête.\n\n**Libération** : on ne peut pas faire `free(n)` puis `n = n->suivant` (use after free). Sauvegarder d'abord le suivant :\n\n```\nwhile (tete != NULL) {\n    Noeud *suiv = tete->suivant;\n    free(tete);\n    tete = suiv;\n}\n```\n\n**Inversion** : trois pointeurs `prec`, `cour`, `suiv` ; à chaque pas, `cour->suivant = prec`. Opération classique d'examen.\n\nVariantes : liste **doublement chaînée** (champ `precedent`, suppression en O(1) quand on a le nœud), liste **circulaire**, liste avec **sentinelle** (nœud factice en tête). Le modèle reste le même.\n\nPièges :\n- Oublier de tester le `malloc`.\n- Perdre la tête en la faisant avancer pendant un parcours : utiliser une variable de parcours.\n- Oublier de mettre à jour la tête après insertion/suppression en tête (fonction recevant `Noeud *` au lieu de `Noeud **`).\n- Ne pas libérer la liste à la fin : `valgrind` signale autant de fuites que de nœuds.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Coût des opérations",
+     "columns": [
+      "Opération",
+      "Liste simplement chaînée",
+      "Tableau dynamique"
+     ],
+     "rows": [
+      [
+       "accès au i-ème",
+       "O(n)",
+       "O(1)"
+      ],
+      [
+       "insertion en tête",
+       "O(1)",
+       "O(n) (décalage)"
+      ],
+      [
+       "insertion en queue",
+       "O(n), O(1) avec pointeur queue",
+       "O(1) amorti"
+      ],
+      [
+       "suppression d'un nœud connu",
+       "O(n) (trouver le précédent)",
+       "O(n)"
+      ],
+      [
+       "recherche",
+       "O(n)",
+       "O(n), O(log n) si trié"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Liste chaînée complète : insertion, suppression, inversion, libération",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct noeud {\n    int valeur;\n    struct noeud *suivant;\n} Noeud;\n\nstatic Noeud *creer_noeud(int v)\n{\n    Noeud *n = malloc(sizeof *n);\n    if (n == NULL) {\n        perror(\"malloc\");\n        exit(EXIT_FAILURE);\n    }\n    n->valeur = v;\n    n->suivant = NULL;\n    return n;\n}\n\n/* Insertion en tête : on modifie la tête, donc on reçoit son adresse. */\nstatic void inserer_tete(Noeud **tete, int v)\n{\n    Noeud *n = creer_noeud(v);\n    n->suivant = *tete;\n    *tete = n;\n}\n\n/* Insertion en queue, sans cas particulier pour la liste vide. */\nstatic void inserer_queue(Noeud **tete, int v)\n{\n    Noeud **p = tete;\n    while (*p != NULL)\n        p = &(*p)->suivant;\n    *p = creer_noeud(v);\n}\n\n/* Supprime la première occurrence de v ; renvoie 1 si trouvée. */\nstatic int supprimer(Noeud **tete, int v)\n{\n    for (Noeud **p = tete; *p != NULL; p = &(*p)->suivant) {\n        if ((*p)->valeur == v) {\n            Noeud *a_liberer = *p;\n            *p = a_liberer->suivant;\n            free(a_liberer);\n            return 1;\n        }\n    }\n    return 0;\n}\n\nstatic Noeud *inverser(Noeud *tete)\n{\n    Noeud *prec = NULL;\n    while (tete != NULL) {\n        Noeud *suiv = tete->suivant;\n        tete->suivant = prec;\n        prec = tete;\n        tete = suiv;\n    }\n    return prec;\n}\n\nstatic void afficher(const Noeud *tete)\n{\n    for (const Noeud *n = tete; n != NULL; n = n->suivant)\n        printf(\"%d -> \", n->valeur);\n    printf(\"NULL\\n\");\n}\n\nstatic void liberer(Noeud *tete)\n{\n    while (tete != NULL) {\n        Noeud *suiv = tete->suivant;   /* sauvegarder avant free */\n        free(tete);\n        tete = suiv;\n    }\n}\n\nint main(void)\n{\n    Noeud *liste = NULL;\n\n    for (int i = 1; i <= 3; i++)\n        inserer_tete(&liste, i);       /* 3 2 1 */\n    inserer_queue(&liste, 10);         /* 3 2 1 10 */\n    afficher(liste);\n\n    if (!supprimer(&liste, 2))\n        printf(\"2 absent\\n\");\n    supprimer(&liste, 3);              /* suppression de la tête */\n    afficher(liste);\n\n    liste = inverser(liste);\n    afficher(liste);\n\n    liberer(liste);\n    liste = NULL;\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Les fonctions qui peuvent changer la tête reçoivent `Noeud **` ; le parcours par pointeur de pointeur traite la tête comme n'importe quel champ `suivant`. La libération sauvegarde `suivant` avant chaque `free`.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-pointeurs-pointeurs",
+    "c-structures-pratique",
+    "c-malloc-free-pratique",
+    "c-piles-files",
+    "malloc",
+    "free",
+    "allocation-dynamique"
+   ],
+   "keywords": [
+    "liste chaînée",
+    "linked list",
+    "nœud",
+    "node",
+    "suivant",
+    "next",
+    "tête",
+    "head",
+    "insertion",
+    "suppression",
+    "parcours",
+    "inverser liste",
+    "structure de données",
+    "data structure"
+   ]
+  },
+  {
+   "id": "c-piles-files",
+   "title": "Piles et files : tableau, liste, tampon circulaire",
+   "category": "C — pointeurs et données",
+   "section": null,
+   "page": null,
+   "summary": "Une pile (LIFO) ajoute et retire au même bout ; une file (FIFO) ajoute à la fin et retire au début, typiquement avec un tampon circulaire.",
+   "content": "**Pile** (stack, LIFO : dernier entré, premier sorti) : on **empile** (push) et on **dépile** (pop) au sommet. Usages : annulation, parenthèses équilibrées, évaluation d'expressions postfixées, parcours en profondeur, simulation de récursivité.\n\nImplémentation par **tableau** : un tableau et un indice `sommet` = nombre d'éléments.\n\n```\npush : if (sommet == CAP) erreur; t[sommet++] = v;\npop  : if (sommet == 0)   erreur; v = t[--sommet];\n```\n\nImplémentation par **liste chaînée** : empiler = insérer en tête, dépiler = retirer la tête. Pas de capacité maximale, mais un `malloc` par élément. Avec un tableau dynamique (`realloc` qui double), on a le meilleur des deux.\n\n**File** (queue, FIFO : premier entré, premier sorti) : on **enfile** à la fin et on **défile** au début. Usages : tâches en attente, tampon entre producteur et consommateur, parcours en largeur, tampons d'entrée/sortie.\n\nUn tableau simple ne convient pas (il faudrait décaler tous les éléments à chaque retrait). On utilise un **tampon circulaire** (ring buffer) : deux indices `debut` (prochain à sortir) et `nb` (nombre d'éléments) ; les indices « reviennent » à 0 grâce au modulo.\n\n```\nenfiler : if (nb == CAP) pleine; t[(debut + nb) % CAP] = v; nb++;\ndefiler : if (nb == 0) vide; v = t[debut]; debut = (debut + 1) % CAP; nb--;\n```\n\nGarder un compteur `nb` évite l'ambiguïté classique « `debut == fin` : pleine ou vide ? » de la version à deux indices (sinon on sacrifie une case). Avec une capacité puissance de 2, `% CAP` peut s'écrire `& (CAP - 1)`.\n\nUne file par **liste chaînée** garde deux pointeurs, `tete` (sortie) et `queue` (entrée), pour que les deux opérations soient en O(1). Attention à remettre `queue = NULL` quand la file devient vide.\n\n**Interface propre** : regrouper les données dans une `struct`, écrire des fonctions `init`, `vide`, `pleine`, `push`/`pop` (ou `enfiler`/`defiler`) qui renvoient un code de succès (`0`/`-1` ou `bool`) et donnent la valeur par un pointeur. L'appelant ne touche jamais aux indices directement.\n\nPièges :\n- Dépiler une pile vide ou défiler une file vide sans test (lecture hors tableau).\n- Oublier le modulo : débordement après `CAP` insertions même si la file n'est jamais pleine.\n- `debut + nb` qui déborde : sans souci avec `size_t` et de petites capacités.\n- Pour une pile/file en liste, libérer les éléments restants à la fin.\n\nExemple d'algorithme : vérifier les parenthèses `([]{})` : on empile chaque ouvrante ; à une fermante, on dépile et on vérifie que c'est la bonne ; à la fin, la pile doit être vide.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Pile ou file",
+     "columns": [
+      "",
+      "Pile (LIFO)",
+      "File (FIFO)"
+     ],
+     "rows": [
+      [
+       "ajout",
+       "push au sommet",
+       "enfiler à la fin"
+      ],
+      [
+       "retrait",
+       "pop au sommet",
+       "défiler au début"
+      ],
+      [
+       "tableau",
+       "indice sommet",
+       "tampon circulaire (debut, nb, %)"
+      ],
+      [
+       "liste chaînée",
+       "insérer/retirer en tête",
+       "insérer en queue, retirer en tête"
+      ],
+      [
+       "usages",
+       "parenthèses, annulation, profondeur",
+       "attente, tampons, largeur"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Pile : vérifier des parenthèses ; file : tampon circulaire",
+     "code": "#include <stdbool.h>\n#include <stdio.h>\n\n#define CAP 64\n\n/* ----- Pile de caractères sur tableau ----- */\ntypedef struct {\n    char t[CAP];\n    size_t sommet;\n} Pile;\n\nstatic bool empiler(Pile *p, char c)\n{\n    if (p->sommet == CAP)\n        return false;              /* pile pleine */\n    p->t[p->sommet++] = c;\n    return true;\n}\n\nstatic bool depiler(Pile *p, char *c)\n{\n    if (p->sommet == 0)\n        return false;              /* pile vide */\n    *c = p->t[--p->sommet];\n    return true;\n}\n\nstatic bool equilibre(const char *s)\n{\n    Pile p = {.sommet = 0};\n    char o;\n    for (; *s != '\\0'; s++) {\n        switch (*s) {\n        case '(': case '[': case '{':\n            if (!empiler(&p, *s))\n                return false;\n            break;\n        case ')': case ']': case '}':\n            if (!depiler(&p, &o))\n                return false;\n            if ((*s == ')' && o != '(') || (*s == ']' && o != '[') || (*s == '}' && o != '{'))\n                return false;\n            break;\n        default:\n            break;\n        }\n    }\n    return p.sommet == 0;\n}\n\n/* ----- File d'entiers : tampon circulaire ----- */\n#define FCAP 4\ntypedef struct {\n    int t[FCAP];\n    size_t debut;   /* indice du prochain à sortir */\n    size_t nb;      /* nombre d'éléments */\n} File;\n\nstatic bool enfiler(File *f, int v)\n{\n    if (f->nb == FCAP)\n        return false;\n    f->t[(f->debut + f->nb) % FCAP] = v;\n    f->nb++;\n    return true;\n}\n\nstatic bool defiler(File *f, int *v)\n{\n    if (f->nb == 0)\n        return false;\n    *v = f->t[f->debut];\n    f->debut = (f->debut + 1) % FCAP;\n    f->nb--;\n    return true;\n}\n\nint main(void)\n{\n    const char *tests[] = {\"(a[b]{c})\", \"(]\", \"((x)\", \"{[()()]}\"};\n    for (size_t i = 0; i < sizeof tests / sizeof tests[0]; i++)\n        printf(\"%-10s : %s\\n\", tests[i], equilibre(tests[i]) ? \"équilibré\" : \"NON équilibré\");\n\n    File f = {.debut = 0, .nb = 0};\n    int v;\n    for (int i = 1; i <= 5; i++)\n        if (!enfiler(&f, i * 10))\n            printf(\"file pleine, %d refusé\\n\", i * 10);\n    defiler(&f, &v);\n    printf(\"défilé : %d\\n\", v);\n    enfiler(&f, 60);               /* réutilise la case libérée (circulaire) */\n    while (defiler(&f, &v))\n        printf(\"défilé : %d\\n\", v);\n    return 0;\n}\n",
+     "explanation": "La pile vérifie l'appariement des parenthèses ; la file circulaire de 4 cases refuse le 5e élément puis réutilise la case libérée grâce au modulo.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-listes-chainees",
+    "c-malloc-free-pratique",
+    "c-structures-pratique",
+    "c-tableaux",
+    "c-enum-union"
+   ],
+   "keywords": [
+    "pile",
+    "stack",
+    "LIFO",
+    "push",
+    "pop",
+    "file",
+    "queue",
+    "FIFO",
+    "tampon circulaire",
+    "ring buffer",
+    "circular buffer",
+    "enfiler",
+    "défiler",
+    "parenthèses",
+    "structure de données"
+   ]
+  },
+  {
+   "id": "c-pointeurs-pointeurs",
+   "title": "Pointeurs de pointeurs, argv et tableaux de chaînes",
+   "category": "C — pointeurs et données",
+   "section": null,
+   "page": null,
+   "summary": "Un int ** contient l'adresse d'un pointeur : il sert à modifier un pointeur depuis une fonction et à manipuler des tableaux de chaînes comme char **argv.",
+   "content": "Un **pointeur de pointeur** (`int **pp`) contient l'adresse d'une variable qui est elle-même un pointeur.\n\n```\nint x = 5;\nint *p = &x;\nint **pp = &p;\n**pp = 6;      /* modifie x */\n*pp = NULL;    /* modifie p */\n```\n\n**Modifier un pointeur dans une fonction** : comme pour un `int`, une fonction reçoit une **copie** de ses arguments. Pour qu'elle change le pointeur de l'appelant (lui faire pointer vers un bloc alloué, le remettre à `NULL`, changer la tête d'une liste), il faut lui passer **l'adresse du pointeur** :\n\n```\nint allouer(int **res, size_t n)\n{\n    *res = malloc(n * sizeof **res);\n    return *res ? 0 : -1;\n}\nint *t;\nif (allouer(&t, 10) != 0) ...\n```\n\nErreur classique : `void allouer(int *res, size_t n) { res = malloc(...); }` : seule la copie locale change, l'appelant ne reçoit rien et le bloc fuit. Alternative souvent plus simple : **renvoyer** le pointeur (`int *creer(size_t n)`).\n\nMême idée pour une fonction de libération sûre : `void liberer(char **p) { free(*p); *p = NULL; }`.\n\n**Tableau de chaînes** : une chaîne est un `char *`, donc un tableau de chaînes est un tableau de `char *` ; passé à une fonction, il devient un `char **`.\n\n```\nconst char *jours[] = {\"lun\", \"mar\", \"mer\"};   /* 3 pointeurs vers des littéraux */\nchar noms[3][16];                               /* 3 tableaux de 16 char : autre type */\n```\n\nLe premier est un tableau de pointeurs (chaînes de longueurs quelconques), le second un tableau 2D de taille fixe ; ils ne sont pas interchangeables (`char **` contre `char (*)[16]`).\n\n**argv** : `int main(int argc, char *argv[])` (équivalent à `char **argv`). `argv[0]` est le nom du programme, `argv[1]`..`argv[argc - 1]` les arguments, et `argv[argc]` vaut `NULL`. `argv[i][j]` est le j-ième caractère du i-ème argument. On peut parcourir avec `for (char **a = argv + 1; *a != NULL; a++)` (voir `environnement-argc-argv`).\n\n**Allouer un tableau de chaînes** dynamiquement : d'abord le tableau de pointeurs, puis chaque chaîne :\n\n```\nchar **mots = malloc(n * sizeof *mots);\nfor (i = 0; i < n; i++) mots[i] = strdup(source[i]);\n...\nfor (i = 0; i < n; i++) free(mots[i]);\nfree(mots);\n```\n\nLa libération se fait **dans l'ordre inverse** : chaque chaîne d'abord, puis le tableau de pointeurs (sinon on perd les adresses). En cas d'échec au milieu, libérer ce qui a déjà été alloué. Terminer le tableau par un `NULL` (comme `argv`) évite de transmettre `n`.\n\n**Lecture d'une déclaration** : de droite à gauche depuis le nom. `char **v` : v est un pointeur vers un pointeur vers char. `const char **` : pointeur vers pointeur vers char constant. `char *const *` : pointeur vers pointeur constant vers char.\n\nPièges :\n- `sizeof *mots` (taille d'un `char *`) et non `sizeof **mots` (un `char`) pour le tableau de pointeurs.\n- Trier un tableau de chaînes avec `qsort` : le comparateur reçoit des `char **` déguisés en `const void *`.\n- Une matrice `int m[3][4]` n'est **pas** un `int **`.",
+   "pdf_text": null,
+   "tables": [],
+   "examples": [
+    {
+     "title": "Tableau de chaînes alloué : copier, trier et libérer les arguments",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n/* Duplique un tableau de n chaînes ; renvoie 0 ou -1 et écrit le résultat dans *res. */\nstatic int dupliquer(char ***res, char *const src[], size_t n)\n{\n    char **copie = malloc((n + 1) * sizeof *copie);\n    if (copie == NULL)\n        return -1;\n    for (size_t i = 0; i < n; i++) {\n        copie[i] = strdup(src[i]);\n        if (copie[i] == NULL) {             /* échec : on défait ce qui est fait */\n            while (i-- > 0)\n                free(copie[i]);\n            free(copie);\n            return -1;\n        }\n    }\n    copie[n] = NULL;                        /* terminé par NULL, comme argv */\n    *res = copie;                           /* modifie le pointeur de l'appelant */\n    return 0;\n}\n\n/* Comparateur pour qsort : les éléments sont des char *. */\nstatic int cmp_chaines(const void *a, const void *b)\n{\n    const char *const *sa = a;\n    const char *const *sb = b;\n    return strcmp(*sa, *sb);\n}\n\nstatic void liberer(char ***tab)\n{\n    if (*tab == NULL)\n        return;\n    for (char **p = *tab; *p != NULL; p++)\n        free(*p);\n    free(*tab);\n    *tab = NULL;\n}\n\nint main(int argc, char *argv[])\n{\n    char *defaut[] = {argv[0], \"poire\", \"abricot\", \"melon\", NULL};\n    if (argc < 2) {\n        printf(\"usage : %s mot... (démonstration avec une liste par défaut)\\n\", argv[0]);\n        argv = defaut;\n        argc = 4;\n    }\n\n    char **mots = NULL;\n    size_t n = (size_t) argc - 1;\n    if (dupliquer(&mots, argv + 1, n) != 0) {\n        perror(\"dupliquer\");\n        return EXIT_FAILURE;\n    }\n\n    qsort(mots, n, sizeof *mots, cmp_chaines);\n    for (char **p = mots; *p != NULL; p++)\n        printf(\"%-10s (%zu lettres, initiale '%c')\\n\", *p, strlen(*p), (*p)[0]);\n\n    liberer(&mots);\n    printf(\"mots vaut maintenant %s\\n\", mots == NULL ? \"NULL\" : \"non NULL\");\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "`dupliquer` reçoit un `char ***` pour remplir le `char **` de l'appelant ; `liberer` reçoit l'adresse du pointeur pour le remettre à `NULL`. La libération va des chaînes vers le tableau.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-pointeurs",
+    "c-listes-chainees",
+    "c-tableaux-2d",
+    "environnement-argc-argv",
+    "strdup",
+    "malloc",
+    "free",
+    "c-malloc-free-pratique"
+   ],
+   "keywords": [
+    "pointeur de pointeur",
+    "pointer to pointer",
+    "double pointeur",
+    "int **",
+    "char **",
+    "argv",
+    "argc",
+    "tableau de chaînes",
+    "array of strings",
+    "modifier un pointeur",
+    "out parameter",
+    "strdup",
+    "qsort"
+   ]
+  },
+  {
+   "id": "c-memoire-pile-tas",
+   "title": "Mémoire : pile, tas, zone statique et durée de vie",
+   "category": "C — pointeurs et données",
+   "section": null,
+   "page": null,
+   "summary": "Les variables vivent dans la pile (locales), le tas (malloc) ou la zone statique (globales, static) ; leur durée de vie détermine quand leur adresse reste utilisable.",
+   "content": "Un processus C range ses données dans trois grandes zones :\n\n- **Zone statique** (segments data et bss) : variables globales et variables `static`. Existent **pendant toute l'exécution**, initialisées à zéro par défaut. Les littéraux de chaîne sont dans une zone en lecture seule.\n- **Pile** (stack) : variables locales et paramètres. Créées à l'entrée dans le bloc ou la fonction, **détruites à la sortie**. Non initialisées par défaut. Allocation instantanée, mais taille limitée (souvent **8 Mo** sous Linux, `ulimit -s` ; beaucoup moins dans un thread ou sur un microcontrôleur).\n- **Tas** (heap) : blocs obtenus par `malloc`/`calloc`/`realloc`. Existent **jusqu'au `free`** correspondant, quelle que soit la fonction. Taille limitée par la mémoire disponible.\n\n```\nint compteur;                 /* statique, vaut 0 */\nvoid f(void)\n{\n    static int appels = 0;    /* statique : conserve sa valeur entre les appels */\n    int local = 3;            /* pile : détruit à la fin de f */\n    int *tas = malloc(100);   /* le pointeur est sur la pile, le bloc sur le tas */\n    appels++;\n    free(tas);\n}\n```\n\n**Piège majeur : renvoyer l'adresse d'une variable locale.**\n\n```\nchar *mauvais(void)\n{\n    char tampon[64];\n    snprintf(tampon, sizeof tampon, \"bonjour\");\n    return tampon;            /* tampon n'existe plus après le return ! */\n}\n```\n\nGCC avertit (`-Wreturn-local-addr`) et renvoie même `NULL` à dessein. Solutions : faire fournir le tampon par l'appelant (`void remplir(char *dst, size_t cap)`), allouer avec `malloc` (l'appelant fera `free`), ou utiliser un tampon `static` (mais alors partagé entre les appels et non réentrant, comme `strerror`).\n\n**Quand allouer dynamiquement ?**\n- Taille connue seulement à l'exécution, ou susceptible d'être grande (plus de quelques dizaines de Ko).\n- Donnée qui doit survivre à la fonction qui la crée.\n- Structures qui grandissent (tableaux dynamiques, listes, arbres).\nSinon, une variable locale est plus simple et plus rapide, sans risque de fuite.\n\n**Débordement de pile** (stack overflow) : grand tableau local (`int t[10000000];`), VLA de taille non maîtrisée, récursion trop profonde ou infinie. Symptôme : `Segmentation fault` immédiat, sans message clair.\n\n**Durée de vie vs portée** : la portée (où un nom est visible) est une notion de compilation ; la durée de vie (quand la mémoire existe) est une notion d'exécution. Une variable `static` locale a une portée limitée à sa fonction mais vit tout le programme.\n\n**Outils de diagnostic** :\n- `gcc -g -fsanitize=address,undefined prog.c` : AddressSanitizer détecte à l'exécution débordements (pile, tas, global), use after free, double free, retour d'adresse locale utilisé (`ASAN_OPTIONS=detect_stack_use_after_return=1`), et signale les fuites à la sortie. Le rapport indique la ligne fautive et où le bloc a été alloué/libéré.\n- `valgrind --leak-check=full --show-leak-kinds=all ./prog` : sans recompiler (mais compiler avec `-g` pour avoir les lignes). Signale lectures non initialisées (« Conditional jump depends on uninitialised value »), accès invalides, fuites « definitely lost ».\n- Ne pas combiner ASan et valgrind sur le même exécutable.\n- `-Wall -Wextra` attrape déjà beaucoup d'erreurs à la compilation.\n\nBonnes pratiques : initialiser toutes les variables, mettre les pointeurs libérés à `NULL`, documenter qui libère chaque bloc, tester régulièrement sous ASan pendant le développement.",
+   "pdf_text": null,
+   "tables": [
+    {
+     "title": "Les zones mémoire",
+     "columns": [
+      "Zone",
+      "Contient",
+      "Durée de vie",
+      "Initialisation",
+      "Taille"
+     ],
+     "rows": [
+      [
+       "statique (data/bss)",
+       "globales, static",
+       "tout le programme",
+       "zéro par défaut",
+       "fixée à la compilation"
+      ],
+      [
+       "lecture seule (rodata)",
+       "littéraux, const globales",
+       "tout le programme",
+       "valeur du source",
+       "fixée"
+      ],
+      [
+       "pile (stack)",
+       "locales, paramètres",
+       "le bloc / l'appel",
+       "indéterminée",
+       "~8 Mo (ulimit -s)"
+      ],
+      [
+       "tas (heap)",
+       "malloc/calloc/realloc",
+       "jusqu'au free",
+       "indéterminée (calloc : zéro)",
+       "mémoire disponible"
+      ]
+     ]
+    },
+    {
+     "title": "Options de diagnostic",
+     "columns": [
+      "Commande",
+      "Détecte"
+     ],
+     "rows": [
+      [
+       "gcc -Wall -Wextra",
+       "avertissements à la compilation (adresse locale renvoyée…)"
+      ],
+      [
+       "gcc -g -fsanitize=address",
+       "débordements, use after free, double free, fuites"
+      ],
+      [
+       "gcc -fsanitize=undefined",
+       "comportements indéfinis (débordement d'entier signé…)"
+      ],
+      [
+       "valgrind --leak-check=full ./prog",
+       "fuites, accès invalides, valeurs non initialisées"
+      ],
+      [
+       "ulimit -s",
+       "affiche la taille maximale de la pile (Ko)"
+      ]
+     ]
+    }
+   ],
+   "examples": [
+    {
+     "title": "Trois façons correctes de renvoyer une chaîne construite",
+     "code": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\n/* 1) L'appelant fournit le tampon et sa capacité (le plus sûr). */\nstatic int saluer_dans(char *dst, size_t cap, const char *nom)\n{\n    int r = snprintf(dst, cap, \"Bonjour, %s !\", nom);\n    return (r < 0 || (size_t) r >= cap) ? -1 : 0;\n}\n\n/* 2) Allocation sur le tas : le résultat survit, l'appelant doit faire free. */\nstatic char *saluer_alloue(const char *nom)\n{\n    size_t taille = strlen(\"Bonjour, \") + strlen(nom) + strlen(\" !\") + 1;\n    char *s = malloc(taille);\n    if (s != NULL)\n        snprintf(s, taille, \"Bonjour, %s !\", nom);\n    return s;\n}\n\n/* 3) Tampon static : vit tout le programme, mais écrasé à chaque appel. */\nstatic const char *saluer_static(const char *nom)\n{\n    static char tampon[64];\n    snprintf(tampon, sizeof tampon, \"Bonjour, %s !\", nom);\n    return tampon;\n}\n\nstatic int compter_appels(void)\n{\n    static int n = 0;   /* zone statique : conserve sa valeur */\n    return ++n;\n}\n\nint main(void)\n{\n    char local[32];     /* pile de main : valide jusqu'à la fin de main */\n    if (saluer_dans(local, sizeof local, \"Alice\") == 0)\n        printf(\"%s\\n\", local);\n\n    char *tas = saluer_alloue(\"Bruno\");\n    if (tas == NULL) {\n        perror(\"malloc\");\n        return EXIT_FAILURE;\n    }\n    printf(\"%s\\n\", tas);\n    free(tas);\n    tas = NULL;\n\n    const char *a = saluer_static(\"Chloé\");\n    const char *b = saluer_static(\"David\");\n    printf(\"%s / %s (même tampon : %s)\\n\", a, b, a == b ? \"oui\" : \"non\");\n\n    for (int i = 0; i < 3; i++)\n        printf(\"appel n°%d\\n\", compter_appels());\n    return EXIT_SUCCESS;\n}\n",
+     "explanation": "Aucune fonction ne renvoie l'adresse d'une variable locale. Le cas `static` montre le piège du tampon partagé : `a` et `b` désignent la même zone, qui contient le dernier résultat. À tester avec `gcc -g -fsanitize=address` ou `valgrind`.",
+     "origin": "ajout"
+    }
+   ],
+   "related": [
+    "c-malloc-free-pratique",
+    "allocation-dynamique",
+    "c-pointeurs",
+    "c-tableaux",
+    "ressources-rlimit",
+    "memoire-projetee-mmap",
+    "malloc",
+    "free"
+   ],
+   "keywords": [
+    "pile",
+    "stack",
+    "tas",
+    "heap",
+    "statique",
+    "static",
+    "durée de vie",
+    "lifetime",
+    "variable locale",
+    "stack overflow",
+    "valgrind",
+    "AddressSanitizer",
+    "fsanitize",
+    "fuite",
+    "ulimit"
+   ]
+  }
+ ]
+}

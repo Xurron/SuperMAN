@@ -7,7 +7,7 @@ use crate::render::{self, theme::*};
 use crate::search::{Hit, Index};
 use ratatui::crossterm::event::{
     self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode, KeyEvent, KeyEventKind,
-    KeyModifiers, MouseEventKind,
+    KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
 use ratatui::crossterm::execute;
 use ratatui::layout::{Constraint, Layout, Margin, Position, Rect};
@@ -20,13 +20,23 @@ use ratatui::{DefaultTerminal, Frame};
 use std::time::{Duration, Instant};
 use unicode_width::UnicodeWidthStr;
 
-const FILTERS: [(Option<Kind>, &str); 5] = [
+/// Filtres (^F, Alt+1…7, clic sur « filtre »). `Kind::Notion` retient toutes les notions.
+const FILTERS: [(Option<Kind>, &str); 7] = [
     (None, "tout"),
     (Some(Kind::Syscall), "primitives"),
     (Some(Kind::Libc), "bibliothèque"),
     (Some(Kind::Pthread), "threads"),
+    (Some(Kind::CLang), "langage C"),
+    (Some(Kind::Bash), "bash"),
     (Some(Kind::Notion), "notions"),
 ];
+
+fn filter_keeps(f: Kind, k: Kind) -> bool {
+    if f == Kind::Notion { k.is_notion() } else { f == k }
+}
+
+/// Délai maximal entre deux clics pour un double-clic.
+const DOUBLE_CLICK: Duration = Duration::from_millis(400);
 
 struct App {
     corpus: &'static Corpus,
@@ -49,12 +59,23 @@ struct App {
     link_sel: Option<usize>,
     /// Historique des renvois suivis : (requête, filtre, fiche).
     history: Vec<(String, usize, usize)>,
+    /// Fiches quittées par « retour », rouvertes par Alt+→.
+    future: Vec<(String, usize, usize)>,
     /// Avis de licence du premier lancement.
     first_run: bool,
     // zones du dernier rendu (pour la souris)
     list_area: Rect,
     detail_area: Rect,
     detail_h: usize,
+    /// Zone cliquable « filtre : … » de la barre de recherche.
+    filter_area: Rect,
+    /// Raccourcis cliquables de la barre du bas : (x début, x fin, touche simulée).
+    footer: Vec<(u16, u16, KeyEvent)>,
+    footer_y: u16,
+    /// Dernier clic gauche (colonne, ligne, instant) pour détecter le double-clic.
+    last_click: Option<(u16, u16, Instant)>,
+    /// Glisser sur la barre de défilement de la fiche en cours.
+    dragging: bool,
 }
 
 impl App {
@@ -62,7 +83,7 @@ impl App {
         let t = Instant::now();
         let mut hits = self.index.search(&self.query);
         if let Some(k) = FILTERS[self.filter].0 {
-            hits.retain(|h| self.index.docs[h.doc].kind() == k);
+            hits.retain(|h| filter_keeps(k, self.index.docs[h.doc].kind()));
         }
         self.search_time = t.elapsed();
         self.hits = hits;
@@ -105,6 +126,7 @@ impl App {
         if let Some((cur, _)) = self.current() {
             self.history.push((self.query.clone(), self.filter, cur));
         }
+        self.future.clear();
         self.show_doc(target);
     }
 
@@ -126,17 +148,69 @@ impl App {
     }
 
     fn back(&mut self) {
-        let Some((q, f, doc)) = self.history.pop() else {
+        let Some(prev) = self.history.pop() else {
             self.notify("Historique vide".into());
             return;
         };
+        if let Some((cur, _)) = self.current() {
+            self.future.push((self.query.clone(), self.filter, cur));
+        }
+        self.restore(prev);
+    }
+
+    fn forward(&mut self) {
+        let Some(next) = self.future.pop() else {
+            self.notify("Pas de fiche suivante".into());
+            return;
+        };
+        if let Some((cur, _)) = self.current() {
+            self.history.push((self.query.clone(), self.filter, cur));
+        }
+        self.restore(next);
+    }
+
+    fn restore(&mut self, (q, f, doc): (String, usize, usize)) {
         self.query = q;
         self.filter = f;
         self.refresh();
-        if let Some(p) = self.hits.iter().position(|h| h.doc == doc) {
-            self.sel = p;
+        match self.hits.iter().position(|h| h.doc == doc) {
+            Some(p) => self.sel = p,
+            None => {
+                self.hits.insert(0, Hit { doc, score: 0.0 });
+                self.sel = 0;
+            }
         }
         self.reset_detail();
+    }
+
+    fn set_filter(&mut self, f: usize) {
+        self.filter = f % FILTERS.len();
+        self.refresh();
+        self.notify(format!("Filtre : {}", FILTERS[self.filter].1));
+    }
+
+    /// ^↑ ^↓ : rubrique précédente / suivante de la fiche (Synopsis, Exemples…).
+    fn goto_heading(&mut self, delta: isize) {
+        let Some((_, _, _, r)) = &self.cache else { return };
+        let max = r.lines.len().saturating_sub(self.detail_h);
+        // La rubrique « courante » est celle dont le titre est en haut de la vue.
+        let target = if delta > 0 {
+            r.headings.iter().find(|&&h| h > self.scroll)
+        } else {
+            r.headings.iter().rev().find(|&&h| h < self.scroll)
+        };
+        match target {
+            Some(&h) => self.scroll = h.min(max),
+            None if delta < 0 => self.scroll = 0,
+            None => self.scroll = max,
+        }
+    }
+
+    fn select_sel(&mut self, i: usize) {
+        if i < self.hits.len() && i != self.sel {
+            self.sel = i;
+            self.reset_detail();
+        }
     }
 
     fn open_link(&mut self) -> bool {
@@ -167,8 +241,11 @@ impl App {
             return;
         }
         let n = self.hits.len() as isize;
-        self.sel = (self.sel as isize + delta).clamp(0, n - 1) as usize;
-        self.reset_detail();
+        let next = (self.sel as isize + delta).clamp(0, n - 1) as usize;
+        if next != self.sel {
+            self.sel = next;
+            self.reset_detail();
+        }
     }
 
     fn scroll_by(&mut self, delta: isize) {
@@ -242,12 +319,20 @@ impl App {
         let page = self.detail_h.saturating_sub(2).max(1) as isize;
         match k.code {
             KeyCode::Char('c' | 'q') if ctrl => return false,
+            KeyCode::Char(c @ '1'..='9') if alt => {
+                let f = c as usize - '1' as usize;
+                if f < FILTERS.len() {
+                    self.set_filter(f);
+                }
+            }
+            KeyCode::Up if ctrl => self.goto_heading(-1),
+            KeyCode::Down if ctrl => self.goto_heading(1),
+            KeyCode::Home if ctrl => self.move_sel(isize::MIN / 2),
+            KeyCode::End if ctrl => self.move_sel(isize::MAX / 2),
+            KeyCode::Right if alt => self.forward(),
             KeyCode::Char('y') if ctrl => self.copy_example(),
             KeyCode::Char('s') if ctrl => self.copy_synopsis(),
-            KeyCode::Char('f') if ctrl => {
-                self.filter = (self.filter + 1) % FILTERS.len();
-                self.refresh();
-            }
+            KeyCode::Char('f') if ctrl => self.set_filter(self.filter + 1),
             KeyCode::Char('u') if ctrl => {
                 self.query.clear();
                 self.refresh();
@@ -277,10 +362,20 @@ impl App {
             KeyCode::Char('d') if ctrl => self.scroll_by(page / 2),
             KeyCode::Char('e') if ctrl => self.scroll_by(-page / 2),
             // Mode lecture (Entrée) : touches à la « less ».
-            KeyCode::Char('q') if self.zoom => self.zoom = false,
+            KeyCode::Char('q' | '/') if self.zoom => self.zoom = false,
+            KeyCode::Char('?') if self.zoom => self.help = true,
             KeyCode::Char('j') if self.zoom => self.scroll_by(1),
             KeyCode::Char('k') if self.zoom => self.scroll_by(-1),
-            KeyCode::Char(' ') if self.zoom => self.scroll_by(page),
+            KeyCode::Char(' ' | 'f') if self.zoom => self.scroll_by(page),
+            KeyCode::Char('b') if self.zoom => self.scroll_by(-page),
+            KeyCode::Char('d') if self.zoom => self.scroll_by(page / 2),
+            KeyCode::Char('u') if self.zoom => self.scroll_by(-page / 2),
+            KeyCode::Char('}' | ']') if self.zoom => self.goto_heading(1),
+            KeyCode::Char('{' | '[') if self.zoom => self.goto_heading(-1),
+            KeyCode::Char('J') if self.zoom => self.move_sel(1),
+            KeyCode::Char('K') if self.zoom => self.move_sel(-1),
+            KeyCode::Char('B') if self.zoom => self.back(),
+            KeyCode::Char('F') if self.zoom => self.forward(),
             KeyCode::Char('g') if self.zoom => self.scroll = 0,
             KeyCode::Char('G') if self.zoom => self.scroll_by(isize::MAX / 2),
             KeyCode::Char('y' | 'c') if self.zoom => self.copy_example(),
@@ -336,22 +431,98 @@ impl App {
         true
     }
 
-    fn mouse(&mut self, kind: MouseEventKind, col: u16, row: u16) {
+    fn mouse(&mut self, m: MouseEvent) {
+        let (col, row) = (m.column, m.row);
         let p = Position { x: col, y: row };
+        // Une fenêtre (aide, licence) se ferme d'un clic.
+        if self.help || self.first_run {
+            if matches!(m.kind, MouseEventKind::Down(_)) {
+                self.key(KeyEvent::from(KeyCode::Esc));
+            }
+            return;
+        }
         let in_list = self.list_area.contains(p) && !self.zoom;
-        match kind {
+        let in_detail = self.detail_area.contains(p);
+        // Colonne de la barre de défilement : bord droit de la fiche.
+        let on_scrollbar = in_detail
+            && col + 1 == self.detail_area.x + self.detail_area.width
+            && row > self.detail_area.y
+            && row + 1 < self.detail_area.y + self.detail_area.height;
+        match m.kind {
             MouseEventKind::ScrollDown if in_list => self.move_sel(1),
             MouseEventKind::ScrollUp if in_list => self.move_sel(-1),
             MouseEventKind::ScrollDown => self.scroll_by(3),
             MouseEventKind::ScrollUp => self.scroll_by(-3),
-            MouseEventKind::Down(_) if in_list => {
-                let i = self.list_off + (row - self.list_area.y - 1) as usize;
-                if row > self.list_area.y && i < self.hits.len() && i != self.sel {
-                    self.sel = i;
-                    self.reset_detail();
+            // Clic droit : revenir à la fiche précédente (comme un navigateur).
+            MouseEventKind::Down(MouseButton::Right) => self.back(),
+            MouseEventKind::Down(MouseButton::Middle) => self.copy_example(),
+            MouseEventKind::Down(MouseButton::Left) => {
+                let double = matches!(self.last_click, Some((c, r, t)) if c == col && r == row && t.elapsed() < DOUBLE_CLICK);
+                self.last_click = if double { None } else { Some((col, row, Instant::now())) };
+                if on_scrollbar {
+                    self.dragging = true;
+                    self.scroll_to_row(row);
+                } else if in_list {
+                    if row > self.list_area.y {
+                        let i = self.list_off + (row - self.list_area.y - 1) as usize;
+                        self.select_sel(i);
+                        // Double-clic : lecture plein écran.
+                        if double && i == self.sel {
+                            self.zoom = true;
+                        }
+                    }
+                } else if in_detail {
+                    self.click_detail(col, row, double);
+                } else if self.filter_area.contains(p) {
+                    self.set_filter(self.filter + 1);
+                } else if row == self.footer_y {
+                    if let Some(&(_, _, k)) = self.footer.iter().find(|(a, b, _)| (*a..*b).contains(&col)) {
+                        self.key(k);
+                    }
+                } else if row < self.detail_area.y && self.zoom {
+                    // Clic sur la barre de recherche : quitte le mode lecture.
+                    self.zoom = false;
                 }
             }
+            MouseEventKind::Drag(MouseButton::Left) if self.dragging => self.scroll_to_row(row),
+            MouseEventKind::Up(_) => self.dragging = false,
             _ => {}
+        }
+    }
+
+    /// Barre de défilement : la ligne cliquée donne la position dans la fiche.
+    fn scroll_to_row(&mut self, row: u16) {
+        let top = self.detail_area.y + 1;
+        let h = self.detail_area.height.saturating_sub(2).max(1) as usize;
+        let max = self.cache.as_ref().map_or(0, |(_, _, _, r)| r.lines.len().saturating_sub(self.detail_h));
+        let y = row.saturating_sub(top) as usize;
+        self.scroll = (y * max + (h - 1) / 2) / (h - 1).max(1);
+        self.scroll = self.scroll.min(max);
+    }
+
+    /// Clic dans la fiche : renvoi « Voir aussi » → ouvert ; titre d'exemple →
+    /// sélectionné (double-clic : copié).
+    fn click_detail(&mut self, col: u16, row: u16, double: bool) {
+        let Some((_, _, _, r)) = &self.cache else { return };
+        let top = self.detail_area.y + 1;
+        let left = self.detail_area.x + 2;
+        if row < top || col < left {
+            return;
+        }
+        let line = self.scroll + (row - top) as usize;
+        let c = (col - left) as usize;
+        if let Some(&(_, _, _, k)) = r.link_spans.iter().find(|&&(l, a, b, _)| l == line && (a..b).contains(&c)) {
+            self.link_sel = Some(k);
+            self.open_link();
+            return;
+        }
+        if let Some(i) = r.example_lines.iter().position(|&l| l == line) {
+            self.example = i;
+            if double {
+                self.copy_example();
+            } else {
+                self.notify(format!("Exemple {} sélectionné (double-clic ou ^Y : copier)", i + 1));
+            }
         }
     }
 }
@@ -404,10 +575,12 @@ fn draw(f: &mut Frame, app: &mut App) {
         FILTERS[app.filter].1
     );
     let search = block(" superman ", ACCENT).title(
-        Line::from(Span::styled(stats, Style::new().fg(DIM))).right_aligned(),
+        Line::from(Span::styled(stats.clone(), Style::new().fg(DIM))).right_aligned(),
     );
     let inner = search.inner(top);
     f.render_widget(search, top);
+    let sw = stats.width() as u16;
+    app.filter_area = Rect { x: (top.x + top.width).saturating_sub(sw + 1), y: top.y, width: sw, height: 1 };
     let mut q = vec![Span::styled(" ", Style::new().fg(ACCENT2).add_modifier(Modifier::BOLD))];
     if app.query.is_empty() {
         q.push(Span::styled(
@@ -419,7 +592,8 @@ fn draw(f: &mut Frame, app: &mut App) {
     }
     f.render_widget(Paragraph::new(Line::from(q)), inner);
     if !app.zoom && !app.help {
-        f.set_cursor_position((inner.x + 3 + app.query.width() as u16, inner.y));
+        // Le curseur suit le texte : 1 colonne de marge (« ␣ ») + largeur de la requête.
+        f.set_cursor_position((inner.x + 1 + app.query.width() as u16, inner.y));
     }
 
     // ---- liste + fiche
@@ -473,7 +647,7 @@ fn draw(f: &mut Frame, app: &mut App) {
                 let pad = w.saturating_sub(4 + name.width() + 1 + summary.width() + 6);
                 Line::from(vec![
                     Span::styled(if selected { "▌" } else { " " }, base.fg(render::kind_color(tag))),
-                    Span::styled(format!("{tag} "), base.fg(render::kind_color(tag))),
+                    Span::styled(format!("{tag:<3} "), base.fg(render::kind_color(tag))),
                     Span::styled(
                         name,
                         base.fg(if selected { Color::White } else { TEXT }).add_modifier(Modifier::BOLD),
@@ -530,39 +704,60 @@ fn draw(f: &mut Frame, app: &mut App) {
         f.render_widget(block(" fiche ", ACCENT), detail_area);
     }
 
-    // ---- aide en bas
-    let keys: &[(&str, &str)] = if app.zoom {
-        &[("j/k ↑↓", "défiler"), ("n/p", "exemple"), ("y", "copier"), ("h/l o", "voir aussi"), ("q Échap", "retour")]
+    // ---- aide en bas (chaque raccourci est cliquable)
+    let ke = KeyEvent::from;
+    let kc = |c| KeyEvent::new(KeyCode::Char(c), KeyModifiers::CONTROL);
+    let keys: Vec<(&str, &str, KeyEvent)> = if app.zoom {
+        vec![
+            ("j/k ↑↓", "défiler", ke(KeyCode::Down)),
+            ("[ ]", "rubrique", ke(KeyCode::Char(']'))),
+            ("n/p", "exemple", ke(KeyCode::Char('n'))),
+            ("y", "copier", ke(KeyCode::Char('y'))),
+            ("h/l o", "voir aussi", ke(KeyCode::Char('l'))),
+            ("B/F", "retour/suivant", ke(KeyCode::Char('B'))),
+            ("q Échap", "retour", ke(KeyCode::Esc)),
+        ]
     } else {
-        &[
-            ("↑↓", "choisir"),
-            ("PgUp/PgDn", "défiler"),
-            ("Tab", "exemple"),
-            ("^Y", "copier exemple"),
-            ("^S", "copier synopsis"),
-            ("←→ Entrée", "voir aussi"),
-            ("^B", "retour"),
-            ("^F", "filtre"),
-            ("Échap", "effacer/quitter"),
+        vec![
+            ("↑↓", "choisir", ke(KeyCode::Down)),
+            ("PgUp/PgDn", "défiler", ke(KeyCode::PageDown)),
+            ("^↑↓", "rubrique", KeyEvent::new(KeyCode::Down, KeyModifiers::CONTROL)),
+            ("Tab", "exemple", ke(KeyCode::Tab)),
+            ("^Y", "copier", kc('y')),
+            ("^S", "synopsis", kc('s')),
+            ("←→ ↵", "voir aussi", ke(KeyCode::Right)),
+            ("^B", "retour", kc('b')),
+            ("^F", "filtre", kc('f')),
+            ("F1", "aide", ke(KeyCode::F(1))),
+            ("Échap", "effacer/quitter", ke(KeyCode::Esc)),
         ]
     };
     let mut spans = Vec::new();
+    app.footer.clear();
+    app.footer_y = bottom.y;
     if let Some((msg, t)) = &app.toast {
         if t.elapsed() < Duration::from_secs(3) {
             spans.push(Span::styled(format!(" ✔ {msg} "), Style::new().fg(Color::Black).bg(GREEN)));
         }
     }
     if spans.is_empty() {
-        for (k, v) in keys {
-            spans.push(Span::styled(format!(" {k} "), Style::new().fg(Color::Black).bg(ACCENT)));
-            spans.push(Span::styled(format!(" {v} "), Style::new().fg(DIM)));
+        let mut x = bottom.x;
+        for (k, v, ev) in &keys {
+            let a = format!(" {k} ");
+            let b = format!(" {v} ");
+            let w = (a.width() + b.width()) as u16;
+            app.footer.push((x, x + w, *ev));
+            x += w;
+            spans.push(Span::styled(a, Style::new().fg(Color::Black).bg(ACCENT)));
+            spans.push(Span::styled(b, Style::new().fg(DIM)));
         }
     }
+    let used: u16 = spans.iter().map(|s| s.content.width() as u16).sum();
     f.render_widget(Paragraph::new(Line::from(spans)), bottom);
-    // Attribution permanente (licence CC BY : citer la source).
+    // Attribution permanente (licence CC BY : citer la source), si la place le permet.
     let attrib = format!(" Source : {} · {} ", app.corpus.meta.author, short_licence(&app.corpus.meta.license));
     let aw = attrib.width() as u16;
-    if bottom.width > aw + 100 {
+    if bottom.width >= used + aw + 2 {
         let r = Rect { x: bottom.x + bottom.width - aw, width: aw, ..bottom };
         f.render_widget(Paragraph::new(Span::styled(attrib, Style::new().fg(DIM))), r);
     }
@@ -641,8 +836,8 @@ fn draw_licence(f: &mut Frame, app: &App) {
 
 fn draw_help(f: &mut Frame, app: &App) {
     let area = f.area();
-    let w = 76.min(area.width.saturating_sub(4));
-    let h = 28.min(area.height.saturating_sub(2));
+    let w = 80.min(area.width.saturating_sub(4));
+    let h = 40.min(area.height.saturating_sub(2));
     let r = Rect { x: (area.width - w) / 2, y: (area.height - h) / 2, width: w, height: h };
     f.render_widget(Clear, r);
     let m = &app.corpus.meta;
@@ -657,17 +852,33 @@ fn draw_help(f: &mut Frame, app: &App) {
         k("tapez", "nom (fork, pthread_mutex…), faute tolérée (frok), initiales"),
         k("", "(pmlock), ou mots de la description (« créer processus »)"),
         k("^W / ^U", "effacer un mot / toute la requête"),
-        k("^F", "filtre : tout, primitives, bibliothèque, threads, notions"),
+        k("^F  Alt+1…7", "filtre : tout, primitives, bibliothèque, threads,"),
+        k("", "langage C, bash, notions (ou clic sur « filtre »)"),
         k("↑↓  ^N/^P", "résultat suivant / précédent"),
+        k("^Début / ^Fin", "premier / dernier résultat"),
         Line::default(),
         Line::from(Span::styled(" Fiche", Style::new().fg(ACCENT2).add_modifier(Modifier::BOLD))),
         k("PgUp/PgDn ^D/^E", "défiler (Maj+↑↓ ou molette : 3 lignes)"),
+        k("^↑ / ^↓", "rubrique précédente / suivante (Synopsis, Exemples…)"),
+        k("Début / Fin", "haut / bas de la fiche"),
         k("Tab / Maj+Tab", "exemple suivant / précédent"),
         k("^Y", "copier l'exemple sélectionné (presse-papiers)"),
         k("^S", "copier #include + prototypes"),
-        k("Entrée", "mode lecture plein écran (j/k, n/p, y, 1-9, q)"),
         k("← →", "choisir un renvoi « Voir aussi », Entrée l'ouvre"),
         k("^B  Alt+←", "revenir à la fiche précédente"),
+        k("Alt+→", "fiche suivante (après un retour)"),
+        Line::default(),
+        Line::from(Span::styled(" Mode lecture (Entrée)", Style::new().fg(ACCENT2).add_modifier(Modifier::BOLD))),
+        k("j/k  espace/b", "ligne / page ; d/u demi-page ; g/G début/fin"),
+        k("[ ]  n/p  1-9", "rubrique ; exemple ; exemple n° ; y copier"),
+        k("h/l  o", "choisir / ouvrir un renvoi ; B/F retour/suivant"),
+        k("J/K", "résultat suivant / précédent ; q, / ou Échap : sortir"),
+        Line::default(),
+        Line::from(Span::styled(" Souris", Style::new().fg(ACCENT2).add_modifier(Modifier::BOLD))),
+        k("clic", "résultat, renvoi, titre d'exemple, « filtre », raccourci en bas"),
+        k("double-clic", "résultat : lecture ; titre d'exemple : copier"),
+        k("molette", "liste ou fiche (selon le pointeur) ; barre : glisser"),
+        k("clic droit", "fiche précédente ; clic milieu : copier l'exemple"),
         Line::default(),
         Line::from(Span::styled(" Divers", Style::new().fg(ACCENT2).add_modifier(Modifier::BOLD))),
         k("Échap", "effacer la requête, puis quitter (^C / ^Q aussi)"),
@@ -709,10 +920,16 @@ pub fn run(corpus: &'static Corpus, source: String, initial_query: String) -> st
         cache: None,
         link_sel: None,
         history: Vec::new(),
+        future: Vec::new(),
         first_run: !licence_seen(),
         list_area: Rect::default(),
         detail_area: Rect::default(),
         detail_h: 10,
+        filter_area: Rect::default(),
+        footer: Vec::new(),
+        footer_y: 0,
+        last_click: None,
+        dragging: false,
     };
     app.refresh();
 
@@ -741,7 +958,7 @@ fn event_loop(terminal: &mut DefaultTerminal, app: &mut App) -> std::io::Result<
                     return Ok(());
                 }
             }
-            Event::Mouse(m) => app.mouse(m.kind, m.column, m.row),
+            Event::Mouse(m) => app.mouse(m),
             _ => {}
         }
         // Absorbe les événements en rafale (frappe rapide, molette) avant de redessiner.
@@ -752,7 +969,7 @@ fn event_loop(terminal: &mut DefaultTerminal, app: &mut App) -> std::io::Result<
                         return Ok(());
                     }
                 }
-                Event::Mouse(m) => app.mouse(m.kind, m.column, m.row),
+                Event::Mouse(m) => app.mouse(m),
                 _ => {}
             }
         }
@@ -787,10 +1004,16 @@ mod tests {
             cache: None,
             link_sel: None,
             history: Vec::new(),
+            future: Vec::new(),
             first_run: false,
             list_area: Rect::default(),
             detail_area: Rect::default(),
             detail_h: 10,
+            filter_area: Rect::default(),
+            footer: Vec::new(),
+            footer_y: 0,
+            last_click: None,
+            dragging: false,
         };
         a.refresh();
         a
@@ -854,5 +1077,68 @@ mod tests {
         c.key(KeyEvent::new(KeyCode::Char('f'), KeyModifiers::CONTROL));
         assert_eq!(c.filter, 1);
         assert!(c.key(KeyEvent::from(KeyCode::Esc)) == false);
+    }
+
+    #[test]
+    fn curseur_colle_a_la_saisie() {
+        let mut a = app("array");
+        let mut t = Terminal::new(TestBackend::new(120, 30)).unwrap();
+        t.draw(|f| draw(f, &mut a)).unwrap();
+        let pos = t.get_cursor_position().unwrap();
+        let buf = t.backend().buffer().clone();
+        // Le dernier caractère tapé est juste avant le curseur, la case du curseur est vide.
+        assert_eq!(buf[(pos.x - 1, pos.y)].symbol(), "y");
+        assert_eq!(buf[(pos.x, pos.y)].symbol(), " ");
+        // Avec des caractères accentués (largeur 1 chacun).
+        let mut a = app("créer");
+        t.draw(|f| draw(f, &mut a)).unwrap();
+        let pos = t.get_cursor_position().unwrap();
+        assert_eq!(t.backend().buffer()[(pos.x - 1, pos.y)].symbol(), "r");
+    }
+
+    #[test]
+    fn navigation_clavier_et_souris() {
+        let mouse = |kind, column, row| MouseEvent { kind, column, row, modifiers: KeyModifiers::NONE };
+        // ^↓ : rubrique suivante.
+        let mut a = app("fork");
+        let _ = screen(&mut a, 140, 40);
+        a.key(KeyEvent::new(KeyCode::Down, KeyModifiers::CONTROL));
+        assert!(a.scroll > 0, "^↓ fait défiler jusqu'à la rubrique suivante");
+        a.key(KeyEvent::new(KeyCode::Up, KeyModifiers::CONTROL));
+        assert_eq!(a.scroll, 0);
+        // Alt+n : choix direct du filtre.
+        a.key(KeyEvent::new(KeyCode::Char('7'), KeyModifiers::ALT));
+        assert_eq!(FILTERS[a.filter].1, "notions");
+        assert!(a.hits.iter().all(|h| a.index.docs[h.doc].kind().is_notion()));
+        // Clic sur un renvoi « Voir aussi » : ouvre la fiche ; clic droit : retour ; Alt+→ : suivant.
+        let mut l = app("fork");
+        let _ = screen(&mut l, 140, 40);
+        l.key(KeyEvent::from(KeyCode::End)); // tout en bas : « Voir aussi » visible
+        let _ = screen(&mut l, 140, 40);
+        let (line, c0, _, _) = l.cache.as_ref().unwrap().3.link_spans[0];
+        let row = l.detail_area.y + 1 + (line - l.scroll) as u16;
+        let col = l.detail_area.x + 2 + c0 as u16 + 1;
+        let before = l.current().unwrap().0;
+        l.mouse(mouse(MouseEventKind::Down(MouseButton::Left), col, row));
+        let after = l.current().unwrap().0;
+        assert_ne!(after, before, "le clic sur un renvoi ouvre la fiche");
+        l.mouse(mouse(MouseEventKind::Down(MouseButton::Right), 10, 10));
+        assert_eq!(l.current().unwrap().0, before);
+        l.key(KeyEvent::new(KeyCode::Right, KeyModifiers::ALT));
+        assert_eq!(l.current().unwrap().0, after);
+        // Double-clic sur un résultat : mode lecture.
+        let mut d = app("pthread");
+        let _ = screen(&mut d, 140, 40);
+        let (x, y) = (d.list_area.x + 3, d.list_area.y + 2);
+        d.mouse(mouse(MouseEventKind::Down(MouseButton::Left), x, y));
+        assert_eq!(d.sel, 1);
+        d.mouse(mouse(MouseEventKind::Down(MouseButton::Left), x, y));
+        assert!(d.zoom);
+        // Clic sur un raccourci de la barre du bas (^F filtre).
+        let mut f = app("");
+        let _ = screen(&mut f, 200, 40);
+        let &(x0, _, _) = f.footer.iter().find(|(_, _, k)| k.code == KeyCode::Char('f')).unwrap();
+        f.mouse(mouse(MouseEventKind::Down(MouseButton::Left), x0, f.footer_y));
+        assert_eq!(f.filter, 1);
     }
 }

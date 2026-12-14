@@ -16,7 +16,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 const HELP: &str = "\
-superman — documentation C système (primitives, bibliothèque, threads POSIX)
+superman — documentation C système (primitives, bibliothèque, threads POSIX),
+           bases du langage C et de bash
 
 USAGE
   superman [REQUÊTE…]            interface interactive (requête initiale facultative)
@@ -104,7 +105,7 @@ fn main() -> ExitCode {
         Mode::List => {
             let mut out = std::io::stdout().lock();
             for d in corpus::docs(corpus) {
-                let _ = writeln!(out, "{}  {:<40} {}", d.tag(), d.title(), d.summary());
+                let _ = writeln!(out, "{:<3}  {:<40} {}", d.tag(), d.title(), d.summary());
             }
             ExitCode::SUCCESS
         }
@@ -118,14 +119,14 @@ fn main() -> ExitCode {
                 if color {
                     let _ = writeln!(
                         out,
-                        "\x1b[2m{:>6.1}\x1b[0m  {}  \x1b[1m{}\x1b[0m — {}",
+                        "\x1b[2m{:>6.1}\x1b[0m  {:<3}  \x1b[1m{}\x1b[0m — {}",
                         h.score,
                         d.tag(),
                         d.title(),
                         d.summary()
                     );
                 } else {
-                    let _ = writeln!(out, "{:>6.1}  {}  {} — {}", h.score, d.tag(), d.title(), d.summary());
+                    let _ = writeln!(out, "{:>6.1}  {:<3}  {} — {}", h.score, d.tag(), d.title(), d.summary());
                 }
             }
             if hits.is_empty() { ExitCode::FAILURE } else { ExitCode::SUCCESS }

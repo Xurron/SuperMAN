@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Vérifie un fichier partiel du corpus : structure + compilation des exemples.
+"""Vérifie un fichier partiel du corpus : structure + compilation des exemples
+(C : gcc ; scripts commençant par « #!…sh » : bash -n, et shellcheck s'il est installé).
 Usage : check_part.py fichier.json [--no-gcc]
 Accepte {"entries": [...]} et/ou {"notions": [...], "sections": [...], "chapters": [...]}."""
-import json, subprocess, sys, tempfile, os, concurrent.futures as cf
+import json, shutil, subprocess, sys, tempfile, os, concurrent.futures as cf
 
 path = sys.argv[1]; use_gcc = "--no-gcc" not in sys.argv
 data = json.load(open(path, encoding="utf-8"))
@@ -67,8 +68,26 @@ for i, n in enumerate(data.get("notions", [])):
     if len(n.get("content") or "") < 200: errs.append(f"{w}: content trop court")
     check_tables(n.get("tables"), w); check_examples(n.get("examples"), w)
 
+def is_shell(code):
+    first = code.lstrip().split("\n", 1)[0]
+    return first.startswith("#!") and ("sh" in first)
+
+def check_shell(w, code):
+    with tempfile.NamedTemporaryFile("w", suffix=".sh", delete=False) as f:
+        f.write(code); name = f.name
+    try:
+        r = subprocess.run(["bash", "-n", name], capture_output=True, text=True, timeout=30)
+        if r.returncode != 0: return f"{w}: erreur de syntaxe bash\n{r.stderr.replace(name, 'ex.sh')[:800]}"
+        if shutil.which("shellcheck"):
+            r = subprocess.run(["shellcheck", "-S", "warning", "-s", "bash", name],
+                               capture_output=True, text=True, timeout=30)
+            if r.returncode != 0: return f"{w}: shellcheck\n{r.stdout.replace(name, 'ex.sh')[:800]}"
+    finally:
+        os.unlink(name)
+
 def compile_one(item):
     w, code = item
+    if is_shell(code): return check_shell(w, code)
     with tempfile.NamedTemporaryFile("w", suffix=".c", delete=False) as f:
         f.write(code); name = f.name
     try:
